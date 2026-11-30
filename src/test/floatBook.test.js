@@ -220,7 +220,7 @@ describe('the daily float report', () => {
     const R = a.dailyFloat(D);
     expect(R.shortBy).toBe(400000);
     expect(a.floatReportHtml(R)).toContain('short 400,000');
-    expect(a.floatSummaryText(R)).toBe('Trinity · Float 27 Nov: Open 0 | In 500,000 | Out 0 (0 paid req, 0 expenses) | Close 500,000 | Waiting 1 = 900,000 ⚠ short 400,000');
+    expect(a.floatSummaryText(R)).toBe('Trinity Mark daily float report, 27 Nov\nOpening: TZS 0\nIn: TZS 500,000\nOut: TZS 0 (0 requests paid, 0 expenses)\nClosing: TZS 500,000\nWaiting for payment: 1 (TZS 900,000), short by TZS 400,000');
   });
 
   it('send to the boss: snapshot, a report to Management with the file, WhatsApp; a later change shows as revised', async () => {
@@ -228,13 +228,13 @@ describe('the daily float report', () => {
     const open = vi.fn(); const was = window.open; window.open = open;
     expect(await a.sendDailyFloat(D)).toBe('');
     window.open = was;
-    expect(open.mock.calls[0][0]).toMatch(/^https:\/\/wa\.me\/\?text=Trinity%20%C2%B7%20Float%2027%20Nov/);
+    expect(open.mock.calls[0][0]).toMatch(/^https:\/\/wa\.me\/\?text=Trinity%20Mark%20daily%20float%20report%2C%2027%20Nov/);
     const snap = a.fl().closes[D];
     expect(snap).toMatchObject({ open: 0, close: a.dailyFloat(D).close, by: 'RT' });
     const rp = a.state.reports[0];
     // Management and the General Manager both receive it.
     expect(rp).toMatchObject({ kind: 'daily', to: ['DK', 'GN'], title: 'Daily float report · 27 Nov 2026' });
-    expect(rp.file.name).toBe('Daily float report 2026-11-27.html');
+    expect(rp.file.name).toBe('Daily float report 2026-11-27.pdf');
     expect(a.state.notes.some(n => n.to === 'DK' && /Daily float report/.test(n.t))).toBe(true);
     expect(a.state.notes.some(n => n.to === 'GN' && /Daily float report/.test(n.t))).toBe(true);
     expect(a.dailyFloat(D).revised).toBeNull();

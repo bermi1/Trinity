@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'fs';
 import { openAs, watchErrors, saved, toast, btn, side } from './helpers';
 
 const money = async loc => Number((await loc.innerText()).replace(/[^0-9−-]/g, '').replace('−', '-'));
@@ -65,23 +66,23 @@ test('daily float report: summary, PDF and sent to the boss', async ({ page, con
   const R = page.getByRole('region', { name: 'Daily float report' });
   await expect(R.getByText('= Closing balance')).toBeVisible();
   await expect(R.locator('.fl-check')).toContainText('✓');
-  const [pdf] = await Promise.all([context.waitForEvent('page'), btn(R, 'Save PDF').click()]);
-  await expect(pdf.getByText('DAILY FLOAT REPORT')).toBeVisible();
-  await expect(pdf.getByText('Requests paid today')).toBeVisible();
-  await pdf.close();
+  const [dl] = await Promise.all([page.waitForEvent('download'), btn(R, 'Save PDF').click()]);
+  expect(dl.suggestedFilename()).toMatch(/^Daily float report \d{4}-\d{2}-\d{2}\.pdf$/);
+  const head = readFileSync(await dl.path()).subarray(0, 5).toString();
+  expect(head).toBe('%PDF-');
   // WhatsApp opens with the short summary (caught here instead of leaving the site).
   await page.evaluate(() => { const o = window.open.bind(window); window.__wa = []; window.open = (u, ...r) => { if (/wa\.me/.test(u || '')) { window.__wa.push(u); return null; } return o(u, ...r); }; });
   // Without the phone's share sheet, "Send to boss" opens WhatsApp; the hint says to attach the saved PDF.
   await page.evaluate(() => { try { Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); } catch (e) { /* none */ } });
-  await expect(R.getByText('Attach the PDF you saved.')).toBeVisible();
+  await expect(R.getByText('The PDF report goes to Management and the GM.')).toBeVisible();
   await btn(R, 'Send to boss').click();
   await toast(page, 'Report sent to Daniel and Joseph');
-  expect(decodeURIComponent((await page.evaluate(() => window.__wa))[0])).toMatch(/text=Trinity · Float \d+ \w{3}: Open .* \| Close /);
+  expect(decodeURIComponent((await page.evaluate(() => window.__wa))[0])).toMatch(/text=Trinity Mark daily float report, \d+ \w{3}\nOpening: TZS [\s\S]*\nClosing: TZS /);
   const data = await saved(page);
   const day = Object.keys(data.float.closes)[0];
   expect(data.float.closes[day]).toMatchObject({ by: 'RT' });
   expect(data.reports[0]).toMatchObject({ kind: 'daily', to: ['DK', 'GN'] });
-  expect(data.reports[0].file.name).toBe('Daily float report ' + day + '.html');
+  expect(data.reports[0].file.name).toBe('Daily float report ' + day + '.pdf');
   await expect(R.getByText(/Sent to Management/)).toBeVisible();
 });
 

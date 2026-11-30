@@ -7,6 +7,7 @@
 // Finance accepts it or sends it back.
 // Mixed into TrinityApp, so `this` is the app.
 import { tzDay, tzTime, tzHour, parseFee, DOC_CSS, REPORT_CSS, COMPANY, keepCodes } from './finance';
+import { floatReportPdf } from './floatPdf';
 
 export const EXP_CATS = ['Water', 'Transport', 'Printing', 'Airtime', 'Courier', 'Refreshments', 'Fuel', 'Other'];
 export const METHODS = ['Cash', 'M-Pesa', 'Tigo Pesa', 'Airtel Money', 'Bank'];
@@ -389,9 +390,11 @@ export const floatMethods = {
       preparedBy: this.av(sent ? sent.by : fin).n, preparedAt: sent ? sent.sentAt : '', nExp: expenses.filter(x => !x.void).length };
   },
   floatSummaryText(R) {
-    return 'Trinity · Float ' + R.short + ': Open ' + n0(R.open) + ' | In ' + n0(R.in) + ' | Out ' + n0(R.out) + ' (' + R.paid.length + ' paid req, ' + R.nExp + ' expenses) | Close ' + (R.close < 0 ? '−' : '') + n0(Math.abs(R.close)) +
-      ' | Waiting ' + R.waiting.n + ' = ' + n0(R.waiting.total) + (R.shortBy ? ' ⚠ short ' + n0(R.shortBy) : '') + (R.advances.length ? ' | Not accounted ' + R.advances.length + ' = ' + n0(R.advancesT) : '');
+    const S = v => (v < 0 ? '-' : '') + n0(Math.abs(v));
+    return 'Trinity Mark daily float report, ' + R.short + '\nOpening: TZS ' + S(R.open) + '\nIn: TZS ' + n0(R.in) + '\nOut: TZS ' + n0(R.out) + ' (' + R.paid.length + ' requests paid, ' + R.nExp + ' expenses)\nClosing: TZS ' + S(R.close) +
+      '\nWaiting for payment: ' + R.waiting.n + ' (TZS ' + n0(R.waiting.total) + ')' + (R.shortBy ? ', short by TZS ' + n0(R.shortBy) : '') + (R.advances.length ? '\nNot yet accounted for: ' + R.advances.length + ' (TZS ' + n0(R.advancesT) + ')' : '');
   },
+
   // The branded one-page A4 report (the invoice's look).
   floatReportHtml(R) {
     const T = v => n0(v), sg = v => (v < 0 ? '−' : '') + n0(Math.abs(v)), origin = typeof location !== 'undefined' ? location.origin : '';
@@ -447,6 +450,21 @@ ${sec(8, 'Paid requests not yet accounted for', R.advances.length ? R.advances.l
 </div></body></html>`;
     return keepCodes(html);
   },
+  // The report as a branded PDF file (null if it cannot be made here).
+  async floatPdfFile(D) {
+    D = D || this.fToday();
+    try { const blob = await floatReportPdf(this.dailyFloat(D)); return new File([blob], 'Daily float report ' + D + '.pdf', { type: 'application/pdf' }); } catch (e) { return null; }
+  },
+  // Save PDF: downloads the branded PDF; the printable page is the fallback.
+  async saveDailyFloatPdf(D) {
+    const f = await this.floatPdfFile(D);
+    if (!f) return this.printDailyFloat(D);
+    const url = URL.createObjectURL(f), a = document.createElement('a');
+    a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    this.toast('Saved · ' + f.name);
+    return f;
+  },
   // Download PDF: the printable page in a new tab (Print → Save as PDF; works on phones too).
   printDailyFloat(D) {
     const html = this.floatReportHtml(this.dailyFloat(D));
@@ -465,8 +483,10 @@ ${sec(8, 'Paid requests not yet accounted for', R.advances.length ? R.advances.l
     if (!(opts && opts.shared)) { try { window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener'); } catch (e) { /* pop-up blocked */ } }
     const me = this.me();
     this.setFloat({ closes: Object.assign({}, this.fl().closes || {}, { [D]: { open: R0.open, in: R0.in, out: R0.out, close: R0.close, sentAt: this.fToday() + ' ' + tzTime(this.nowDate()), by: me.k } }) });
-    const html = this.floatReportHtml(this.dailyFloat(D));
-    let file = null; try { if (typeof File !== 'undefined') file = new File([html], 'Daily float report ' + D + '.html', { type: 'text/html' }); } catch (e) { file = null; }
+    // The attachment is a clean branded PDF (opens in the report viewer on any phone); the HTML page is
+    // only the fallback if the PDF cannot be made.
+    let file = await this.floatPdfFile(D);
+    if (!file) { try { if (typeof File !== 'undefined') file = new File([this.floatReportHtml(this.dailyFloat(D))], 'Daily float report ' + D + '.html', { type: 'text/html' }); } catch (e) { file = null; } }
     // Management and the General Manager both receive it (a notification each, and the report in Reports).
     return this.sendReport({ to: [this.ROLES.ceo.k, ...(this.ROLES.gm && this.ROLES.gm.k !== this.ROLES.ceo.k ? [this.ROLES.gm.k] : [])], kind: 'daily', title: 'Daily float report · ' + dayLabel(D), summary: text, file });
   },
@@ -580,7 +600,7 @@ export function floatVals(s) {
       exportBook: (a, b) => this.exportPettyBook(a, b), monthStart,
       addExpense: x => this.addExpense(x), receive: x => this.receiveFloat(x), canGive: role === 'ceo', canAsk: role === 'finance',
       ask: x => this.askFloat(num(x.amt), x.note), shortfall: Math.max(0, W.total - td.close), asked: this.fl().asks.find(a => a.st === 'open') || null,
-      print: D => this.printDailyFloat(D), send: (D, o) => this.sendDailyFloat(D, o), shareUrl: typeof location !== 'undefined' ? location.origin + '/?go=float' : ''
+      print: D => this.saveDailyFloatPdf(D), pdf: D => this.floatPdfFile(D), send: (D, o) => this.sendDailyFloat(D, o), shareUrl: typeof location !== 'undefined' ? location.origin + '/?go=float' : ''
     }
   };
 }

@@ -841,9 +841,6 @@ export default class TrinityApp extends Logic {
     const next = ok ? (last ? this.roleKey('finance', 'RT') : this.approverAt(r, n)) : r.who;
     if (ok) this.remind(next, last ? r.id + ' is approved · ready to pay' : r.id + ' needs your approval', 'request:' + r.id, 'banknote', this.av(r.who).n + ' · ' + this.fmtT(r.amt));
     else this.remind(r.who, r.id + (reason ? ' was sent back' : ' was not approved'), 'request:' + r.id, 'x', (reason ? reason + ' · ' : 'Rejected by ') + this.me().n);
-    if (ok) this.smsTo(next, (last ? r.id + ' is approved and ready to pay. ' : r.id + ' needs your approval. ') + this.av(r.who).n + ' requests ' + this.fmtT(r.amt) + ' - ' + this.reqWhat(r) + '. Open the system to act.');
-    if (ok && last) this.smsTo(r.who, 'Your request ' + r.id + ' for ' + this.fmtT(r.amt) + ' is approved and sent to Finance for payment.');
-    if (!ok) this.smsTo(r.who, 'Your request ' + r.id + ' for ' + this.fmtT(r.amt) + ' was not approved (' + this.me().n + '). Open the system for details.');
     this.toast(ok ? r.id + (last ? ' approved · sent to Finance for payment' : (r.step === 3 ? ' verified' : ' approved') + ' · sent to ' + this.CHAIN[n]) : r.id + ' rejected · ' + this.av(r.who).first + ' notified');
     this.log(ok ? 'check' : 'x', ok ? 'green' : 'red', this.me().n + (ok ? ' approved ' : ' rejected ') + this.fmtT(r.amt), this.reqWhat(r) + ' · ' + r.id, r.id);
   }
@@ -883,7 +880,6 @@ export default class TrinityApp extends Logic {
     this.toast('Paid ' + this.fmtT(amt) + ' to ' + this.av(r.who).first + ' · they must account for it' + (fee ? ' · charges ' + this.fmtT(fee) : '') + warn);
     const due = this.accountDays();
     this.remind(r.who, 'Account for ' + r.id + ' · ' + this.fmtT(amt) + ' paid', 'request:' + r.id, 'wallet', (amt < r.amt ? 'Part of ' + this.fmtT(r.amt) + ' · ' : '') + 'within ' + due + ' days: what you spent, the receipts and the change');
-    this.smsTo(r.who, 'Your request ' + r.id + ' has been paid: ' + this.fmtT(amt) + (amt < r.amt ? ' of ' + this.fmtT(r.amt) : '') + (via ? ' by ' + via : '') + '. Please account for it (receipts and change) within ' + due + ' days.');
     this.log('wallet','green','Paid · to account for · ' + this.fmtT(amt), this.av(r.who).n + ' · receipts due in ' + due + ' days', r.id);
     return '';
   }

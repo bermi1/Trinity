@@ -316,7 +316,9 @@ function Report({ F, D }) {
   const send = async () => {
     setBusy(true); let shared = false;
     if (typeof navigator !== 'undefined' && navigator.share) {
-      try { await navigator.share({ title: 'Daily float report · ' + R.short, text: R.text, url: F.shareUrl }); shared = true; } catch (e) { if (e && e.name === 'AbortError') { setBusy(false); return; } }
+      // The PDF itself goes with the message when the phone can share files.
+      const file = await F.pdf(D), files = file && navigator.canShare && navigator.canShare({ files: [file] }) ? [file] : null;
+      try { await navigator.share(Object.assign({ title: 'Daily float report · ' + R.short, text: R.text }, files ? { files } : { url: F.shareUrl })); shared = true; } catch (e) { if (e && e.name === 'AbortError') { setBusy(false); return; } }
     }
     const m = await F.send(D, { shared }); setBusy(false); setMsg(m || 'Sent to the boss');
   };
@@ -340,8 +342,8 @@ function Report({ F, D }) {
         <Btn kind="ghost" onClick={() => F.print(D)}>Save PDF</Btn>
         {F.canSend ? <Btn kind="dark" disabled={busy} onClick={send}>{R.sent ? 'Send again' : 'Send to boss'}</Btn> : null}
       </div>
-      {F.canSend ? <p className="k-sub fl-hint">Attach the PDF you saved.</p> : null}
-      {msg ? <p className={msg === 'Sent to the boss' ? 'td-sent' : 'fm-err'} role="status">{msg === 'Sent to the boss' ? '✓ Sent to the boss · attach the PDF you saved' : msg}</p> : null}
+      {F.canSend ? <p className="k-sub fl-hint">The PDF report goes to Management and the GM.</p> : null}
+      {msg ? <p className={msg === 'Sent to the boss' ? 'td-sent' : 'fm-err'} role="status">{msg === 'Sent to the boss' ? '✓ Sent · the PDF report is in Management\'s and the GM\'s Reports' : msg}</p> : null}
       <Sec no={1} title="Float received" extra={R.grants.length ? T(R.float) : ''} empty={!R.grants.length}><Rows list={R.grants.map(g => ({ t: g.from + (g.note ? ' · ' + g.note : ''), s: [g.time, g.method].filter(Boolean).join(' · '), v: T(g.amt) }))} /></Sec>
       <Sec no={2} title="Requests submitted today" extra={R.submitted.length ? R.submitted.length + ' · ' + T(R.submittedT) : ''} empty={!R.submitted.length}><Rows list={R.submitted.map(r => ({ t: r.id + ' · ' + r.who, s: r.where + ' · ' + r.st, v: T(r.amt) }))} /></Sec>
       <Sec no={3} title="Requests paid today" extra={R.paid.length ? R.paid.length + ' · ' + T(R.requestsT) : ''} empty={!R.paid.length}><Rows list={R.paid.map(r => ({ t: r.id + ' · ' + r.who, s: [r.time, r.where, r.method, r.paid < r.asked ? 'asked ' + T(r.asked) : '', r.fee ? 'charges ' + T(r.fee) : ''].filter(Boolean).join(' · '), v: T(r.paid) }))} /></Sec>

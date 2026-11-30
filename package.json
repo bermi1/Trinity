@@ -17,6 +17,8 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",
     "@vladmandic/face-api": "^1.7.15",
+    "jspdf": "^2.5.2",
+    "jspdf-autotable": "^3.8.4",
     "pdfjs-dist": "^4.10.38",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
