@@ -106,7 +106,8 @@ function Editor({ F }) {
   const [err, setErr] = useState('');
   const set = (k, v) => setF(x => Object.assign({}, x, { [k]: v }));
   const setLine = (i, k, v) => setF(x => Object.assign({}, x, { lines: x.lines.map((l, j) => (j === i ? Object.assign({}, l, { [k]: v }) : l)) }));
-  const T = F.totals({ lines: f.lines.map(l => ({ n: +l.n || 0, rate: +l.rate || 0, days: +l.days || 1, events: +l.events || 1 })), admin: f.admin, vat: 18 });
+  const T = F.totals({ lines: f.lines.map(l => ({ n: +l.n || 0, rate: +l.rate || 0, days: +l.days || 1, events: +l.events || 1 })), admin: f.admin, adminMode: f.adminMode, adminAmt: f.adminAmt, vat: 18 });
+  const admMode = f.adminMode === 'amt' ? 'amt' : [0, 10, 15].includes(+f.admin) && !f.adminCustom ? 'preset' : 'pct';
   const pickClient = c => { const cu = F.customers.find(x => x.v === c); setF(x => Object.assign({}, x, { c, tin: cu ? cu.tin : x.tin, vrn: cu ? cu.vrn : x.vrn })); };
   return (
     <div className="fm-back" onClick={F.closeEdit}>
@@ -146,8 +147,15 @@ function Editor({ F }) {
 
           <div className="fh-sum">
             <div><span>Total direct cost</span><b>{n(T.direct)}</b></div>
-            <div><span>Administrative cost {+f.admin}%
-              <span className="fh-adm">{[0, 10, 15].map(a => <button key={a} type="button" className={+f.admin === a ? 'is-on' : ''} onClick={() => set('admin', a)}>{a}%</button>)}</span></span><b>{n(T.admin)}</b></div>
+            <div><span>Administrative cost
+              <span className="fh-adm" role="group" aria-label="Administrative cost">
+                {[0, 10, 15].map(a => <button key={a} type="button" className={admMode === 'preset' && +f.admin === a ? 'is-on' : ''} onClick={() => setF(x => Object.assign({}, x, { admin: a, adminMode: 'pct', adminCustom: false }))}>{a}%</button>)}
+                <button type="button" className={admMode === 'pct' ? 'is-on' : ''} onClick={() => setF(x => Object.assign({}, x, { adminMode: 'pct', adminCustom: true }))}>Custom %</button>
+                <button type="button" className={admMode === 'amt' ? 'is-on' : ''} onClick={() => setF(x => Object.assign({}, x, { adminMode: 'amt', adminCustom: false }))}>Fixed amount</button>
+              </span>
+              {admMode === 'pct' ? <span className="fh-admin-in"><input value={f.admin} onChange={e => set('admin', e.target.value)} inputMode="decimal" aria-label="Administrative cost percent" />%</span> : null}
+              {admMode === 'amt' ? <span className="fh-admin-in">TZS <input value={f.adminAmt || ''} onChange={e => set('adminAmt', e.target.value.replace(/[^0-9]/g, ''))} inputMode="numeric" placeholder="0" aria-label="Administrative cost amount" /></span> : null}
+            </span><b>{n(T.admin)}</b></div>
             <div><span>Total direct cost VAT exclusive</span><b>{n(T.net)}</b></div>
             <div><span>VAT amount 18%</span><b>{n(T.vat)}</b></div>
             <div className="fh-grand"><span>Total direct cost VAT inclusive</span><b>TZS {n(T.total)}</b></div>

@@ -67,7 +67,8 @@ export const SIGNERS = { ED: { role: 'ceo', t: 'Executive Director' }, GM: { rol
 export function invTotals(i) {
   if (!i.lines || !i.lines.length) { const t = Math.round((i.v || 0) * 1e6); return { direct: 0, admin: 0, net: Math.round(t / 1.18), vat: t - Math.round(t / 1.18), total: t, legacy: true }; }
   const direct = i.lines.reduce((a, l) => a + (+l.n || 0) * (+l.rate || 0) * (+l.days || 1) * (+l.events || 1), 0);
-  const admin = Math.round(direct * (i.admin == null ? 15 : +i.admin) / 100), net = direct + admin, vat = Math.round(net * (i.vat == null ? 18 : +i.vat) / 100);
+  // Administrative cost: a percentage of the direct costs (15% unless chosen), or a fixed amount in TZS.
+  const admin = i.adminMode === 'amt' ? Math.max(0, Math.round(+i.adminAmt || 0)) : Math.round(direct * (i.admin == null ? 15 : +i.admin) / 100), net = direct + admin, vat = Math.round(net * (i.vat == null ? 18 : +i.vat) / 100);
   return { direct, admin, net, vat, total: net + vat };
 }
 const paidOf = i => (i.payments || []).filter(p => p.ok).reduce((a, p) => a + p.amt, 0);
@@ -192,7 +193,7 @@ export const financeMethods = {
     if (!d.lines || !d.lines.some(l => l.item && +l.rate > 0)) return 'Add at least one item with a rate';
     const lines = d.lines.filter(l => l.item && +l.rate > 0).map(l => ({ item: l.item.trim(), n: +l.n || 1, rate: Math.round(+l.rate), days: +l.days || 1, events: +l.events || 1 }));
     const cust = (this.state.customers || []).find(c => c.n === d.c) || {};
-    const base = { c: d.c, tin: d.tin || cust.tin || '', vrn: d.vrn || cust.vrn || '', addr: [cust.box, cust.address, cust.city].filter(Boolean).join(', '), p: d.p || '', title: (d.title || '').trim(), lines, admin: d.admin == null ? 15 : +d.admin, vat: 18, signer: d.signer || 'ED', due: d.due || '30 days', by: this.me().k };
+    const base = { c: d.c, tin: d.tin || cust.tin || '', vrn: d.vrn || cust.vrn || '', addr: [cust.box, cust.address, cust.city].filter(Boolean).join(', '), p: d.p || '', title: (d.title || '').trim(), lines, admin: d.admin == null ? 15 : Math.max(0, Math.min(100, +d.admin || 0)), adminMode: d.adminMode === 'amt' ? 'amt' : 'pct', adminAmt: d.adminMode === 'amt' ? Math.max(0, Math.round(+d.adminAmt || 0)) : 0, vat: 18, signer: d.signer || 'ED', due: d.due || '30 days', by: this.me().k };
     base.v = invTotals(base).total / 1e6;
     if (d.id) {
       if (no) base.no = no;
@@ -324,7 +325,7 @@ ${PO.no ? `<div class=po><div><span>PO number</span><b>${esc(PO.no)}</b></div><d
 <div class=title>${esc(i.title || P.name || '')}</div>
 ${CX ? `<div class=cnote><b>CANCELLED</b> · ${esc(CX.at || '')}${CX.by ? ' · by ' + esc(this.av(CX.by).n) : ''}${CX.reason ? ' · Reason: ' + esc(CX.reason) : ''}</div>` : ''}
 <table><thead><tr><th>No</th><th>Item</th><th class=r>Number</th><th class=r>Rate (TZS)</th><th class=r>Days</th><th class=r>Events</th><th class=r>Total (TZS)</th></tr></thead><tbody>${rows}</tbody></table>
-<div class=tot>${T.legacy ? '' : `<div><span>Total direct cost</span><b>${n(T.direct)}</b></div><div><span>Administrative cost ${i.admin == null ? 15 : i.admin}%</span><b>${n(T.admin)}</b></div>`}
+<div class=tot>${T.legacy ? '' : `<div><span>Total direct cost</span><b>${n(T.direct)}</b></div><div><span>Administrative cost${i.adminMode === 'amt' ? '' : ' ' + (i.admin == null ? 15 : i.admin) + '%'}</span><b>${n(T.admin)}</b></div>`}
 <div><span>Total direct cost VAT exclusive</span><b>${n(T.net)}</b></div><div><span>VAT amount ${i.vat == null ? 18 : i.vat}%</span><b>${n(T.vat)}</b></div><div class=g><span>Total direct cost VAT inclusive</span><span>TZS ${n(T.total)}</span></div>
 ${paid ? `<div><span>Paid</span><b>${n(paid)}</b></div><div><span>Balance due</span><b>${n(T.total - paid)}</b></div>` : ''}</div>
 <div class=box style="margin-top:18px"><div class=lbl>Payment details</div><div class=kv><span>Bank</span><b>${COMPANY.bank}</b><span>Account name</span><b>${COMPANY.accName}</b><span>Account no</span><b>${COMPANY.acc}</b></div></div>
