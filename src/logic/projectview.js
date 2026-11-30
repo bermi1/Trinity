@@ -169,6 +169,7 @@ const WAIT = ['Sent', 'Project Manager', 'General Manager', 'Finance', 'Manageme
 export const projectMethods = {
   // A request's status in plain words.
   moneyStatus(r) {
+    if (r.cancelled) return 'Cancelled · kept for the record';
     if (r.st === 'rejected') return 'Rejected';
     if (r.st === 'paid') return 'Paid ' + this.fmtT(r.paidAmt || r.amt);
     if (r.st === 'approved' || r.step >= 5) return 'Approved · Finance to pay';
@@ -204,7 +205,7 @@ export const reqFlowMethods = {
   fixReq(id, f) {
     const r = this.state.reqs.find(x => x.id === id); if (!r) return 'Request not found';
     if (r.who !== this.me().k) return 'Only the person who asked for the money can correct it';
-    if (!['pending', 'rejected'].includes(r.st)) return 'This request can no longer be changed';
+    if (r.cancelled || !['pending', 'rejected'].includes(r.st)) return 'This request can no longer be changed';
     const pi = this.payInfo(f); if (pi.error) return pi.error;
     // Before anyone has approved it, the requester may also change the amount, title and purpose.
     const untouched = r.st === 'pending' && this.reqUntouched(r), edits = {};
