@@ -10,6 +10,7 @@ import SetPassword from './components/SetPassword';
 import DocViewer from './components/DocViewer';
 import { MemoPop } from './pages/custom/MemoPage';
 import InstallBanner from './components/InstallBanner';
+import PushPrompt from './components/PushPrompt';
 
 // Hosts the application logic and re-renders whenever it changes state.
 export default class App extends Component {
@@ -35,6 +36,6 @@ export default class App extends Component {
     const shell = v.phone ? (v.showLogin ? <MobileLogin v={v} /> : <MobileApp v={v} />) : (v.showLogin ? <LoginScreen v={v} /> : <AppShell v={v} />);
     const doc = this.logic.state.docView;
     // The phone sign-in screen has its own Install button; everywhere else the banner invites people to install.
-    return <>{shell}{!(v.phone && v.showLogin) ? <InstallBanner /> : null}{v.showApp && !doc ? <MemoPop M={v.MEMO} /> : null}{doc && v.showApp ? <DocViewer doc={doc} onClose={() => this.logic.setState({ docView: null })} /> : null}</>;
+    return <>{shell}{!(v.phone && v.showLogin) ? <InstallBanner /> : null}{v.showApp && this.logic.state.db ? <PushPrompt personKey={this.logic.me().k} /> : null}{v.showApp && !doc ? <MemoPop M={v.MEMO} /> : null}{doc && v.showApp ? <DocViewer doc={doc} onClose={() => this.logic.setState({ docView: null })} /> : null}</>;
   }
 }

@@ -552,6 +552,12 @@ export default class TrinityApp extends Logic {
     const copy = n.to && n.to === mg && pa && pa !== mg && pa !== this.me().k && n.go !== 'payroll' ? Object.assign({}, n, { to: pa, t: 'Management · ' + n.t }) : null;
     this.setState(s => ({notes:[Object.assign({id:Date.now()+Math.random(),read:false,time:this.now()}, n), ...(copy ? [Object.assign({id:Date.now()+Math.random()+1,read:false,time:this.now()}, copy)] : []), ...s.notes]}));
     this.queueOutside(n);
+    this.pushTo(n); if (copy) this.pushTo(copy);
+  }
+  // A phone pop-up for the person the alert is for (live system only; push-send looks up their subscribed phones).
+  pushTo(n) {
+    if (!this.state.db || !supabase || !n.to || n.to === this.me().k) return;
+    supabase.functions.invoke('push-send', { body: { to: n.to, title: n.t, body: n.s || '', url: '/?go=' + encodeURIComponent(n.go || 'dashboard') } }).catch(() => {});
   }
   // Alerts that should reach people outside the system (WhatsApp, SMS, email) go to an outbox.
   // A server function sends them once the gateway keys are set; until then each one can be sent by hand.
