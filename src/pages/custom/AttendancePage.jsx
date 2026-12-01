@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { readFace, bestMatch, runLiveness, makeChallenge, STEPS } from '../../logic/face';
+import { preloadFace, faceReady, readFace, bestMatch, runLiveness, makeChallenge, STEPS } from '../../logic/face';
 import { getLocation } from '../../logic/attendance';
 
 const FAIL = 'Could not confirm it’s really you. Try again in good light.';
@@ -89,6 +89,7 @@ export default function AttendancePage({ v }) {
   const busy = useRef(false), streak = useRef({ k: '', n: 0 }), cool = useRef({}), live = useRef(null), here = useRef(null), alive = useRef(true);
   const [chal, setChal] = useState(null);
   live.current = { A, reg };
+  useEffect(() => { preloadFace(); }, []);
   // Face check-in: every ~0.9 s, read the face in front of the camera; two matching frames in a row = recognised.
   useEffect(() => {
     if (!cam || !faceOn) return undefined;
@@ -125,7 +126,7 @@ export default function AttendancePage({ v }) {
   if (!A) return null;
   async function startCam() {
     setCamErr('');
-    try { stream.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 640, height: 480 }, audio: false }); setCam(true); }
+    try { stream.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 360 } }, audio: false }); setCam(true); }
     catch (e) { setCamErr('Camera not available · ' + (e.message || 'permission denied')); return; }
     // Where the reception screen is, if the device can tell (recorded with each check-in; not required).
     if (!here.current) getLocation(10000).then(l => { if (!l.error) here.current = l; });
@@ -150,7 +151,7 @@ export default function AttendancePage({ v }) {
             {cam ? <video ref={el => { video.current = el; if (el && stream.current && el.srcObject !== stream.current) { el.srcObject = stream.current; el.play().catch(() => {}); } }} muted playsInline autoPlay aria-label="Reception camera" /> : <button type="button" className="att-cambtn" onClick={startCam}>Turn on the camera (photo at each check-in)</button>}
             {cam ? <button type="button" className="att-camoff" onClick={stopCam}>Camera off</button> : null}
             {cam && A.faces.length ? <button type="button" className={'att-camoff' + (faceOn ? ' is-on' : '')} aria-pressed={faceOn} onClick={() => setFaceOn(!faceOn)}>{faceOn ? 'Face check-in: on' : 'Face check-in: off'}</button> : null}
-            {cam && faceOn && A.faces.length ? <small className="att-seen" role="status">{faceErr || seen || 'Looking for a face… stand in front of the camera'}</small> : null}
+            {cam && faceOn && A.faces.length ? <small className="att-seen" role="status">{faceErr || seen || (faceReady() ? '' : 'Preparing face check-in… ') + 'Looking for a face… stand in front of the camera'}</small> : null}
             {camErr ? <small className="att-err">{camErr}</small> : null}
           </div>
           <LiveBox st={chal} who={chal && chal.who} />

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { readFace, bestMatch, pack, runLiveness, makeChallenge } from '../../logic/face';
+import { preloadFace, readFace, bestMatch, pack, runLiveness, makeChallenge } from '../../logic/face';
 import { getLocation } from '../../logic/attendance';
 import { LiveBox } from './AttendancePage';
 
@@ -18,7 +18,7 @@ export default function CheckInPage({ v }) {
   const needLoc = !!(C && C.sites.length);
 
   useEffect(() => {
-    alive.current = true;
+    alive.current = true; preloadFace();
     const t = setInterval(() => setNow(new Date()), 15000);
     // If location is already allowed, show where the phone is straight away (no prompt).
     try {
@@ -50,7 +50,7 @@ export default function CheckInPage({ v }) {
   async function startCam() {
     setCamErr('');
     try {
-      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 640, height: 480 }, audio: false });
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 360 } }, audio: false });
       if (!alive.current) { s.getTracks().forEach(t => t.stop()); return; }
       stream.current = s; setCam(true);
     } catch (e) { setCamErr('Camera not available · ' + (e.message || 'permission denied')); }

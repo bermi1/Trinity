@@ -3,6 +3,10 @@
 const MODELS = '/face-models';
 let api = null, loading = null;
 
+export const faceReady = () => !!api;
+// Start loading in the background as soon as a page that may use face check-in opens (the files are then cached).
+export const preloadFace = () => { loadFace().catch(() => {}); };
+
 export function loadFace() {
   if (api) return Promise.resolve(api);
   if (!loading) loading = (async () => {
@@ -10,7 +14,10 @@ export function loadFace() {
     try { await f.tf.setBackend('webgl'); } catch (e) { /* falls back to the CPU */ }
     await f.tf.ready();
     await Promise.all([f.nets.tinyFaceDetector.loadFromUri(MODELS), f.nets.faceLandmark68TinyNet.loadFromUri(MODELS), f.nets.faceRecognitionNet.loadFromUri(MODELS)]);
-    api = f; return f;
+    api = f;
+    // Warm-up: one throwaway pass compiles the WebGL shaders now, so the first real read is not slow.
+    try { const c = document.createElement('canvas'); c.width = c.height = 64; await f.detectSingleFace(c, new f.TinyFaceDetectorOptions({ inputSize: 160 })).withFaceLandmarks(true).withFaceDescriptor(); } catch (e) { /* warm-up only */ }
+    return f;
   })().catch(e => { loading = null; throw e; });
   return loading;
 }
