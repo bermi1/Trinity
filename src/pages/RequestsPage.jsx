@@ -5,11 +5,11 @@ import ChargesEdit from '../components/ChargesEdit';
 import FixRequest from './custom/FixRequest';
 import ReqItems from '../components/ReqItems';
 import { RecCheck } from '../components/AccountForm';
+import StaffAsks from './custom/StaffAsks';
 import PaySheet from '../components/PaySheet';
 
 export default function RequestsPage({ v }) {
-  if (v.MR) return <MyRequests M={v.MR} />;
-  return <Approvals v={v} />;
+  return <>{v.MR ? <MyRequests M={v.MR} /> : <Approvals v={v} />}{v.SA ? <StaffAsks S={v.SA} /> : null}</>;
 }
 
 function Approvals({ v }) {
