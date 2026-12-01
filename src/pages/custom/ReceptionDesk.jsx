@@ -45,7 +45,7 @@ export default function ReceptionDesk({ v }) {
           </section>
           <section className="fh-card">
             <h3>In the building</h3>
-            {R.inside.length ? <ul className="rd-list">{R.inside.map(g => <li key={g.id}><time>{g.time}</time><span><b>{g.name}</b><small>{[g.co, g.purpose, 'with ' + g.host, g.phone].filter(Boolean).join(' · ')}</small></span><Btn kind="ghost" onClick={g.leave}>Check out</Btn></li>)}</ul> : <Empty>No guests inside.</Empty>}
+            {R.inside.length ? <ul className="rd-list">{R.inside.map(g => <li key={g.id}><time>{g.time}</time><span><b>{g.name}</b><small>{[g.co, g.purpose, 'with ' + g.host, g.phone, g.resp].filter(Boolean).join(' · ')}</small></span>{g.mine ? <><Btn kind="dark" onClick={g.coming}>Coming</Btn><Btn kind="ghost" onClick={g.letIn}>Let them in</Btn></> : null}<Btn kind="ghost" onClick={g.leave}>Check out</Btn></li>)}</ul> : <Empty>No guests inside.</Empty>}
           </section>
           {R.left.length ? (
             <section className="fh-card">

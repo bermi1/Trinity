@@ -73,12 +73,21 @@ export const officeMethods = {
   checkIn(f) {
     if (!(f.name || '').trim()) return 'Enter the guest’s name';
     if (!f.dept && !f.host) return 'Choose who they are visiting';
+    if (f.dept === 'mgmt' && !f.host) return 'Choose the General Manager, Management or the PA';
     const host = f.host || this.managerOf(f.dept);
     const v = { id: 'V' + Date.now().toString(36), name: f.name.trim(), co: (f.co || '').trim(), phone: (f.phone || '').trim(), purpose: f.purpose || 'Meeting', host, dept: f.dept || '', date: dayKey(0), time: this.now(), st: 'in' };
     this.setState(x => ({ visitors: [v, ...(x.visitors || [])] }));
-    if (host && host !== this.me().k) this.notify({ to: host, ic: 'users', t: 'Your guest has arrived: ' + v.name, s: (v.co ? v.co + ' · ' : '') + v.purpose + ' · at reception', go: 'reception' });
+    if (host && host !== this.me().k) this.notify({ to: host, ic: 'users', t: 'You have a visitor waiting: ' + v.name + ' (' + (v.co || v.purpose) + ') at reception', s: (v.co ? v.co + ' · ' : '') + v.purpose + ' · tap to say you are coming', go: 'reception' });
     this.toast('Welcome, ' + v.name.split(' ')[0] + ' · ' + this.av(host).n + ' has been told');
     return '';
+  },
+  // The host answers a waiting visitor: 'coming' or 'letin'; reception sees it on the visit.
+  hostReply(id, resp) {
+    const v = (this.state.visitors || []).find(x => x.id === id); if (!v) return;
+    this.setState(x => ({ visitors: x.visitors.map(y => (y.id === id ? Object.assign({}, y, { resp }) : y)) }));
+    const rk = this.ROLES.reception.k;
+    if (rk !== this.me().k) this.notify({ to: rk, ic: 'users', t: this.me().n + (resp === 'letin' ? ': let ' : ' is coming for ') + v.name + (resp === 'letin' ? ' in' : ''), s: (v.co ? v.co + ' · ' : '') + v.purpose, go: 'reception' });
+    this.toast(resp === 'letin' ? 'Reception told to let ' + v.name + ' in' : 'Reception told you are coming');
   },
   arrived(id) {
     const v = (this.state.visitors || []).find(x => x.id === id); if (!v) return;
@@ -108,6 +117,8 @@ export function officeVals(s) {
   days.sort((a, b) => a.k.localeCompare(b.k)); days.forEach(d => d.items.sort((a, b) => String(a.time).localeCompare(String(b.time))));
   const vis = s.visitors || [], isToday = v => !v.date || v.date === today;
   const vrow = v => ({ id: v.id, name: v.name, co: v.co || '', phone: v.phone || '', purpose: v.purpose || '', host: this.av(v.host).n, time: v.time || '', out: v.outAt || '',
+    resp: v.resp === 'letin' ? 'Let them in' : v.resp === 'coming' ? 'Coming' : '', mine: v.st === 'in' && v.host === me && !v.resp,
+    coming: () => this.hostReply(v.id, 'coming'), letIn: () => this.hostReply(v.id, 'letin'),
     arrive: () => this.arrived(v.id), leave: () => this.checkOut(v.id) });
   return {
     MT: { days, can: this.canCreateMeeting(), create: f => this.createMeeting(f), addCal: f => this.addCal(f), kinds: CAL_KINDS, addAppt: f => this.addAppointment(f),
@@ -115,7 +126,7 @@ export function officeVals(s) {
       dates: [0, 1, 2, 3, 4, 5, 6].map(o => ({ v: dayKey(o), l: dayLabel(dayKey(o)) })) },
     RD: { inside: vis.filter(v => v.st === 'in' && isToday(v)).map(vrow), expected: vis.filter(v => v.st === 'expected' && (v.date || today) === today).sort((a, b) => (a.time || '').localeCompare(b.time || '')).map(vrow),
       later: vis.filter(v => v.st === 'expected' && v.date > today).map(vrow), left: vis.filter(v => v.st === 'out' && isToday(v)).map(vrow),
-      offices: OFFICES.map(d => ({ v: d, l: DEPTS[d].l, people: this.teamOf(d).map(face) })), checkIn: f => this.checkIn(f),
+      offices: [{ v: 'mgmt', l: 'Management', people: [...new Set([this.ROLES.gm.k, this.ROLES.ceo.k, this.ROLES.pa.k].filter(Boolean))].map(face) }, ...OFFICES.map(d => ({ v: d, l: DEPTS[d].l, people: this.teamOf(d).map(face) }))], checkIn: f => this.checkIn(f),
       today: new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) }
   };
 }
