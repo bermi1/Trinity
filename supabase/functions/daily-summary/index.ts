@@ -1,5 +1,5 @@
-// daily-summary: each evening (23:00) texts the General Manager and the Boss one short SMS: the float balance,
-// the number of ongoing projects and a link to open the float report in the app.
+// daily-summary: each evening (23:00) texts the General Manager and the Boss one short SMS: the float balance
+// and a link to open the float report in the app.
 // Called by a pg_cron job with the x-cron-key header (DAILY_SUMMARY_TOKEN in server_secrets); nobody else can run it.
 // Figures follow the app's own rules (floatBook / floatDay / cashEntries in src/logic/finance.js).
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
@@ -55,11 +55,11 @@ export function figures(c: { reqs: Rec[]; float: Rec; petty: Rec; ledger: Rec[];
   };
 }
 
-// One short SMS (under 160 characters): the float balance, ongoing projects and the link to the float report.
+// One short SMS (under 160 characters): the float balance and the link to the float report.
 export const APP = "https://trinityssite.vercel.app/?go=float";
 export function message(f: ReturnType<typeof figures>, D: string, projects = 0) {
   const [, mo, d] = D.split("-"), MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  return `TMS360 ${+d} ${MON[+mo - 1]}: Float balance ${f.floatBal == null ? "not set" : "TZS " + m(f.floatBal)}. Ongoing projects: ${projects}. Open the app for the float report and details: ${APP}`;
+  return `TMS360 ${+d} ${MON[+mo - 1]}: Float balance ${f.floatBal == null ? "not set" : "TZS " + m(f.floatBal)}. Open the app for the float report and details: ${APP}`;
 }
 
 Deno.serve(async (req) => {

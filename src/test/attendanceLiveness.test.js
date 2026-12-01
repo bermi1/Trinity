@@ -3,7 +3,7 @@ import TrinityApp from '../logic/TrinityApp';
 import { livenessCheck, makeChallenge, yawOf, LIVE_MS } from '../logic/face';
 import { haversine, whereIs } from '../logic/attendance';
 
-const app = role => { const a = new TrinityApp(); a.confirm = () => true; a.setState({ role }); return a; };
+const app = role => { const a = new TrinityApp(); a.confirm = () => true; a.setState({ role }); a.dayDuties = () => ({ ok: true, missing: [] }); return a; };
 const box = (x = 200) => ({ x, y: 120, width: 160, height: 160 });
 // Readings every 150 ms with the given head turns (0.5 = looking straight).
 const seq = (yaws, step = 150, bx = () => box()) => yaws.map((yaw, i) => ({ t: i * step, yaw, box: bx(i) }));

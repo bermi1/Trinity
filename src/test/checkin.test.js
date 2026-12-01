@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import TrinityApp from '../logic/TrinityApp';
 
 const ds = () => [Array.from({ length: 128 }, () => 0.1)];
-const staff = () => { const a = new TrinityApp(); a.confirm = () => true; a.setState({ role: 'staff' }); return a; };
+const staff = () => { const a = new TrinityApp(); a.confirm = () => true; a.setState({ role: 'staff' }); a.dayDuties = () => ({ ok: true, missing: [] }); return a; };
 
 describe('my check-in (own face, own device)', () => {
   it('a staff member saves their own face only with consent', () => {

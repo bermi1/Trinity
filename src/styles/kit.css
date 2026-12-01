@@ -1790,3 +1790,6 @@
 .hd-poc ul.hd-att { list-style: none; margin: 0; padding: 0; }
 .rq-editpay { align-self: flex-start; }
 .fh-admin-in { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; font-size: 12.5px; font-weight: 700; } .fh-admin-in input { width: 110px; height: 32px; border: 1px solid #E8E4EF; border-radius: 8px; padding: 0 8px; font: inherit; font-size: 13.5px; text-align: right; }
+/* Check-in: the reminder after checking in, and what is still needed before checking out. */
+.ck-remind { display: block; margin-top: 8px; font-size: 14px; line-height: 1.4; color: #1F5A3A; }
+.ck-duty { display: grid; gap: 6px; font-size: 15px; } .ck-duty b { font-size: 17px; } .ck-duty .att-go { height: 48px; font-size: 16px; margin-top: 4px; }

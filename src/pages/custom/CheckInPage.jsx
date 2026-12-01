@@ -139,7 +139,15 @@ export default function CheckInPage({ v }) {
 
       <LiveBox st={chal} />
 
-      {msg ? <div className={'att-msg' + (msg.error ? ' is-err' : msg.kind === 'out' ? ' is-out' : '')} role="status">{msg.error ? msg.error : msg.kind === 'in' ? <><b>Karibu, {first}!</b> Checked in at {msg.time}{msg.late ? ' · late' : ''}{msg.site ? ' · ' + msg.site : msg.away ? ' · away from the office' : ''}</> : <><b>Kwaheri, {first}!</b> Checked out at {msg.time} · in since {msg.since}</>}</div> : null}
+      {msg ? <div className={'att-msg' + (msg.error ? ' is-err' : msg.kind === 'out' ? ' is-out' : '')} role="status">{msg.error ? msg.error : msg.kind === 'in' ? <><b>Karibu, {first}!</b> Checked in at {msg.time}{msg.late ? ' · late' : ''}{msg.site ? ' · ' + msg.site : msg.away ? ' · away from the office' : ''}{msg.remind ? <small className="ck-remind">{msg.remind}</small> : null}</> : <><b>Kwaheri, {first}!</b> Checked out at {msg.time} · in since {msg.since}</>}</div> : null}
+      {C.status === 'in' && !C.duties.ok ? (
+        <div className="att-msg is-err ck-duty" role="alert" aria-label="Before you check out">
+          <b>Before you check out</b>
+          <span>{C.duties.todo ? '✓' : '✗'} Today's work in My work (to-do list)</span>
+          <span>{C.duties.report ? '✓' : '✗'} Daily report sent</span>
+          <button type="button" className="att-go" onClick={C.openWork}>Open My work</button>
+        </div>
+      ) : null}
 
       {!showReg && C.status !== 'left' ? (
         <div className={'ck-loc' + (locProblem(loc) && loc ? ' is-bad' : loc && !loc.error && (!needLoc || loc.w.inside) ? ' is-ok' : '')} role="status" aria-label="Location">

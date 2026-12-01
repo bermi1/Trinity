@@ -105,6 +105,18 @@ export const attendanceMethods = {
     this.log('clock', on ? 'green' : 'amber', 'Check-in head-turn check ' + (on ? 'on' : 'off'), 'By ' + this.me().n);
     return '';
   },
+  // What a person must do before checking out: something on today's to-do list / work (an item added or done
+  // today, or a task finished today) and today's daily report sent. Management (Thadeo) is not held to it.
+  dayDuties(k, date) {
+    date = date || dayKey(0);
+    const s = this.state, role = Object.keys(this.ROLES || {}).find(r => this.ROLES[r] && this.ROLES[r].k === k);
+    if (role === 'ceo') return { ok: true, todo: true, report: true, missing: [] };
+    const todo = (s.todos || []).some(i => i.k === k && (i.d === date || i.doneOn === date))
+      || (s.tasks || []).some(t => t.who === k && t.st === 'done' && t.doneOn === date);
+    const report = (s.reports || []).some(r => r.by === k && r.at === date && r.kind === 'daily');
+    const missing = [...(todo ? [] : ['add what you worked on today to My work (your to-do list)']), ...(report ? [] : ['send your daily report'])];
+    return { ok: !missing.length, todo, report, missing };
+  },
   clock(k, photo, opts) {
     const o = opts || {}, face = o.face === true, live = o.live === true || !this.liveOn(), self = !!k && k === this.me().k && face, kiosk = face && !self && this.canRunKiosk();
     if (!face) return { error: 'Check in with your own face: My check-in on your phone, or the camera at reception' };
@@ -130,8 +142,10 @@ export const attendanceMethods = {
       const late = time > LATE_AFTER;
       if (late && this.ROLES.gm && this.ROLES.gm.k !== k) this.notify({ to: this.ROLES.gm.k, ic: 'clock', t: 'Late arrival · ' + name, s: 'Checked in at ' + time, go: 'team' });
       if (away && this.ROLES.gm && this.ROLES.gm.k !== k) this.notify({ to: this.ROLES.gm.k, ic: 'mapPin', t: 'Checked in away · ' + name, s: time + ' · ' + fmtM(w.dist) + ' from ' + w.site, go: 'attendance' });
-      return { kind: 'in', time, name, late, away, site: place.site };
+      return { kind: 'in', time, name, late, away, site: place.site, remind: 'Remember: put today\'s work in your to-do list (My work) and send your daily report in the evening. You cannot check out without them.' };
     }
+    const duty = this.dayDuties(k, date);
+    if (!duty.ok) return { error: 'Before you check out, ' + duty.missing.join(' and ') + '. Open My work, then check out.', duties: duty, needWork: true };
     const out = { out: time, outPhoto: photo || '', howOut: self ? 'face-self' : 'face-kiosk', liveOut: true, outSite: place.site, outDist: place.dist, outAcc: place.acc, outLat: place.lat, outLng: place.lng, outAway: away };
     this.setState(x => ({ attendance: (x.attendance || []).map(a => (a.id === cur.id ? Object.assign({}, a, out) : a)) }));
     return { kind: 'out', time, name, since: cur.in, away, site: place.site };
@@ -176,6 +190,7 @@ export function myCheckinVals(s) {
     saveMyFace: (ds, consent) => this.saveFace(k, ds, consent), removeMyFace: () => this.removeFace(k),
     sites: this.officeSites().map(x => ({ name: x.name, r: x.r || SITE_R })), mayAway: this.mayBeAway(k),
     where: loc => whereIs(loc, this.officeSites()),
+    duties: this.dayDuties(k), openWork: () => this.go('today'),
     clockMe: (photo, o) => this.clock(k, photo, Object.assign({}, o || {}, { face: true })) } };
 }
 

@@ -92,11 +92,11 @@ test.fixme('managers see the whole team’s to-do and remind people who have not
   await expect(page.getByRole('button', { name: 'Team', exact: true })).toHaveCount(0);
 });
 
-test('a small project request goes GM → Finance and skips Management', async ({ page }) => {
+test('a small project request still needs Management: GM → Finance → Management', async ({ page }) => {
   await openAs(page, 'staff', 'staffportal');
   await btn(page, 'Request money').click();
   await chooseRequest(page, 'Project request');
-  await expect(modal(page).getByText(/Up to TZS 200,000, Management is not needed/)).toBeVisible();
+  await expect(modal(page).getByText(/Management is not needed/)).toHaveCount(0);
   await fillModal(page, { 'Item 1 price': '120000', Purpose: 'Taxi to Mlimani site' });
   await modal(page).locator('button').last().click();
   await toast(page, 'REQ-0427 submitted · waiting for General Manager');
@@ -107,16 +107,13 @@ test('a small project request goes GM → Finance and skips Management', async (
   await page.getByText('REQ-0427').first().click();
   await btn(page, 'Approve').click();
   await toast(page, 'REQ-0427 approved · sent to Finance');
-  await expect(page.getByText('Not needed for this request').first()).toBeVisible();
 
   await switchTo(page, 'Finance portal');
-  // Finance opens on the Float: the requests waiting for its Verify step are at the top.
   const row = page.getByRole('region', { name: 'Requests to verify' }).locator('li', { hasText: 'Grace Mrema' }).first();
   await btn(row, 'Verify').click();
-  await toast(page, 'REQ-0427 approved · sent to Finance for payment');
+  await toast(page, 'REQ-0427 verified · sent to Management');
   const r = (await saved(page)).reqs.find(x => x.id === 'REQ-0427');
-  expect(r).toMatchObject({ step: 5, st: 'approved' });
-  expect(r.log.filter(t => t === 'Not needed')).toHaveLength(2);
+  expect(r).toMatchObject({ step: 4, st: 'pending' });
 });
 
 // Removed or redesigned in this phase: rewrite this test.
