@@ -88,7 +88,7 @@ export const REQ_TYPES = {
   project:{l:'Project request', skip:[1]},
   internal:{l:'Internal office request', skip:[1]},
   emergency:{l:'Emergency request', skip:[1,3]},
-  management:{l:'Management request', skip:[1,2,4]}
+  management:{l:'Management request', skip:[1,2]}
 };
 // Parked for now: hidden from every menu, search and portal list until the company is ready for them.
 // Sections not part of this phase: hidden from every menu until we agree on them.

@@ -5,7 +5,7 @@ export function homeVals(s) {
   // The PA sees Management's overview, to run Management's day.
   if (!['ceo', 'gm', 'finance', 'pa'].includes(role)) return { HD: null };
   const me = this.me(), open = (s.leads || []).filter(l => this.leadStage(l) < 5), live = s.projects.filter(p => p.st !== 'done');
-  const myAppr = this.visibleReqs(s).filter(r => r.st === 'pending' && this.canAct(r) && (role !== 'ceo' || r.step === 4));
+  const myAppr = this.visibleReqs(s).filter(r => r.st === 'pending' && this.awaitingMe(r));
   const unpaid = (s.invoices || []).filter(i => i.st !== 'paid' && i.st !== 'draft' && i.st !== 'cancelled');
   const owed = unpaid.reduce((a, i) => a + i.v * 1e6 - (i.payments || []).filter(p => p.ok).reduce((x, p) => x + p.amt, 0), 0);
   const att = [

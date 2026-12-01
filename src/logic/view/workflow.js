@@ -1,6 +1,7 @@
 // Ported from the Claude Design file (design/project/Trinity Mark 360 App.dc.html).
 // Values for the briefing, projects, tasks and money requests pages.
 import { eventLine } from '../flow';
+import { dayKey } from '../seed';
 export function pageVals(s, IC, ST, narrow) {
   const V = {};
   const pill = (a) => ({stl:a[0], stbg:a[1], stfg:a[2]});
@@ -92,11 +93,19 @@ export function pageVals(s, IC, ST, narrow) {
   // waiting for their approval (e.g. as a project's PM): then they get the approvals page to act on it.
   const ownRoles = ['staff','reception','production','clientservice','creative','operations','store'].includes(role);
   const ownOnly = ownRoles && !vreqs.some(r => !own(r) && this.reqWaitingOnMe(r));
-  const RF = {mine:own, me:r => (ownOnly ? own(r) && r.st === 'pending' : this.canAct(r) && (role !== 'ceo' || r.step === 4)), all:() => true, approved:r => r.st === 'approved' || r.st === 'paid', rejected:r => r.st === 'rejected'};
+  const RF = {mine:own, me:r => (ownOnly ? own(r) && r.st === 'pending' : this.awaitingMe(r)), all:() => true, approved:r => r.st === 'approved' || r.st === 'paid', rejected:r => r.st === 'rejected'};
   V.reqTabs = [['me','Awaiting me'], ...(ownOnly ? [] : [['mine','My requests']]), ['all','All'],['approved','Approved'],['rejected','Rejected']].map(([k,l]) => ({l:l + ' · ' + vreqs.filter(RF[k]).length, on:() => this.setState({reqFilter:k}), bg:rf === k ? '#2B1459' : 'transparent', c:rf === k ? '#fff' : '#6E6A7C'}));
-  const rl = vreqs.filter(RF[rf] || RF.all);
-  const sel = rl.find(r => r.id === s.reqSel) || rl[0];
-  V.reqList = rl.map(r => Object.assign({id:r.id, name:this.av(r.who).n, amt:this.fmtT(r.amt), cat:this.reqWhat(r), need:'needed ' + r.need, bg:sel && r.id === sel.id ? '#F4F1FA' : '#fff', bd:sel && r.id === sel.id ? '#6D3CC2' : 'transparent', on:() => this.setState({reqSel:r.id, reqFocus:r.id})}, pill(this.rst(r))));
+  const rl0 = vreqs.filter(RF[rf] || RF.all);
+  const sel = rl0.find(r => r.id === s.reqSel) || rl0[0];
+  // Grouped by day: today first, then earlier days. A request opened from a notification comes first in its day
+  // and that day comes first.
+  const today = dayKey(0), fid = s.reqFocus || null, focusDay = (rl0.find(r => r.id === fid) || {}).at;
+  const days = [...new Set(rl0.map(r => r.at || ''))].sort((x, y) => y.localeCompare(x));
+  if (focusDay) days.splice(0, 0, ...days.splice(days.indexOf(focusDay), 1));
+  const dlab = k => { const d = k ? new Date(k + 'T00:00:00Z') : null, t = d && !isNaN(d) ? d.toLocaleDateString('en-GB', {day:'numeric', month:'long', timeZone:'UTC'}) : 'Earlier'; return k === today ? 'Today · ' + t : t; };
+  const stage = r => r.st === 'pending' ? 'Waiting for ' + this.av(this.approverAt(r, r.step)).n + ' · ' + this.CHAIN[r.step] + ' (step ' + (r.step + 1) + ' of 5)' : r.st === 'approved' ? 'Approved by Management · waiting for payment' : r.st === 'paid' ? 'Paid' : 'Rejected';
+  V.reqList = days.flatMap(dk => rl0.filter(r => (r.at || '') === dk).sort((x, y) => (y.id === fid) - (x.id === fid)).map((r, i) => Object.assign({id:r.id, day:i === 0 ? dlab(dk) : '', stage:stage(r), name:this.av(r.who).n, amt:this.fmtT(r.amt), cat:this.reqWhat(r), need:'needed ' + r.need, bg:sel && r.id === sel.id ? '#F4F1FA' : '#fff', bd:sel && r.id === sel.id ? '#6D3CC2' : 'transparent', on:() => this.setState({reqSel:r.id, reqFocus:r.id})}, pill(this.rst(r)))));
+  const rl = rl0;
   V.reqEmpty = rl.length === 0; V.hasSel = !!sel;
   // A request opened on purpose (row tap, "Open the request", a notification) is scrolled into view once.
   V.reqFocus = s.reqFocus || null; V.reqFocusDone = () => { if (this.state.reqFocus) this.setState({reqFocus:null}); };

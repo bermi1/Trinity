@@ -68,6 +68,7 @@ function Approvals({ v }) {
           </div>
           {(v.reqList || []).map((r, _i0) => (
             <Fragment key={_i0}>
+              {r.day ? <div style={{ padding: "8px 16px", background: "#F4F1FA", font: "600 11px 'IBM Plex Mono',monospace", letterSpacing: ".08em", color: "#5A2FA8", textTransform: "uppercase" }}>{r.day}</div> : null}
               <div className="tm-h11" onClick={r.on} style={{ padding: "14px 16px", background: r.bg, borderLeft: `3px solid ${r.bd}`, display: "flex", flexDirection: "column", gap: "6px", borderBottom: "1px solid #F1EEF6", cursor: "pointer" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: "10px" }}>
                   <b style={{ fontSize: "13.5px" }}>
@@ -80,6 +81,7 @@ function Approvals({ v }) {
                 <span style={{ fontSize: "12.5px", color: "#6E6A7C" }}>
                   {r.cat}
                 </span>
+                <span style={{ fontSize: "11.5px", color: "#5A2FA8", fontWeight: "600" }}>{r.stage}</span>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
                   <span style={{ font: "500 11px 'IBM Plex Mono',monospace", color: "#6E6A7C" }}>
                     <span>{r.id}</span>{" · "}<span>{r.need}</span>

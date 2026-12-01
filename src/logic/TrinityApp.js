@@ -689,6 +689,7 @@ export default class TrinityApp extends Logic {
   canAct(r) {
     if (r.st !== 'pending') return false;
     const role = this.state.role || 'ceo';
+    if (role === 'pa') return false; // the PA sees every request but never approves
     return role === 'ceo' || (role === 'gm' && r.step === 2) || (role === 'finance' && r.step === 3) || (r.step === 1 && this.me().k === this.approverAt(r, 1));
   }
 
@@ -724,6 +725,8 @@ export default class TrinityApp extends Logic {
     this.toast('Reminder sent to ' + a.first);
     return '';
   }
+  // "Awaiting me": Management sees what waits at its own step, or is addressed to it (notified), at any step.
+  awaitingMe(r) { return !!r && r.st === 'pending' && this.canAct(r) && ((this.state.role || 'ceo') !== 'ceo' || r.step === 4 || this.approverAt(r, r.step) === this.me().k); }
   reqWaitingOnMe(r) { return !!r && r.st === 'pending' && (this.canAct(r) || this.approverAt(r, r.step) === this.me().k); }
   canSeeReq(r) {
     if (!r) return false;
@@ -741,8 +744,8 @@ export default class TrinityApp extends Logic {
   // Positions this request does not go through: by its type, and Management for small project or office requests.
   skipsFor(r) {
     const t = REQ_TYPES[r.type || 'project'] || REQ_TYPES.project, skip = t.skip.slice();
-    if ((r.type || 'project') !== 'emergency' && this.isSmall(r) && !skip.includes(4)) skip.push(4);
-    return skip;
+    // Management (position 4) is never skipped: nothing is approved without Management.
+    return skip.filter(i => i !== 4);
   }
   // The next position after `step` that this request goes through (5 = approved, ready to pay).
   nextStep(r, step) { const skip = this.skipsFor(r); let n = step + 1; while (n < 5 && skip.includes(n)) n++; return n; }
@@ -888,7 +891,7 @@ export default class TrinityApp extends Logic {
     const list = a => a.join('\n• ');
     if (/budget|\bover\b|margin|profit/.test(q)) { const o = s.projects.filter(p => p.st !== 'done' && p.spent > p.bud * 0.6).sort((a,b) => b.spent/b.bud - a.spent/a.bud).slice(0,4); return 'Budget usage, highest first:\n• ' + list(o.map(p => p.client + ' · ' + p.name + ' — ' + Math.round(p.spent/p.bud*100) + '% of ' + this.fmtM(p.bud))) + '\n\nPwani Beverages is over budget; I recommend a cost review before the Wednesday deadline.'; }
     // Only requests this person may see and that are waiting for them (see canSeeReq).
-    const role = s.role || 'ceo', waiting = this.visibleReqs(s).filter(x => x.st === 'pending' && this.canAct(x) && (role !== 'ceo' || x.step === 4));
+    const role = s.role || 'ceo', waiting = this.visibleReqs(s).filter(x => x.st === 'pending' && this.awaitingMe(x));
     if (/approv|pending|request|money/.test(q)) { const r = waiting; const tot = r.reduce((a,b) => a + b.amt, 0); return r.length ? r.length + ' requests are waiting for you (' + this.fmtT(tot) + '):\n• ' + list(r.map(x => this.av(x.who).first + ' — ' + this.fmtT(x.amt) + ' · ' + x.cat + ' · needed ' + x.need)) : 'Nothing is waiting for your approval.'; }
     if (/stock|inventory|material|low|vinyl|ink/.test(q)) { const l = s.stock.filter(i => i.q < i.min); return l.length + ' items are below minimum:\n• ' + list(l.map(i => i.n + ' — ' + i.q + ' ' + i.u + ' (min ' + i.min + ')')); }
     // Floats of other people are for Management, the GM, the PA and Finance; everyone else hears about their own.
@@ -905,7 +908,7 @@ export default class TrinityApp extends Logic {
     setTimeout(() => this.setState(s => ({aiMsgs:[...s.aiMsgs,{r:'ai',t:this.answer(q)}], aiBusy:false})), 650);
   }
   tst(k) { return ({todo:['To do','#F1EEF6','#6E6A7C','#A9A3B8'],prog:['In progress','#EFE8FA','#5A2FA8','#6D3CC2'],review:['Submitted','#FBF1DD','#8A6414','#D89B2B'],done:['Done','#E6F4EC','#1F7549','#2E9B63']})[k]; }
-  rst(r) { if (r.st === 'rejected') return ['Rejected','#FBEDEE','#B23A46']; if (r.st === 'paid') return r.rec && r.rec.st === 'ok' ? ['Paid · accounted for','#E6F4EC','#1F7549'] : ['Paid · to account for','#E6F4EC','#1F7549']; if (r.st === 'approved') return ['Awaiting payment','#E9EFFA','#3559A8']; if (this.state && this.canAct(r) && (r.step === 4 || (this.state.role || 'ceo') !== 'ceo')) return ['Awaiting you','#FBF1DD','#8A6414']; return ['At ' + this.CHAIN[r.step],'#F1EEF6','#5A2FA8']; }
+  rst(r) { if (r.st === 'rejected') return ['Rejected','#FBEDEE','#B23A46']; if (r.st === 'paid') return r.rec && r.rec.st === 'ok' ? ['Paid · accounted for','#E6F4EC','#1F7549'] : ['Paid · to account for','#E6F4EC','#1F7549']; if (r.st === 'approved') return ['Awaiting payment','#E9EFFA','#3559A8']; if (this.state && this.awaitingMe(r)) return ['Awaiting you','#FBF1DD','#8A6414']; return ['At ' + this.CHAIN[r.step],'#F1EEF6','#5A2FA8']; }
 }
 
 Object.assign(TrinityApp.prototype, { renderVals, pageVals, pageVals2, overlayVals, storeVals, todayVals, deptVals, crmVals, projectVals, financeVals, reportVals, homeVals, targetVals, teamVals, attendanceVals, myCheckinVals, memoVals, officeVals, reportingVals, pettyVals, floatVals, payVals, briefingVals, payrollVals }, storeMethods, floatMethods, adminMethods, todoMethods, deptMethods, crmMethods, projectMethods, financeMethods, reportMethods, officeMethods, reqFlowMethods, flowMethods, reportChannel, pettyMethods, briefingMethods, payrollMethods, targetMethods, teamMethods, attendanceMethods, memoMethods);

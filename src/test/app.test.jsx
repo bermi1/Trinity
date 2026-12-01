@@ -164,12 +164,12 @@ describe('approval chain permissions', () => {
 
   it('management requests: Finance checks, then pays', () => {
     const { steps, notified } = route(new TrinityApp(), { type: 'management', amt: 900000, title: 'Client dinner' });
-    expect(steps).toEqual([3, 5]);
-    expect(notified).toEqual(['RT', 'RT']);
+    expect(steps).toEqual([3, 4, 5]);
+    expect(notified).toEqual(['RT', 'DK', 'RT']);
   });
 
-  it('small project and office requests skip Management; the company sets the limit (0 = never)', () => {
-    expect(route(new TrinityApp(), { type: 'project', amt: 150000 }).steps).toEqual([2, 3, 5]);
+  it('Management is never skipped, whatever the amount or the company limit', () => {
+    expect(route(new TrinityApp(), { type: 'project', amt: 150000 }).steps).toEqual([2, 3, 4, 5]);
     expect(route(new TrinityApp(), { type: 'emergency', amt: 150000 }).steps).toEqual([2, 4, 5]);
     const app = new TrinityApp();
     app.setState({ company: { smallLimit: 0, off: [] } });
