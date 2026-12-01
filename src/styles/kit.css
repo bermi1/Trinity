@@ -652,7 +652,8 @@
   .fh-kpi b { font-size: 16px; }
   .fh-kpi span { font-size: 10.5px; }
   .fh-kpi small { font-size: 11px; }
-  .fr-per { flex-wrap: nowrap; overflow-x: auto; }
+  .fr-per { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; }
+  .fr-bookbar, .fr-bookbar > *, .fr-perwrap { min-width: 0; max-width: 100%; }
 }
 
 /* ---- Phone: compact, app-like cards (fintech style) ---- */
