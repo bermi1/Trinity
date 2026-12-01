@@ -20,7 +20,7 @@ export const staffAskMethods = {
       if (f.to < f.from) return 'The last day is before the first day';
     }
     if (!reason) return 'Say the reason';
-    const a = { id: 'SA' + Date.now().toString(36), type, who: this.me().k, from: type === 'advance' ? '' : f.from, to: type === 'advance' ? '' : f.to, amt: type === 'sick' && amt < 0 ? 0 : amt, reason, st: 'gm', at: dayKey(0), log: [] };
+    const a = { id: 'SA' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), type, who: this.me().k, from: type === 'advance' ? '' : f.from, to: type === 'advance' ? '' : f.to, amt: type === 'sick' && amt < 0 ? 0 : amt, reason, st: 'gm', at: dayKey(0), log: [] };
     this.setState(x => ({ staffAsks: [a, ...(x.staffAsks || [])] }));
     this.notify({ to: this.ROLES.gm.k, ic: 'clock', t: LBL[type] + ' request from ' + this.me().n, s: reason, go: 'requests' });
     this.toast('Sent to the GM');
