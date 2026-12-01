@@ -27,6 +27,9 @@ export const deptMethods = {
   myDept() { const role = this.state.role || 'ceo'; return DEPTS[role] ? role : this.deptOf(this.me().k); },
   isManagerOf(dept) { return !!dept && this.managerOf(dept) === this.me().k; },
   isTop() { return ['ceo', 'gm'].includes(this.state.role || 'ceo'); },
+  // Projects: the PA has Management's project powers (see and edit everything, stages, budget, team, done).
+  // Approving budgets and money stays with the GM and Management.
+  projTop() { return this.isTop() || (this.state.role || 'ceo') === 'pa'; },
   teamOf(dept) {
     const ks = (this.state.staff || []).filter(p => this.deptOf(p.k) === dept).map(p => p.k);
     const m = this.managerOf(dept);

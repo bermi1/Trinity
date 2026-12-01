@@ -68,7 +68,7 @@ export const flowMethods = {
   // project's PM and its Client Service owner.
   canEditProject(p) {
     const me = this.me().k;
-    return !!p && (this.isTop() || this.isManagerOf('operations') || this.isManagerOf('clientservice') || (!!p.pm && p.pm === me) || (!!p.cs && p.cs === me));
+    return !!p && (this.projTop() || this.isManagerOf('operations') || this.isManagerOf('clientservice') || (!!p.pm && p.pm === me) || (!!p.cs && p.cs === me));
   },
   // Venue, setup date and pax: saved, and the change noted on the project.
   editProjectEvent(pid, f) {
@@ -88,8 +88,8 @@ export const flowMethods = {
     this.toast('Event details saved');
     return '';
   },
-  canCS() { return this.isTop() || this.myDept() === 'clientservice'; },
-  canOps() { return this.isTop() || this.isManagerOf('operations'); },
+  canCS() { return this.projTop() || this.myDept() === 'clientservice'; },
+  canOps() { return this.projTop() || this.isManagerOf('operations'); },
 
   // A new project starts at the brief. Its value is not known yet: Operations sets it in the budget.
   newProject(f) {
@@ -263,10 +263,10 @@ export const flowMethods = {
   // ---- Management and the GM run a project directly, without the full procedure: some projects come in
   // already agreed or are already running. They can put a project at any step (e.g. Ongoing = execution,
   // Completed = closed), and set the agreed value and the budget. The PA then adds the PO as usual.
-  canManageProject() { return this.isTop(); },
+  canManageProject() { return this.projTop(); },
   setProjectStage(pid, to, comment) {
     const p = this.state.projects.find(x => x.id === pid); if (!p) return 'Project not found';
-    if (!this.canManageProject()) return 'Only the GM or Management can set the stage directly';
+    if (!this.canManageProject()) return 'Only the GM, PA or Management can set the stage directly';
     if (!FLOW.includes(to)) return 'Choose a stage';
     const from = this.flowOf(p); if (from === to) return '';
     const who = (this.state.role || 'ceo') === 'gm' ? 'the GM' : 'Management';
@@ -289,7 +289,7 @@ export const flowMethods = {
   // Agreed value (what the client pays) and budget (what it costs us), in TZS. Either may be left as is.
   setProjectMoney(pid, f) {
     const p = this.state.projects.find(x => x.id === pid); if (!p) return 'Project not found';
-    if (!this.canManageProject()) return 'Only the GM or Management can change the value and budget';
+    if (!this.canManageProject()) return 'Only the GM, PA or Management can change the value and budget';
     const num = v => { const t = String(v == null ? '' : v).replace(/[,\s]/g, ''); if (t === '') return null; const n = Math.round(+t); return isFinite(n) && n >= 0 ? n : NaN; };
     const val = num(f.val), bud = num(f.bud);
     if (Number.isNaN(val)) return 'The agreed value must be a number'; if (Number.isNaN(bud)) return 'The budget must be a number';
@@ -309,7 +309,7 @@ export const flowMethods = {
     this.toast('Saved · ' + changes.join(' · '));
     return '';
   },
-  canClose(p) { const me = this.me().k; return !!p && (this.isTop() || p.pm === me || this.isManagerOf('operations')); },
+  canClose(p) { const me = this.me().k; return !!p && (this.projTop() || p.pm === me || this.isManagerOf('operations')); },
   closeProject(pid, comment) {
     const p = this.state.projects.find(x => x.id === pid); if (!p) return 'Project not found';
     if (this.flowOf(p) !== 'execution') return 'Only a project in execution can be closed';

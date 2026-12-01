@@ -43,16 +43,16 @@ export function projectVals(s) {
   }
   if (can.creative) {
     const briefs = (s.tasks || []).filter(t => t.kind === 'brief' && t.p === P.id);
-    const mineOnly = this.myDept() === 'creative' && !this.isManagerOf('creative') && !this.isTop();
+    const mineOnly = this.myDept() === 'creative' && !this.isManagerOf('creative') && !this.projTop();
     V.briefs = briefs.filter(b => !mineOnly || b.who === me).map(b => this.briefRow(b));
-    V.designers = this.isManagerOf('creative') || this.isTop() ? this.teamOf('creative').map(face).map(f => ({ v: f.k, l: f.n, i: f.i, c: f.c })) : null;
+    V.designers = this.isManagerOf('creative') || this.projTop() ? this.teamOf('creative').map(face).map(f => ({ v: f.k, l: f.n, i: f.i, c: f.c })) : null;
     V.newBrief = can.canBrief ? () => this.openModal('brief', { p: P.id }) : null;
   }
 
   // Delivery: everyone sees who runs it; the Operations Manager chooses the Project Manager.
   V.team = [...new Set([P.pm, ...(P.team || [])].filter(Boolean))].map(face);
   // The execution team: the PM, the Operations Manager or Management pick who works on the job.
-  const canTeam = this.isTop() || this.isManagerOf('operations') || (P.pm && P.pm === me);
+  const canTeam = this.projTop() || this.isManagerOf('operations') || (P.pm && P.pm === me);
   V.teamPick = canTeam ? { on: P.team || [], people: [...new Set([...this.teamOf('operations'), ...this.teamOf('production'), ...this.teamOf('creative'), ...this.teamOf('clientservice')].filter(k => k && k !== P.pm))].map(face), toggle: k => this.toggleTeam(P.id, k) } : null;
   // Memos about this project and the work attached through them.
   V.memos = this.memoVals(s).MEMO.forProject(P.id);
@@ -85,7 +85,7 @@ export function projectVals(s) {
   }
   if (flow === 'execution') {
     N.text = openTasks ? openTasks + ' task(s) open. Heads and the PM assign work; people finish tasks with a short report.' : 'All tasks done. The PM can close the project.';
-    const canRun = this.isTop() || P.pm === me || this.isManagerOf('operations') || (this.myDept() && this.isManagerOf(this.myDept()));
+    const canRun = this.projTop() || P.pm === me || this.isManagerOf('operations') || (this.myDept() && this.isManagerOf(this.myDept()));
     if (canRun) N.assign = () => this.openModal('task', { p: P.id });
     if (this.canClose(P)) { N.close = c => this.closeProject(P.id, c); if (openTasks) N.closeBlock = 'Finish the ' + openTasks + ' open task(s) first'; }
   }

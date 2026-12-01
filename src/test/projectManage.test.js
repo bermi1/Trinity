@@ -36,21 +36,25 @@ describe('GM / Management run a project directly', () => {
     a.setState({ projects: [Object.assign({}, proj(a, 'P1'), { budget: { value: 20e6, st: 'approved', lines: [] } })] });
     a.setProjectMoney('P1', { val: '25000000' });
     expect(proj(a, 'P1').budget.value).toBe(25e6);
-    for (const r of ['staff', 'operations', 'finance', 'pa']) {
+    for (const r of ['staff', 'operations', 'finance']) {
       a.setState({ role: r });
-      expect(a.setProjectStage('P1', 'closed')).toMatch(/Only the GM or Management/);
-      expect(a.setProjectMoney('P1', { val: '1' })).toMatch(/Only the GM or Management/);
+      expect(a.setProjectStage('P1', 'closed')).toMatch(/Only the GM, PA or Management/);
+      expect(a.setProjectMoney('P1', { val: '1' })).toMatch(/Only the GM, PA or Management/);
     }
+    // The PA has Management's project powers.
+    a.setState({ role: 'pa' });
+    a.setProjectMoney('P1', { val: '26000000' });
+    expect(proj(a, 'P1').budget.value).toBe(26e6);
   });
 
-  it('the panel shows for the GM and Management only; the PA records the PO at any stage', async () => {
+  it('the panel shows for the GM, PA and Management; the PA records the PO at any stage', async () => {
     const a = app('gm');
     a.setState({ projects: [{ id: 'P1', name: 'X', client: 'C', flow: 'brief', st: 'on', notes: [], team: [] }], page: 'project', projectId: 'P1' });
     const M = a.renderVals().PV.manage;
     expect(M.stages.map(s => s.l)).toEqual(['Brief', 'Design', 'Proposal', 'Budget', 'Approval', 'Ongoing', 'Completed']);
     a.setState({ role: 'pa' });
     const V = a.renderVals().PV;
-    expect(V.manage).toBeNull();
+    expect(V.manage).not.toBeNull();
     expect(V.po.can).toBe(true);
     expect(await a.recordPO('P1', { no: 'PO-77', date: '2026-11-27', vendor: 'V1' })).toBeFalsy();
     expect(proj(a, 'P1').po).toMatchObject({ no: 'PO-77' });
