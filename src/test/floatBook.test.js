@@ -112,7 +112,7 @@ describe('paying requests from the float', () => {
     const b = app(); b.setState({ reqs: [req()] });
     b.payReq(b.state.reqs[0]);
     expect(b.state.reqs[0]).toMatchObject({ paidOn: D, paidVia: 'M-Pesa', paidAmt: 300000 });
-    expect(b.state.notes.find(n => n.to === 'GM').t).toBe('Account for REQ-0001 · TZS 300,000 paid');
+    expect(b.state.notes.find(n => n.to === 'GM').t).toBe('REQ-0001 paid · TZS 300,000');
   });
 });
 
@@ -260,7 +260,7 @@ describe('the petty cash book', () => {
     expect(a.floatBalance()).toBe(20e6 - 301000);
     expect(a.dailyFloat(D).paid.map(p => p.id)).toEqual(['REQ-0001']);
     expect(a.dailyFloat(D).expenses).toHaveLength(0);
-    expect(a.state.staff[0].fl).toBe(300000);
+    expect(a.state.reqs.find(x => x.id === 'REQ-0001').rec).toMatchObject({ st: 'ok', auto: true });
     // Management may pay a pending one directly, after a confirm.
     a.setState({ role: 'ceo' });
     expect(await a.addExpense({ payee: 'GM', settle: 'REQ-0002', amt: '', method: 'Cash' })).toBe('');

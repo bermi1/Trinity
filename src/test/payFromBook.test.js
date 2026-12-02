@@ -67,7 +67,7 @@ describe('changing a paid request', () => {
     expect(P().edit.save({ amt: '30000', fee: '', method: 'Cash', at: D, outside: false, reason: '' })).toMatch(/reason/);
     expect(P().edit.save({ amt: '30000', fee: '', method: 'Cash', at: D, outside: false, reason: 'Paid less' })).toBe('');
     expect(a.state.reqs[0]).toMatchObject({ paidAmt: 30000, payFee: 0, paidVia: 'Cash' });
-    expect(a.state.staff[0].fl).toBe(30000);
+    expect(a.state.reqs[0].rec).toMatchObject({ st: 'ok', auto: true, spent: 30000 });
     expect(a.floatBalance()).toBe(1e6 - 30000);
     expect(P().edit.save({ amt: '30000', method: 'Bank', at: '2026-09-01', outside: true, reason: 'Boss paid it' })).toBe('');
     expect(a.floatBalance()).toBe(1e6);

@@ -99,7 +99,7 @@ export function pageVals(s, IC, ST, narrow) {
   const sel = rl0.find(r => r.id === s.reqSel) || rl0[0];
   // Grouped by day: today first, then earlier days. A request opened from a notification comes first in its day
   // and that day comes first.
-  const today = dayKey(0), fid = s.reqFocus || null, focusDay = (rl0.find(r => r.id === fid) || {}).at;
+  const today = dayKey(0), fid = s.reqSel || s.reqFocus || null, focusDay = (rl0.find(r => r.id === fid) || {}).at;
   const days = [...new Set(rl0.map(r => r.at || ''))].sort((x, y) => y.localeCompare(x));
   if (focusDay) days.splice(0, 0, ...days.splice(days.indexOf(focusDay), 1));
   const dlab = k => { const d = k ? new Date(k + 'T00:00:00Z') : null, t = d && !isNaN(d) ? d.toLocaleDateString('en-GB', {day:'numeric', month:'long', timeZone:'UTC'}) : 'Earlier'; return k === today ? 'Today · ' + t : t; };

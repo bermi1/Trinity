@@ -57,7 +57,7 @@ describe('workflows', () => {
     expect(app.state.reqs.find(r => r.id === 'REQ-0418')).toMatchObject({ st: 'approved', step: 5 });
     app.payReq(app.state.reqs.find(r => r.id === 'REQ-0418'));
     expect(app.state.reqs.find(r => r.id === 'REQ-0418').st).toBe('paid');
-    expect(app.state.staff.find(p => p.k === 'JM').fl).toBe(600000);
+    expect(app.state.reqs.find(r => r.st === 'paid' && r.rec && r.rec.auto)).toBeTruthy();
   });
 
   it('the new task form validates and creates a task', () => {

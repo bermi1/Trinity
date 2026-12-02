@@ -133,7 +133,7 @@ describe('money requests with several items', () => {
     const q = a.state.reqs.find(x => x.id === r0.id);
     expect(q.st).toBe('paid');
     expect(q.items).toHaveLength(3);
-    expect(a.state.staff[0].fl).toBe(300000);
+    expect(q.rec).toMatchObject({ st: 'ok', auto: true });
     expect(a.cashEntries().filter(e => e.ref.includes(r0.id)).reduce((t, e) => t + e.amt, 0)).toBe(300000);
   });
 

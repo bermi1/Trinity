@@ -286,6 +286,7 @@ export const floatMethods = {
     if (out && !cur.paidOutside && !this.manualOk(cur)) return 'Only requests of ' + dayLabel(MANUAL_FIRST, false) + ' – ' + dayLabel(MANUAL_LAST, false) + ' can be marked recorded manually';
     if (out) next.rec = { st: 'ok', spent: amt, back: 0, at, okAt: today, okTime: tzTime(this.nowDate()), by: this.me().k, inBook: true, note: 'Already recorded in the cash book' };
     else if (cur.rec && cur.rec.inBook) delete next.rec;
+    if (next.rec && next.rec.auto) next.rec = Object.assign({}, next.rec, { spent: amt });
     const d = owed(next) - owed(cur);
     this.setState(x => ({ reqs: x.reqs.map(q => (q.id === cur.id ? next : q)),
       staff: d ? x.staff.map(p => (p.k === cur.who ? Object.assign({}, p, { fl: Math.max(0, (p.fl || 0) + d) }) : p)) : x.staff }));
@@ -308,11 +309,11 @@ export const floatMethods = {
     const amt = cur.paidAmt || cur.amt, was = { amt, via: cur.paidVia || '', fee: cur.payFee || 0, on: cur.paidOn, outside: !!cur.paidOutside, from: cur.paidFrom ? cur.paidFrom.voucher : '' };
     const keep = Object.assign({}, cur);
     ['paidOn', 'paidAt', 'paidAmt', 'paidBy', 'paidVia', 'payFee', 'paidOutside', 'paidFrom'].forEach(k => delete keep[k]);
-    if (cur.paidFrom || (cur.rec && cur.rec.inBook)) delete keep.rec;
+    if (cur.paidFrom || (cur.rec && (cur.rec.inBook || cur.rec.auto))) delete keep.rec;
     const next = Object.assign(keep, { st: 'approved', step: 5, payEdits: [...(cur.payEdits || []), { by: this.me().k, at: this.fToday() + ' ' + tzTime(this.nowDate()), reason: 'Payment undone · ' + reason, was }] });
     const exp = cur.paidFrom && cur.paidFrom.id;
     this.setState(x => ({ reqs: x.reqs.map(q => (q.id === cur.id ? next : q)),
-      staff: cur.paidFrom || cur.paidOutside ? x.staff : x.staff.map(p => (p.k === cur.who ? Object.assign({}, p, { fl: Math.max(0, (p.fl || 0) - amt) }) : p)),
+      staff: cur.paidFrom || cur.paidOutside || (cur.rec && cur.rec.auto) ? x.staff : x.staff.map(p => (p.k === cur.who ? Object.assign({}, p, { fl: Math.max(0, (p.fl || 0) - amt) }) : p)),
       petty: exp ? Object.assign({}, x.petty, { entries: x.petty.entries.map(y => { if (y.id !== exp) return y; const c = Object.assign({}, y); delete c.req; return c; }) }) : x.petty }));
     if (!cur.paidOutside && !cur.paidFrom && cur.paidOn) {
       if (this.floatSent(cur.paidOn)) this.notify({ to: this.ROLES.ceo.k, ic: 'x', t: 'Payment undone after the report · ' + cur.id, s: dayLabel(cur.paidOn) + ' · ' + this.fmtT(amt) + ' · ' + reason + ' · by ' + this.me().n, go: 'float' });

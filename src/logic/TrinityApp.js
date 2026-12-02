@@ -877,8 +877,11 @@ export default class TrinityApp extends Logic {
     if (d.error) { this.toast(d.error); return d.error; }
     const via = METHODS.includes(o.method) ? o.method : (r.pay && r.pay.by) || '';
     const t = tzTime(this.nowDate());
-    const inBook = out ? { paidOutside: true, rec: { st: 'ok', spent: amt, back: 0, at: d.at, okAt: this.fToday(), okTime: t, by: this.me().k, inBook: true, note: 'Already recorded in the cash book' } } : {};
-    this.setState(x => ({reqs:x.reqs.map(q => q.id === r.id ? Object.assign({}, q, {step:6,st:'paid',paidOn:d.at,paidAt:t,paidAmt:amt,paidBy:this.me().k,log:[...q.log,this.now()]}, via ? {paidVia:via} : {}, fee ? {payFee:fee} : {}, inBook) : q), staff:out ? x.staff : x.staff.map(p => p.k === r.who ? Object.assign({}, p, {fl:(p.fl || 0) + amt}) : p)}));
+    // Paid means accounted for: the request already says what the money is for, so nobody has to "account for"
+    // it afterwards (Finance can still record change returned or adjust it later).
+    const inBook = out ? { paidOutside: true, rec: { st: 'ok', spent: amt, back: 0, at: d.at, okAt: this.fToday(), okTime: t, by: this.me().k, inBook: true, note: 'Already recorded in the cash book' } }
+      : { rec: { st: 'ok', spent: amt, back: 0, at: d.at, okAt: this.fToday(), okTime: t, by: this.me().k, auto: true, note: 'Accounted for when paid' } };
+    this.setState(x => ({reqs:x.reqs.map(q => q.id === r.id ? Object.assign({}, q, {step:6,st:'paid',paidOn:d.at,paidAt:t,paidAmt:amt,paidBy:this.me().k,log:[...q.log,this.now()]}, via ? {paidVia:via} : {}, fee ? {payFee:fee} : {}, inBook) : q), staff:x.staff}));
     if (out) {
       this.toast(r.id + ' marked paid · already in the cash book, so the float is not reduced again');
       this.remind(r.who, r.id + ' marked paid · ' + this.fmtT(amt), 'request:' + r.id, 'wallet', 'Already recorded in the cash book');
@@ -887,10 +890,9 @@ export default class TrinityApp extends Logic {
     }
     const warn = this.fl().grants.length ? this.floatCheckBelowZero('Paid ' + r.id + ' · ' + this.fmtT(amt)) : '';
     if (d.at !== this.fToday()) this.floatRevised(d.at, r.id + ' paid ' + this.fmtT(amt));
-    this.toast('Paid ' + this.fmtT(amt) + ' to ' + this.av(r.who).first + ' · they must account for it' + (fee ? ' · charges ' + this.fmtT(fee) : '') + warn);
-    const due = this.accountDays();
-    this.remind(r.who, 'Account for ' + r.id + ' · ' + this.fmtT(amt) + ' paid', 'request:' + r.id, 'wallet', (amt < r.amt ? 'Part of ' + this.fmtT(r.amt) + ' · ' : '') + 'within ' + due + ' days: what you spent, the receipts and the change');
-    this.log('wallet','green','Paid · to account for · ' + this.fmtT(amt), this.av(r.who).n + ' · receipts due in ' + due + ' days', r.id);
+    this.toast('Paid ' + this.fmtT(amt) + ' to ' + this.av(r.who).first + (fee ? ' · charges ' + this.fmtT(fee) : '') + warn);
+    this.remind(r.who, r.id + ' paid · ' + this.fmtT(amt), 'request:' + r.id, 'wallet', amt < r.amt ? 'Part of ' + this.fmtT(r.amt) : 'Paid in full');
+    this.log('wallet','green','Paid · ' + this.fmtT(amt), this.av(r.who).n, r.id);
     return '';
   }
   answer(q) {

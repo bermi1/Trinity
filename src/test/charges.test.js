@@ -12,7 +12,7 @@ describe('transaction charges', () => {
     expect(a.payReq(r, '250000', '2,500')).toBeFalsy();
     const q = a.state.reqs[0];
     expect(q).toMatchObject({ st: 'paid', paidAmt: 250000, payFee: 2500 });
-    expect(a.state.staff[0].fl).toBe(250000);
+    expect(q.rec).toMatchObject({ st: 'ok', auto: true, spent: 250000 });
     const cash = a.cashEntries().filter(e => e.ref.includes('REQ-0001'));
     expect(cash.map(e => [e.cat, e.amt])).toEqual(expect.arrayContaining([['Staff requests · Transport', 250000], ['Transaction charges', 2500]]));
   });

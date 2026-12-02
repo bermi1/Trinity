@@ -23,7 +23,7 @@ describe('words for money staff must account for', () => {
   it('paying says who must account for it', () => {
     const a = app('finance', { reqs: [req()] });
     a.payReq(a.state.reqs[0], null, '', { method: 'M-Pesa' });
-    expect(a.state.toasts.at(-1).t).toMatch(/^Paid TZS 300,000 to Grace · they must account for it/);
+    expect(a.state.toasts.at(-1).t).toMatch(/^Paid TZS 300,000 to Grace/);
   });
 });
 
