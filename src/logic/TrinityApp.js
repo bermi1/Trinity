@@ -42,6 +42,10 @@ const NEW_CLIENT = '__new_client__';
 const demoPassword = () => import.meta.env.VITE_DEMO_PASSWORD || '';
 const OFFLINE = 'Could not reach the server. Check your connection and try again.';
 // Supabase retries network failures indefinitely; give up after a while so people get an answer.
+// The last loaded workspace, kept on this device so the next opening is instant (removed on sign-out).
+const readWorkspace = k => { try { const t = localStorage.getItem(k); return t ? JSON.parse(t) : null; } catch (e) { return null; } };
+const saveWorkspace = (k, d) => { try { localStorage.setItem(k, JSON.stringify(d)); } catch (e) { try { localStorage.removeItem(k); } catch (e2) { /* storage full or blocked */ } } };
+const forgetWorkspaces = () => { try { Object.keys(localStorage).filter(k => k.startsWith('tm360-ws-')).forEach(k => localStorage.removeItem(k)); } catch (e) { /* blocked */ } };
 const withTimeout = (promise, ms = 15000) => Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error(OFFLINE)), ms))]);
 
 export default class TrinityApp extends Logic {
@@ -256,6 +260,7 @@ export default class TrinityApp extends Logic {
   }
   signOut() {
     clearUnlocked();
+    forgetWorkspaces();
     if (!this.state.db) { this.setState({auth:false,menu:false,pin:null}); return; }
     if (this.sync) this.sync.unsubscribe();
     this.account = null;
@@ -312,6 +317,7 @@ export default class TrinityApp extends Logic {
   }
   // Loads the signed-in person's profile and all shared data, then opens their portal.
   async enter(user, wanted, fresh, quick) {
+    let loaded = false;
     try {
       const { data: prof, error } = await withTimeout(supabase.from('profiles').select('role,full_name,title,person_key,is_admin,is_demo').eq('user_id', user.id).maybeSingle());
       if (error) throw error;
@@ -328,12 +334,23 @@ export default class TrinityApp extends Logic {
       const fromAccounts = {};
       Object.keys(holders).forEach(r => { const h = holders[r]; fromAccounts[r] = Object.assign({}, ROLES[r], {k:h.person_key.toUpperCase(), n:h.full_name || ROLES[r].n}, h.title ? {t:h.title} : {}); });
       this.ROLES = Object.assign({}, ROLES, fromAccounts, {[role]:Object.assign({}, ROLES[role], fromAccounts[role] || {}, {email:user.email}, acc.full_name ? {n:acc.full_name} : {}, acc.title ? {t:acc.title} : {}, acc.person_key ? {k:acc.person_key.toUpperCase()} : {})});
-      const shared = await withTimeout(this.sync.load(this.seed()), 30000);
-      // After "Remove demo", collections with no rows start empty instead of showing demo data.
-      const live = !!shared._meta;
-      delete shared._meta;
-      if (live) { const seed = this.seed(); Object.keys(seed).forEach(k => { if (!(k in shared)) shared[k] = emptyLike(seed[k]); }); }
-      this.applyRemote(Object.assign(shared, {workspaceLive:live}));
+      // The workspace opens at once from the copy saved on this device (if any) while the fresh data loads behind it;
+      // the first sign-in on a device waits for the download (up to 90 s on a slow connection).
+      const ck = 'tm360-ws-' + user.id;
+      const prep = shared => {
+        const live = !!shared._meta;
+        delete shared._meta;
+        // After "Remove demo", collections with no rows start empty instead of showing demo data.
+        if (live) { const seed = this.seed(); Object.keys(seed).forEach(k => { if (!(k in shared)) shared[k] = emptyLike(seed[k]); }); }
+        return Object.assign(shared, {workspaceLive:live});
+      };
+      const fresh0 = withTimeout(this.sync.load(this.seed()), 90000).then(sh => { const d = prep(sh); saveWorkspace(ck, d); return d; });
+      const cached = readWorkspace(ck);
+      if (cached) {
+        this.applyRemote(cached);
+        fresh0.then(d => this.applyRemote(d)).catch(e => { console.error(e); this.toast('Showing the data saved on this phone · could not refresh it (' + (e.message || e) + ')'); });
+      } else this.applyRemote(await fresh0);
+      loaded = true;
       this.sync.unsubscribe();
       this.sync.subscribe((c, change) => { const next = applyChange(this.state[c], change); if (next !== undefined) this.applyRemote({[c]:next}); });
       const s = this.state;
@@ -347,8 +364,11 @@ export default class TrinityApp extends Logic {
     } catch (err) {
       console.error(err);
       const missing = err && (err.code === '42P01' || err.code === 'PGRST205' || /does not exist|schema cache/i.test(err.message || ''));
-      await supabase.auth.signOut().catch(() => {});
-      this.setState({booting:false, signingIn:false, auth:false, loginErr:missing ? 'The database is not set up yet. Run supabase/migrations in the Supabase SQL Editor.' : 'Could not load your workspace: ' + (err.message || err)});
+      // Once the data is in, a later problem must not throw the person out: they stay in and see what went wrong.
+      if (loaded) { this.setState({booting:false, signingIn:false, auth:true}); this.toast('Something went wrong while opening: ' + (err.message || err)); return; }
+      // A slow or failed download keeps the sign-in (no sign-out), so trying again does not need the password.
+      if (missing) await supabase.auth.signOut().catch(() => {});
+      this.setState({booting:false, signingIn:false, auth:false, loginErr:missing ? 'The database is not set up yet. Run supabase/migrations in the Supabase SQL Editor.' : 'Could not load your workspace: ' + (err.message || err) + ' · tap Sign in to try again'});
     }
   }
   // ---- PIN unlock

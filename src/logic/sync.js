@@ -90,7 +90,10 @@ export default class RecordSync {
 
   // Loads every collection. Seeds the table with `seed` when it is empty.
   async load(seed) {
-    const { data, error } = await this.db.from(TABLE).select('collection,id,position,data').limit(10000);
+    // Through the light view (earlier days' check-in photos left out); the table itself if the view is missing.
+    let data = null, error = null;
+    try { ({ data, error } = await this.db.from(TABLE + '_light').select('collection,id,position,data').limit(10000)); } catch (e) { error = e; }
+    if (error || !data || !data.length) ({ data, error } = await this.db.from(TABLE).select('collection,id,position,data').limit(10000));
     if (error) throw error;
     if (data.length) {
       this.legacy = new Set([...MIGRATED].filter(c => data.some(r => r.collection === c && r.id === WHOLE) && !data.some(r => r.collection === c && r.id !== WHOLE)));
