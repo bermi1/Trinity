@@ -71,8 +71,6 @@ if (!p) {
     history.replaceState(null, '', location.pathname);
     setTimeout(() => { if (navigator.onLine === false) document.getElementById('save').click(); else location.href = vcfUrl; }, 250);
   }
-  // Keep the contact on the phone, so Save contact also works later without internet.
-  if (navigator.onLine !== false && 'caches' in window) setTimeout(() => fetch('/card/' + slug + '.vcf').catch(() => {}), 1500);
   document.getElementById('share').addEventListener('click', async () => {
     const data = { title: p.name + ' · ' + C.name, text: p.name + ', ' + p.title + ' · ' + C.name, url: cardUrl(slug) };
     try { if (navigator.share) { await navigator.share(data); return; } } catch (x) { return; }
@@ -81,4 +79,16 @@ if (!p) {
 }
 
 // After the first visit the card opens without internet (the app's service worker keeps a copy).
-if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('/sw.js').catch(() => {});
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+  // Once the service worker looks after this page, fetch the page, its files and the contact through it, so
+  // the next tap or scan works with no internet at all.
+  const keep = () => {
+    if (navigator.onLine === false) return;
+    const files = [location.pathname, '/card/front-bg.svg', ...(p ? ['/card/' + slug + '.vcf'] : []),
+      ...[...document.querySelectorAll('script[src], link[rel=modulepreload][href], link[rel=stylesheet][href], img[src]')].map(e => e.src || e.href)];
+    files.filter(u => new URL(u, location.href).origin === location.origin).forEach(u => fetch(u).catch(() => {}));
+  };
+  if (navigator.serviceWorker.controller) setTimeout(keep, 1500);
+  else navigator.serviceWorker.addEventListener('controllerchange', keep, { once: true });
+}

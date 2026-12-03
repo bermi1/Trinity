@@ -22,7 +22,7 @@ self.addEventListener('fetch', e => {
     e.respondWith(fetch(req).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
       return res;
-    }).catch(() => caches.match(req)));
+    }).catch(() => caches.match(req, { ignoreSearch: true }))); // the NFC link adds ?save
     return;
   }
 
