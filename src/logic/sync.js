@@ -19,6 +19,14 @@ export const LOCAL_ONLY = new Set(['reportText', 'fieldReq', 'newUpdate', 'newVi
 // Ids numbered in a series (REQ-0063): two phones can pick the same next number.
 const NUMBERED = /^[A-Z]{1,5}-\d{3,6}$/;
 
+// The database refused the change (a rule or a bad value): sending it again won't help.
+// Anything else (no connection, timeout, server busy, sign-in to refresh) is tried again.
+function refused(err) {
+  const code = String((err && err.code) || '');
+  if (/^PGRST3/.test(code) || /^(08|53|57)/.test(code)) return false;
+  return /^PGRST/.test(code) || /^[0-9A-Z]{5}$/.test(code);
+}
+
 function idOf(collection, item) {
   const f = ID_FIELD[collection] || 'id';
   return item && typeof item === 'object' && item[f] != null ? String(item[f]) : null;
@@ -91,6 +99,7 @@ export default class RecordSync {
     this.keys = keys.filter(k => !LOCAL_ONLY.has(k));
     this.channel = null;
     this.queue = Promise.resolve();
+    this.outbox = [];
     // Migrated collections that were last loaded from their old whole row: their first save writes every item.
     this.legacy = new Set();
   }
@@ -112,10 +121,28 @@ export default class RecordSync {
     return this.load({});
   }
 
+  // Changes waiting to reach the database are kept on the phone (the outbox) until they are saved, so a weak or
+  // lost connection never loses them: they are sent again, in order, as soon as the connection works.
+  // Re-sending is safe: each save carries what it changed (op, base), and the database merges it.
+  useOutbox(key) {
+    this.outboxKey = key;
+    try { const saved = JSON.parse(localStorage.getItem(key) || '[]'); if (Array.isArray(saved)) this.outbox = saved.concat(this.outbox || []); } catch (e) { /* none */ }
+    this.saveOutbox();
+  }
+  saveOutbox() {
+    if (!this.outboxKey) return;
+    try { if (this.outbox.length) localStorage.setItem(this.outboxKey, JSON.stringify(this.outbox)); else localStorage.removeItem(this.outboxKey); } catch (e) { /* storage full or blocked: kept in memory */ }
+    if (this.onWaiting) this.onWaiting(this.outbox.length);
+  }
+  // Number of changes not saved yet.
+  waiting() { return (this.outbox || []).length; }
+
   // Saves the collections that changed. Writes run one after another, in order.
   // A new record whose number (REQ-0063, INV-0028…) is already taken by someone else's record is not saved:
   // onTaken(collection, item) gets it back so the app can give it the next free number.
   push(prevState, nextState, changedKeys, onError, onTaken) {
+    if (onError) this.onError = onError;
+    if (onTaken) this.onTaken = onTaken;
     const rows = [], deletes = [];
     for (const k of changedKeys) {
       if (!this.keys.includes(k)) continue;
@@ -125,35 +152,60 @@ export default class RecordSync {
       d.deletes.forEach(id => deletes.push([k, id]));
     }
     if (!rows.length && !deletes.length) return this.queue;
+    this.outbox.push({ rows, deletes });
+    this.saveOutbox();
+    return this.flush();
+  }
+
+  // Sends what is in the outbox. On a connection problem it stops and tries again later (sooner when the
+  // phone says it is back online); a change the database refuses is reported and taken out.
+  flush() {
+    clearTimeout(this.retryTimer);
     this.queue = this.queue.then(async () => {
-      const fresh = rows.filter(r => r.op === 'new' && NUMBERED.test(r.id)), rest = rows.filter(r => !fresh.includes(r));
-      if (fresh.length) {
-        const { data, error } = await this.db.from(TABLE).upsert(fresh, { onConflict: 'collection,id', ignoreDuplicates: true }).select('collection,id');
-        if (error) throw error;
-        const saved = new Set((data || []).map(r => r.collection + '/' + r.id));
-        const taken = fresh.filter(r => !saved.has(r.collection + '/' + r.id));
-        if (taken.length) {
-          // Saved earlier from this device (a retry) is fine; someone else's record with that number is not.
-          const { data: there } = await this.db.from(TABLE).select('collection,id,data').in('id', taken.map(r => r.id));
-          taken.forEach(r => {
-            const t = (there || []).find(x => x.collection === r.collection && x.id === r.id);
-            if (!t || JSON.stringify(t.data) !== JSON.stringify(r.data)) onTaken && onTaken(r.collection, r.data);
-          });
+      while (this.outbox.length) {
+        try { await this.send(this.outbox[0]); }
+        catch (err) {
+          if (refused(err)) { this.outbox.shift(); this.saveOutbox(); if (this.onError) this.onError(err); continue; }
+          this.tries = (this.tries || 0) + 1;
+          this.retryTimer = setTimeout(() => this.flush(), Math.min(60000, 2000 * 2 ** Math.min(this.tries, 5)));
+          if (this.onOffline) this.onOffline(err);
+          return;
         }
+        this.tries = 0;
+        this.outbox.shift();
+        this.saveOutbox();
       }
-      if (rest.length) {
-        const { error } = await this.db.from(TABLE).upsert(rest, { onConflict: 'collection,id' });
-        if (error) throw error;
-      }
-      for (const [collection, id] of deletes) {
-        const { error } = await this.db.from(TABLE).delete().match({ collection, id });
-        if (error) throw error;
-      }
-    }).catch(onError);
+    });
     return this.queue;
   }
 
-  // Calls onChange(collection, payload) for every change made by anyone.
+  async send({ rows, deletes }) {
+    const fresh = rows.filter(r => r.op === 'new' && NUMBERED.test(r.id)), rest = rows.filter(r => !fresh.includes(r));
+    if (fresh.length) {
+      const { data, error } = await this.db.from(TABLE).upsert(fresh, { onConflict: 'collection,id', ignoreDuplicates: true }).select('collection,id');
+      if (error) throw error;
+      const saved = new Set((data || []).map(r => r.collection + '/' + r.id));
+      const taken = fresh.filter(r => !saved.has(r.collection + '/' + r.id));
+      if (taken.length) {
+        // Saved earlier from this device (a retry) is fine; someone else's record with that number is not.
+        const { data: there, error: e2 } = await this.db.from(TABLE).select('collection,id,data').in('id', taken.map(r => r.id));
+        if (e2) throw e2;
+        taken.forEach(r => {
+          const t = (there || []).find(x => x.collection === r.collection && x.id === r.id);
+          if (!t || JSON.stringify(t.data) !== JSON.stringify(r.data)) this.onTaken && this.onTaken(r.collection, r.data);
+        });
+      }
+    }
+    if (rest.length) {
+      const { error } = await this.db.from(TABLE).upsert(rest, { onConflict: 'collection,id' });
+      if (error) throw error;
+    }
+    for (const [collection, id] of deletes) {
+      const { error } = await this.db.from(TABLE).delete().match({ collection, id });
+      if (error) throw error;
+    }
+  }
+
   // onStatus('lost') when the live connection drops, onStatus('back') when it returns after a drop:
   // changes made by others meanwhile were missed, so the app reloads.
   subscribe(onChange, onStatus) {

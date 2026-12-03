@@ -46,6 +46,8 @@ const OFFLINE = 'Could not reach the server. Check your connection and try again
 const readWorkspace = k => { try { const t = localStorage.getItem(k); return t ? JSON.parse(t) : null; } catch (e) { return null; } };
 const saveWorkspace = (k, d) => { try { localStorage.setItem(k, JSON.stringify(d)); } catch (e) { try { localStorage.removeItem(k); } catch (e2) { /* storage full or blocked */ } } };
 const forgetWorkspaces = () => { try { Object.keys(localStorage).filter(k => k.startsWith('tm360-ws-')).forEach(k => localStorage.removeItem(k)); } catch (e) { /* blocked */ } };
+/* global __APP_VERSION__ */
+const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
 const withTimeout = (promise, ms = 15000) => Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error(OFFLINE)), ms))]);
 
 export default class TrinityApp extends Logic {
@@ -94,10 +96,11 @@ export default class TrinityApp extends Logic {
     this._prevData = {}; this.dataKeys().forEach(k => { this._prevData[k] = this.state[k]; });
     if (this.state.db) this.startDb();
     // Back to the app after a minute or more away (phone asleep, other app): reload, as changes may have been missed.
-    this._vis = () => { if (document.hidden) this._hiddenAt = Date.now(); else { const away = this._hiddenAt && Date.now() - this._hiddenAt > 60000; this.pinLockIfIdle(this._hiddenAt); this._hiddenAt = 0; if (away) this.reloadQuietly(); } };
+    this._vis = () => { if (document.hidden) this._hiddenAt = Date.now(); else { const away = this._hiddenAt && Date.now() - this._hiddenAt > 60000; this.pinLockIfIdle(this._hiddenAt); this._hiddenAt = 0; if (away) this.reloadQuietly(); this.checkVersion(); } };
+    this._verT = setInterval(() => this.checkVersion(), 5 * 60000);
     document.addEventListener('visibilitychange', this._vis);
     this._pop = e => this.onPopState(e);
-    this._net = () => this.setState({online:navigator.onLine});
+    this._net = () => { this.setState({online:navigator.onLine}); if (navigator.onLine && this.sync) this.sync.flush(); };
     window.addEventListener('popstate', this._pop); window.addEventListener('online', this._net); window.addEventListener('offline', this._net);
     if (!this.state.embed) { try { history.replaceState({tm:1, depth:0, page:this.state.page, projectId:this.state.projectId}, ''); } catch (e) {} }
     try {
@@ -111,7 +114,7 @@ export default class TrinityApp extends Logic {
     } catch (e) {}
     try { this._bc = new BroadcastChannel('tm360'); this._bc.onmessage = e => { if (!e.data || typeof e.data !== 'object') return; this._remote = true; this.setState(e.data, () => { this._remote = false; Object.keys(e.data).forEach(k => { if (this._prevData) this._prevData[k] = this.state[k]; }); }); }; } catch (e) {}
   }
-  componentWillUnmount() { document.removeEventListener('visibilitychange', this._vis); window.removeEventListener('popstate', this._pop); window.removeEventListener('online', this._net); window.removeEventListener('offline', this._net); if (this.sync) this.sync.unsubscribe(); if (this._authSub) this._authSub.unsubscribe(); window.removeEventListener('keydown', this._key); window.removeEventListener('resize', this._rs); try { this._bc && this._bc.close(); } catch (e) {} }
+  componentWillUnmount() { clearInterval(this._verT); clearTimeout(this._updT); document.removeEventListener('visibilitychange', this._vis); window.removeEventListener('popstate', this._pop); window.removeEventListener('online', this._net); window.removeEventListener('offline', this._net); if (this.sync) this.sync.unsubscribe(); if (this._authSub) this._authSub.unsubscribe(); window.removeEventListener('keydown', this._key); window.removeEventListener('resize', this._rs); try { this._bc && this._bc.close(); } catch (e) {} }
   componentDidUpdate(pp, ps) {
     const s = this.state;
     const was = !!this._overlayWas, now = this.overlayOpen(s);
@@ -129,7 +132,11 @@ export default class TrinityApp extends Logic {
     dk.forEach(k => { if (s[k] !== prev[k]) { diff[k] = s[k]; n++; } });
     this._prevData = {}; dk.forEach(k => { this._prevData[k] = s[k]; });
     if (!n || this._remote) return;
-    if (this.sync && s.auth) this.sync.push(prev, s, Object.keys(diff), err => this.dbError(err), (c, item) => this.renumber(c, item));
+    if (this.sync && s.auth) {
+      this.sync.push(prev, s, Object.keys(diff), err => this.dbError(err), (c, item) => this.renumber(c, item));
+      // The copy on this phone follows every change, so the app reopens with it even before it reaches the database.
+      if (this._wsKey) { clearTimeout(this._wsT); this._wsT = setTimeout(() => { const o = {workspaceLive:this.state.workspaceLive}; dk.forEach(k => { o[k] = this.state[k]; }); saveWorkspace(this._wsKey, o); }, 2000); }
+    }
     try { this._bc && this._bc.postMessage(diff); } catch (e) {}
     if (s.db) return;
     clearTimeout(this._sv); this._sv = setTimeout(() => { try { const o = {}; dk.forEach(k => { o[k] = this.state[k]; }); localStorage.setItem('tm360data', JSON.stringify(o)); } catch (e) {} }, 300);
@@ -338,6 +345,14 @@ export default class TrinityApp extends Logic {
       // The workspace opens at once from the copy saved on this device (if any) while the fresh data loads behind it;
       // the first sign-in on a device waits for the download (up to 90 s on a slow connection).
       const ck = 'tm360-ws-' + user.id;
+      this._wsKey = ck;
+      // Changes not yet saved (weak or no connection) wait on this phone and are sent when the connection works.
+      this.sync.onError = err => this.dbError(err);
+      this.sync.onTaken = (c, item) => this.renumber(c, item);
+      // (The count shows only once a save has failed, so normal quick saves don't flash a banner.)
+      this.sync.onWaiting = n => { if (!n) this._offTold = false; const show = this._offTold ? n : 0; if ((this.state.unsaved || 0) !== show) this.setState({unsaved:show}); };
+      this.sync.onOffline = () => { if (!this._offTold) { this._offTold = true; this.toast('Weak connection · your change is kept on this phone and will be saved automatically'); } this.setState({unsaved:this.sync.waiting()}); };
+      this.sync.useOutbox('tm360-outbox-' + user.id);
       const prep = shared => {
         const live = !!shared._meta;
         delete shared._meta;
@@ -356,7 +371,8 @@ export default class TrinityApp extends Logic {
       loaded = true;
       this.sync.unsubscribe();
       // A dropped live connection misses others' changes: reload once it is back.
-      this.sync.subscribe((c, change) => { const next = applyChange(this.state[c], change); if (next !== undefined) this.applyRemote({[c]:next}); }, st => { if (st === 'back') this.reloadQuietly(); });
+      this.sync.subscribe((c, change) => { const next = applyChange(this.state[c], change); if (next !== undefined) this.applyRemote({[c]:next}); }, st => { if (st === 'back') { this.sync.flush(); this.reloadQuietly(); } });
+      this.sync.flush();
       const s = this.state;
       // Only an administrator may open other portals; everyone else gets their own.
       // A fresh sign-in opens the person's own portal; an administrator keeps the portal they switched to on reload.
@@ -407,11 +423,24 @@ export default class TrinityApp extends Logic {
     this._remote = true;
     this.setState(patch, () => { this._remote = false; Object.keys(patch).forEach(k => { if (this._prevData) this._prevData[k] = this.state[k]; }); });
   }
+  // A newer release of the app is out: reload into it once nothing is open or waiting to be saved,
+  // so every phone runs the same version (mixed old and new copies were what overwrote data).
+  checkVersion() {
+    if (APP_VERSION === 'dev' || this.state.embed) return;
+    fetch('/version.json', {cache:'no-store'}).then(r => (r.ok ? r.json() : null)).then(j => { if (j && j.v && j.v !== APP_VERSION) { this._newVersion = true; this.updateIfSafe(); } }).catch(() => {});
+  }
+  updateIfSafe() {
+    if (!this._newVersion) return;
+    const s = this.state, el = document.activeElement;
+    const typing = el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.value;
+    if (this.overlayOpen(s) || s.floatSheet || s.paySheet || this._floatDirty || typing || (this.sync && this.sync.waiting())) { clearTimeout(this._updT); this._updT = setTimeout(() => this.updateIfSafe(), 30000); return; }
+    location.reload();
+  }
   // Reloads the shared data without a message (after the phone slept or the connection dropped).
   async reloadQuietly() {
     if (!this.sync || !this.state.auth || this._reloading) return;
     this._reloading = true;
-    try { await this.sync.queue; const d = await withTimeout(this.sync.load(this.seed()), 30000); delete d._meta; this._stale = false; this.applyRemote(d); } catch (e) { console.warn('Reload failed', e); }
+    try { await this.sync.queue; if (this.sync.waiting()) throw new Error('changes still waiting to be saved'); const d = await withTimeout(this.sync.load(this.seed()), 30000); delete d._meta; this._stale = false; this.applyRemote(d); } catch (e) { console.warn('Reload failed', e); }
     this._reloading = false;
   }
   // A new record's number (REQ-0063) was already used by someone else's record (two phones picked the same next number).
@@ -589,6 +618,10 @@ export default class TrinityApp extends Logic {
   // Pull to refresh: reloads shared data from the database (demo data is already current).
   async refresh() {
     if (!this.sync || !this.state.auth) { await new Promise(r => setTimeout(r, 600)); this.toast('Up to date'); return; }
+    this.sync.flush();
+    await this.sync.queue;
+    const n = this.sync.waiting();
+    if (n) { this.toast('No connection · ' + n + (n === 1 ? ' change is' : ' changes are') + ' kept on this phone and will be saved automatically'); return; }
     try { this.applyRemote(await withTimeout(this.sync.load(this.seed()), 20000)); this.toast('Up to date'); } catch (err) { console.error(err); this.toast(OFFLINE); }
   }
   haptic(ms) { try { if (this.state.w < 700 && navigator.vibrate) navigator.vibrate(ms || 8); } catch (e) {} }

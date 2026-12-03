@@ -277,6 +277,6 @@ test('Finance float on the phone: save & next, back closes the sheet, pay with a
   const pay = page.getByRole('dialog', { name: 'Confirm payment' });
   await expect(pay).toBeVisible();
   await pay.getByRole('button', { name: /^Pay TZS/ }).click();
-  await expect(page.getByText(/they must account for it/).last()).toBeVisible();
+  await expect(page.getByText(/^Paid TZS [0-9,]+ to /).last()).toBeVisible();
   await expect(pay).toHaveCount(0);
 });

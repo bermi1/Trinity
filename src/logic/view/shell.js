@@ -97,7 +97,7 @@ export function renderVals() {
     signOut:() => this.signOut(), setOwnPassword:pw => this.setOwnPassword(pw),
     resetDemo:() => this.resetDemo(),
     loginNote:s.db ? 'Sign in with your Trinity Mark account' : 'Demo workspace · any password of 4+ characters', dataBadge:s.db ? 'LIVE DATA' : 'DEMO DATA',
-    page:s.page, pageKey:s.page + '|' + (s.page === 'project' ? s.projectId : s.page === 'job' ? s.jobId : ''), navDir:s.navDir || 'tab', online:s.online !== false, signingIn:!!s.signingIn, db:!!s.db,
+    page:s.page, pageKey:s.page + '|' + (s.page === 'project' ? s.projectId : s.page === 'job' ? s.jobId : ''), navDir:s.navDir || 'tab', online:s.online !== false, unsaved:s.unsaved || 0, signingIn:!!s.signingIn, db:!!s.db,
     isAdmin:this.isAdmin(), canStaff:this.canManageStaff(), canSwitch, workspaceLive:!!s.workspaceLive, colorFor,
     pinMenu:pinFor(s.pinUser) ? {l:'Turn off PIN unlock', on:() => this.turnOffPin()} : {l:'Set up PIN unlock', on:() => this.setState({pin:'setup', menu:false})},
     photos:s.photos || {},

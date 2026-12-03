@@ -54,28 +54,11 @@ test('a large project request travels the whole chain: GM → Finance → Manage
   await page.getByRole('button', { name: /^Mark paid · TZS/ }).click();
   const pay = page.getByRole('dialog', { name: 'Confirm payment' });
   await pay.getByRole('button', { name: /^Pay TZS / }).click();
-  await expect(page.getByText(/^Paid TZS [0-9,]+ to Grace · they must account for it/).last()).toBeVisible();
+  await expect(page.getByText(/^Paid TZS [0-9,]+ to Grace/).last()).toBeVisible();
   r = (await saved(page)).reqs.find(x => x.id === 'REQ-0427');
   expect(r.st).toBe('paid');
-  expect((await saved(page)).staff.find(p => p.k === 'GM').fl).toBe(530000);
-
-  // Grace reconciles: what she spent; Finance accepts the receipts.
-  await switchTo(page, 'Staff portal');
-  await side(page, 'My requests');
-  const rowBtn = page.locator('[data-req="REQ-0427"] .mr-row');
-  if ((await rowBtn.getAttribute('aria-expanded')) !== 'true') await rowBtn.click();
-  await page.getByLabel('Amount spent').fill('320000');
-  await expect(page.getByLabel('Change left over')).toHaveValue('30,000');
-  await page.getByRole('radio', { name: 'Cash to Finance' }).click();
-  await btn(page, 'Send to Finance').click();
-  await toast(page, 'Sent to Finance to check');
-  await switchTo(page, 'Finance portal');
-  await side(page, 'Pay & approve');
-  const float = page.locator('div').filter({ hasText: /^GM/ }).filter({ has: page.getByRole('button', { name: 'Accept receipts' }) }).last();
-  await btn(float, 'Accept receipts').click();
-  await toast(page, 'Receipts accepted · REQ-0427');
-  r = (await saved(page)).reqs.find(x => x.id === 'REQ-0427');
-  expect(r.rec).toMatchObject({ spent: 320000, back: 30000, backVia: 'Cash', st: 'ok' });
+  // Since 2 Dec a paid request is accounted for at payment: no separate 'account for' step, no advance on the person.
+  expect(r.rec).toMatchObject({ st: 'ok', auto: true });
   expect((await saved(page)).staff.find(p => p.k === 'GM').fl).toBe(180000);
 });
 

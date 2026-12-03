@@ -137,3 +137,39 @@ describe('safe saves', () => {
     expect(taken).toEqual([['reqs', mine]]);
   });
 });
+
+describe('weak connection', () => {
+  it('keeps a change on the phone while the connection is down and saves it when it is back', async () => {
+    globalThis.localStorage.clear();
+    const db = createFakeSupabase();
+    const sync = new RecordSync(db, ['tasks']);
+    sync.useOutbox('tm360-outbox-test');
+    const offline = [];
+    sync.onOffline = () => offline.push(1);
+    db.net.down = true;
+    await sync.push({ tasks: [] }, { tasks: [{ id: 'T1', n: 1 }] }, ['tasks'], e => { throw e; });
+    expect(db.tables.app_records.has('tasks|T1')).toBe(false);
+    expect(sync.waiting()).toBe(1);
+    expect(offline.length).toBe(1);
+    expect(JSON.parse(localStorage.getItem('tm360-outbox-test'))).toHaveLength(1);
+    // The app was closed: a new start picks the waiting change up from the phone.
+    const again = new RecordSync(db, ['tasks']);
+    again.useOutbox('tm360-outbox-test');
+    db.net.down = false;
+    await again.flush();
+    clearTimeout(sync.retryTimer);
+    expect(db.tables.app_records.get('tasks|T1').data).toEqual({ id: 'T1', n: 1 });
+    expect(again.waiting()).toBe(0);
+    expect(localStorage.getItem('tm360-outbox-test')).toBeNull();
+  });
+
+  it('a change the database refuses is reported once, not retried for ever', async () => {
+    const db = createFakeSupabase();
+    const orig = db.from.bind(db);
+    db.from = t => { const q = orig(t); q.upsert = () => ({ then: (a, b) => Promise.resolve({ error: { code: '23514', message: 'refused' } }).then(a, b) }); return q; };
+    const sync = new RecordSync(db, ['tasks']), errs = [];
+    await sync.push({ tasks: [] }, { tasks: [{ id: 'T1' }] }, ['tasks'], e => errs.push(e.message));
+    expect(errs).toEqual(['refused']);
+    expect(sync.waiting()).toBe(0);
+  });
+});

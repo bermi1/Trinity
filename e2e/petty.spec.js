@@ -51,7 +51,7 @@ test('petty cash book: a row paid to a staff member settles their approved reque
   await expect(row.getByLabel('Row amount')).toHaveValue('850,000');
   await row.getByLabel('Row method').selectOption('Bank');
   await row.getByLabel('Row amount').press('Enter');
-  await toast(page, /^Paid TZS 850,000 to Neema · they must account for it/);
+  await toast(page, /^Paid TZS 850,000 to Neema/);
   expect(await balance(page)).toBe(before - 850000);
   const data = await saved(page);
   expect(data.reqs.find(r => r.id === 'REQ-0416')).toMatchObject({ st: 'paid', paidAmt: 850000, paidVia: 'Bank' });
