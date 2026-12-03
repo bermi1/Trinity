@@ -1793,3 +1793,8 @@
 /* Check-in: the reminder after checking in, and what is still needed before checking out. */
 .ck-remind { display: block; margin-top: 8px; font-size: 14px; line-height: 1.4; color: #1F5A3A; }
 .ck-duty { display: grid; gap: 6px; font-size: 15px; } .ck-duty b { font-size: 17px; } .ck-duty .att-go { height: 48px; font-size: 16px; margin-top: 4px; }
+/* Check-in: fingerprint first when set up, face as the other way; a check-out reminder (never a block). */
+.ck-ways { display: grid; gap: 10px; }
+.ck-ways .ck-alt { height: 52px; font-size: 16px; background: transparent; color: inherit; border: 1.5px solid currentColor; }
+.ck-warn { color: #8A4B00; font-weight: 600; }
+.ck-duty { background: #FFF6E5; color: #6B3D00; border: 1px solid #F0D29A; }
