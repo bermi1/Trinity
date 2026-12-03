@@ -47,8 +47,8 @@ describe('liveness challenge (pure logic)', () => {
   });
 
   it('random challenge order and head turn from face points', () => {
-    expect(makeChallenge(() => 0.1)).toEqual(['left', 'right']);
-    expect(makeChallenge(() => 0.9)).toEqual(['right', 'left']);
+    expect(makeChallenge(() => 0.1)).toEqual(['left']);
+    expect(makeChallenge(() => 0.9)).toEqual(['right']);
     const pts = Array.from({ length: 68 }, () => ({ x: 0, y: 0 }));
     pts[0] = { x: 100, y: 0 }; pts[16] = { x: 200, y: 0 }; pts[30] = { x: 150, y: 0 };
     expect(yawOf(pts)).toBeCloseTo(0.5);

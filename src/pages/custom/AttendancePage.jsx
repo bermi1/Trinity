@@ -155,7 +155,7 @@ export default function AttendancePage({ v }) {
             {camErr ? <small className="att-err">{camErr}</small> : null}
           </div>
           <LiveBox st={chal} who={chal && chal.who} />
-          {msg ? <div className={'att-msg' + (msg.error ? ' is-err' : msg.kind === 'out' ? ' is-out' : '')} role="status">{msg.error ? msg.error : msg.kind === 'in' ? <><b>Karibu, {msg.name.split(' ')[0]}!</b> {msg.face ? 'Recognised · ' : ''}Checked in at {msg.time}{msg.late ? ' · late' : ''}{msg.remind ? <small className="ck-remind">{msg.remind}</small> : null}</> : <><b>Kwaheri, {msg.name.split(' ')[0]}!</b> {msg.face ? 'Recognised · ' : ''}Checked out at {msg.time} · in since {msg.since}</>}</div> : null}
+          {msg ? <div className={'att-msg' + (msg.error ? ' is-err' : msg.kind === 'out' ? ' is-out' : '')} role="status">{msg.error ? msg.error : msg.kind === 'in' ? <><b>Karibu, {msg.name.split(' ')[0]}!</b> {msg.face ? 'Recognised · ' : ''}Checked in at {msg.time}{msg.late ? ' · late' : ''}{msg.remind ? <small className="ck-remind">{msg.remind}</small> : null}</> : <><b>Kwaheri, {msg.name.split(' ')[0]}!</b> {msg.face ? 'Recognised · ' : ''}Checked out at {msg.time} · in since {msg.since}{msg.warn ? <small className="ck-remind ck-warn">{msg.warn}</small> : null}</>}</div> : null}
           <p className="att-regnote">Check in by looking at the camera, then turn your head as the screen asks; nobody can check in for someone else. No face registered yet? Register it on your own phone: <b>More → My check-in</b>.</p>
           {A.canFaces ? (
             <details className="att-reg" open={reg} onToggle={e => setReg(e.target.open)}>

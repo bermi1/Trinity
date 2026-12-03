@@ -7,6 +7,7 @@
 // video of a colleague does not work; on their own phone, people must also be at an office site
 // (company.sites), unless Management/the GM allowed them to check in away (company.awayOk, field staff).
 import { dayKey } from './seed';
+import { distance } from './face';
 
 export const LATE_AFTER = '08:30';
 export const SITE_R = 150;        // default office radius, metres
@@ -50,14 +51,46 @@ export const attendanceMethods = {
     if (!consent) return own ? 'Tick the box to agree to face check-in first' : 'Confirm the person has agreed to face check-in';
     if (!descriptors || !descriptors.length) return 'No face captured';
     const rec = { k, ds: descriptors.slice(0, 5), at: dayKey(0), by: this.me().k, consent: true };
-    this.setState(x => ({ faces: [...(x.faces || []).filter(f => f.k !== k), rec] }));
+    // A fingerprint already set up on the person's phone stays.
+    this.setState(x => { const was = (x.faces || []).find(f => f.k === k); return { faces: [...(x.faces || []).filter(f => f.k !== k), Object.assign(rec, was && was.fp ? { fp: was.fp } : {})] }; });
     this.log('user', 'purple', 'Face registered · ' + this.av(k).n, own ? 'Registered and agreed by ' + this.me().n + ' on their own device' : 'Consent recorded by ' + this.me().n);
     this.toast(own ? 'Your face is registered' : 'Face registered · ' + this.av(k).first);
     return '';
   },
+  // After a confident match at check-in, the fresh reading is kept too (up to 5, the registered ones first),
+  // so the face is recognised quicker and in more kinds of light next time.
+  learnFace(k, d) {
+    const rec = (this.state.faces || []).find(f => f.k === k);
+    if (!rec || !d || !(rec.ds || []).length) return;
+    const near = Math.min(...rec.ds.map(x => distance(d, x)));
+    if (near < 0.2 || near > 0.4) return;   // nothing new, or not sure enough to learn from
+    const ds = [...rec.ds.slice(0, 3), ...rec.ds.slice(3).slice(-1), d].slice(0, 5);
+    this.setState(x => ({ faces: (x.faces || []).map(f => (f.k === k ? Object.assign({}, f, { ds }) : f)) }));
+  },
+  // Fingerprint (or the phone's own face unlock): set up on the person's own phone, signed in as themselves.
+  // The phone checks the finger; the app only keeps the id of the key the phone made (no fingerprint leaves it).
+  saveFinger(k, cred) {
+    if (!(k && k === this.me().k)) return 'Each person sets up their own fingerprint, on their own phone';
+    if (!cred || !cred.id) return 'Fingerprint not set up';
+    this.setState(x => {
+      const was = (x.faces || []).find(f => f.k === k);
+      const fp = [...((was && was.fp) || []).filter(c => c.id !== cred.id), { id: cred.id, at: dayKey(0), dev: cred.dev || '' }].slice(-3);
+      return { faces: [...(x.faces || []).filter(f => f.k !== k), Object.assign({ k }, was || {}, { fp })] };
+    });
+    this.log('user', 'purple', 'Fingerprint set up · ' + this.av(k).n, 'On their own phone');
+    this.toast('Fingerprint set up · you can now check in with it');
+    return '';
+  },
+  removeFinger(k) {
+    if (!(k && k === this.me().k) && !this.canResetFaces()) return 'Not allowed';
+    this.setState(x => ({ faces: (x.faces || []).flatMap(f => (f.k !== k ? [f] : (f.ds || []).length ? [Object.assign({}, f, { fp: [] })] : [])) }));
+    this.toast('Fingerprint removed · ' + this.av(k).first);
+    return '';
+  },
   removeFace(k) {
     if (!(k && k === this.me().k) && !this.canResetFaces()) return 'Not allowed';
-    this.setState(x => ({ faces: (x.faces || []).filter(f => f.k !== k) }));
+    // Only the face goes; a fingerprint set up on the person's phone stays.
+    this.setState(x => ({ faces: (x.faces || []).flatMap(f => (f.k !== k ? [f] : f.fp && f.fp.length ? [{ k, fp: f.fp }] : [])) }));
     this.toast('Face removed · ' + this.av(k).first);
     return '';
   },
@@ -118,7 +151,12 @@ export const attendanceMethods = {
     return { ok: !missing.length, todo, report, missing };
   },
   clock(k, photo, opts) {
-    const o = opts || {}, face = o.face === true, live = o.live === true || !this.liveOn(), self = !!k && k === this.me().k && face, kiosk = face && !self && this.canRunKiosk();
+    const o = opts || {};
+    // A fingerprint confirmed by the person's own phone counts like their face (no head turn needed: a photo can't fake it).
+    const finger = o.finger === true && !!k && k === this.me().k;
+    const o2 = finger ? Object.assign({}, o, { face: true, live: true }) : o;
+    const face = o2.face === true, live = o2.live === true || !this.liveOn(), self = !!k && k === this.me().k && face, kiosk = face && !self && !finger && this.canRunKiosk();
+    const how = finger ? 'finger-self' : self ? 'face-self' : 'face-kiosk';
     if (!face) return { error: 'Check in with your own face: My check-in on your phone, or the camera at reception' };
     if (!self && !kiosk) return { error: 'You can only check yourself in' };
     if (!live) return { error: 'Could not confirm it’s really you. Try again in good light.' };
@@ -137,18 +175,21 @@ export const attendanceMethods = {
     const date = dayKey(0), time = this.now(), cur = this.attendanceOf(k, date), name = this.av(k).n;
     if (cur && cur.out) return { error: name + ' already checked out today at ' + cur.out };
     if (!cur) {
-      const rec = Object.assign({ id: 'AT' + date.replace(/-/g, '') + k, k, date, in: time, out: '', inPhoto: photo || '', outPhoto: '', how: self ? 'face-self' : 'face-kiosk', live: o.live === true }, place, { away });
+      const rec = Object.assign({ id: 'AT' + date.replace(/-/g, '') + k, k, date, in: time, out: '', inPhoto: photo || '', outPhoto: '', how, live: o2.live === true }, place, { away });
       this.setState(x => ({ attendance: [rec, ...(x.attendance || [])].slice(0, 3000) }));
       const late = time > LATE_AFTER;
       if (late && this.ROLES.gm && this.ROLES.gm.k !== k) this.notify({ to: this.ROLES.gm.k, ic: 'clock', t: 'Late arrival · ' + name, s: 'Checked in at ' + time, go: 'team' });
       if (away && this.ROLES.gm && this.ROLES.gm.k !== k) this.notify({ to: this.ROLES.gm.k, ic: 'mapPin', t: 'Checked in away · ' + name, s: time + ' · ' + fmtM(w.dist) + ' from ' + w.site, go: 'attendance' });
-      return { kind: 'in', time, name, late, away, site: place.site, remind: 'Remember: put today\'s work in your to-do list (My work) and send your daily report in the evening. You cannot check out without them.' };
+      return { kind: 'in', time, name, late, away, site: place.site, remind: 'Remember: put today\'s work in your to-do list (My work) and send your daily report before you leave.' };
     }
+    // Check-out is never blocked: what is missing (today's to-do list, the daily report) is shown to the person
+    // and kept on the record, so their manager sees it too.
     const duty = this.dayDuties(k, date);
-    if (!duty.ok) return { error: 'Before you check out, ' + duty.missing.join(' and ') + '. Open My work, then check out.', duties: duty, needWork: true };
-    const out = { out: time, outPhoto: photo || '', howOut: self ? 'face-self' : 'face-kiosk', liveOut: true, outSite: place.site, outDist: place.dist, outAcc: place.acc, outLat: place.lat, outLng: place.lng, outAway: away };
+    const out = { out: time, outPhoto: photo || '', howOut: how, liveOut: true, outMissing: duty.ok ? [] : [...(duty.todo ? [] : ['todo']), ...(duty.report ? [] : ['report'])], outSite: place.site, outDist: place.dist, outAcc: place.acc, outLat: place.lat, outLng: place.lng, outAway: away };
     this.setState(x => ({ attendance: (x.attendance || []).map(a => (a.id === cur.id ? Object.assign({}, a, out) : a)) }));
-    return { kind: 'out', time, name, since: cur.in, away, site: place.site };
+    const warn = duty.ok ? '' : !duty.todo && !duty.report ? 'You haven\'t submitted your daily report, and nothing is in your to-do list for today.'
+      : !duty.report ? 'You haven\'t submitted your daily report for today.' : 'Nothing is in your to-do list for today (My work).';
+    return { kind: 'out', time, name, since: cur.in, away, site: place.site, warn, duties: duty };
   }
 };
 
@@ -166,7 +207,7 @@ export function attendanceVals(s) {
   const ev = (r, kind) => { const out = kind === 'out', how = out ? r.howOut : r.how;
     const lat = out ? r.outLat : r.lat, lng = out ? r.outLng : r.lng, site = out ? r.outSite : r.site, away = !!(out ? r.outAway : r.away), dist = out ? r.outDist : r.dist, acc = out ? r.outAcc : r.acc;
     const has = lat != null && lng != null && lat !== '' && lng !== '';
-    return { k: r.k, t: out ? r.out : r.in, kind, photo: out ? r.outPhoto : r.inPhoto, how: how === 'face-kiosk' ? 'Reception' : how === 'face-self' ? 'Own phone' : '', live: !!(out ? r.liveOut : r.live), away,
+    return { k: r.k, t: out ? r.out : r.in, kind, photo: out ? r.outPhoto : r.inPhoto, how: how === 'face-kiosk' ? 'Reception' : how === 'face-self' ? 'Own phone' : how === 'finger-self' ? 'Fingerprint' : '', live: !!(out ? r.liveOut : r.live), away,
       place: site ? site + (dist != null ? ' · ' + fmtM(dist) : '') : has ? (away ? 'away · ' : '') + lat + ',' + lng : '', acc: acc != null ? acc : null, map: has ? mapLink(lat, lng) : '' }; };
   const feed = recs.flatMap(r => [ev(r, 'in'), ...(r.out ? [ev(r, 'out')] : [])])
     .sort((a, b) => b.t.localeCompare(a.t)).map(e => Object.assign(e, { n: this.av(e.k).n, late: e.kind === 'in' && e.t > LATE_AFTER }));
@@ -174,7 +215,7 @@ export function attendanceVals(s) {
     counts: { in: people.filter(p => p.st === 'in').length, left: people.filter(p => p.st === 'left').length, out: people.filter(p => p.st === 'out').length, late: people.filter(p => p.late).length, away: people.filter(p => p.away).length },
     clock: (k, photo, o) => this.clock(k, photo, Object.assign({}, o || {}, { face: true })),
     SITES: see && this.canSetSites() ? this.siteVals() : null,
-    faces: (s.faces || []).filter(f => people.some(p => p.k === f.k)), canFaces: this.canResetFaces(),
+    faces: (s.faces || []).filter(f => (f.ds || []).length && people.some(p => p.k === f.k)), canFaces: this.canResetFaces(),
     saveFace: (k, ds, consent) => this.saveFace(k, ds, consent), removeFace: k => this.removeFace(k),
     statusOf: k => { const p = people.find(x => x.k === k); return p ? p.st : 'out'; }, sinceOf: k => { const p = people.find(x => x.k === k); return p ? p.in : ''; } } };
 }
@@ -185,7 +226,10 @@ export function myCheckinVals(s) {
   if (!k) return { CHK: null };
   const a = this.av(k), r = (s.attendance || []).find(x => x.k === k && x.date === dayKey(0)) || null;
   const myFace = (s.faces || []).find(f => f.k === k) || null;
-  return { CHK: { liveOn: this.liveOn(), me: { k, n: a.n, first: a.first, i: a.i, c: a.c }, hasFace: !!myFace, myFace,
+  return { CHK: { liveOn: this.liveOn(), me: { k, n: a.n, first: a.first, i: a.i, c: a.c }, hasFace: !!(myFace && (myFace.ds || []).length), myFace,
+    fingers: (myFace && myFace.fp) || [], saveFinger: cred => this.saveFinger(k, cred), removeFinger: () => this.removeFinger(k),
+    learn: d => this.learnFace(k, d), email: s.email || '',
+    clockFinger: o => this.clock(k, '', Object.assign({}, o || {}, { finger: true })),
     status: !r ? 'out' : r.out ? 'left' : 'in', in: r ? r.in : '', out: r ? r.out : '', late: !!r && r.in > LATE_AFTER, lateAfter: LATE_AFTER,
     saveMyFace: (ds, consent) => this.saveFace(k, ds, consent), removeMyFace: () => this.removeFace(k),
     sites: this.officeSites().map(x => ({ name: x.name, r: x.r || SITE_R })), mayAway: this.mayBeAway(k),

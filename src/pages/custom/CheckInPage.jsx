@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { preloadFace, readFace, bestMatch, pack, runLiveness, makeChallenge } from '../../logic/face';
 import { getLocation } from '../../logic/attendance';
+import { fingerAvailable, setupFinger, checkFinger } from '../../logic/finger';
 import { LiveBox } from './AttendancePage';
 
 const FAIL = 'Could not confirm it’s really you. Try again in good light.';
@@ -15,11 +16,18 @@ export default function CheckInPage({ v }) {
   const [consent, setConsent] = useState(false), [busy, setBusy] = useState(''), [note, setNote] = useState(''), [msg, setMsg] = useState(null), [rereg, setRereg] = useState(false);
   const [now, setNow] = useState(new Date());
   const [chal, setChal] = useState(null), [loc, setLoc] = useState(null), [locBusy, setLocBusy] = useState(false);
+  const [fpOk, setFpOk] = useState(false);
   const needLoc = !!(C && C.sites.length);
+  const locAt = useRef(0);
 
   useEffect(() => {
     alive.current = true; preloadFace();
+    fingerAvailable().then(ok => { if (alive.current) setFpOk(ok); });
     const t = setInterval(() => setNow(new Date()), 15000);
+    // Camera already allowed and a face registered: it starts by itself, so checking in is one tap.
+    try {
+      if (C && C.hasFace && C.status !== 'left' && navigator.permissions) navigator.permissions.query({ name: 'camera' }).then(p => { if (p.state === 'granted' && alive.current && !stream.current) startCam(); }).catch(() => {});
+    } catch (e) { /* not supported */ }
     // If location is already allowed, show where the phone is straight away (no prompt).
     try {
       if (navigator.permissions && navigator.geolocation) navigator.permissions.query({ name: 'geolocation' }).then(p => { if (p.state === 'granted' && alive.current) findMe(); }).catch(() => {});
@@ -30,11 +38,13 @@ export default function CheckInPage({ v }) {
   if (!C) return null;
 
   // Where the phone is, compared with the office sites: { lat, lng, acc, w: whereIs(...) } or { error }.
-  async function findMe() {
+  async function findMe(fresh) {
     setLocBusy(true);
-    const l = await getLocation();
+    // A position from the last minute is good enough (the phone answers at once instead of waiting for GPS).
+    const l = await getLocation(10000, fresh ? 0 : 60000);
     if (!alive.current) return null;
     const r = l.error ? l : Object.assign({}, l, { w: C.where(l) });
+    if (!l.error) locAt.current = Date.now();
     setLoc(r); setLocBusy(false);
     return r;
   }
@@ -86,40 +96,78 @@ export default function CheckInPage({ v }) {
     } catch (e) { setNote('Face check-in could not start · ' + (e.message || e)); } finally { if (alive.current) setBusy(''); }
   }
 
-  // Check in or out: where the phone is (when an office location is set), then read a face (up to 10
-  // tries) and compare it only with the person's own registered face, then the liveness challenge
-  // (turn the head as asked), then the last frame must still be their face.
+  // Where the phone is, for a check-in: the last position if it is under 3 minutes old, else a fresh one.
+  // Started at the same time as the face or fingerprint check, so the two waits overlap.
+  const whereNow = () => (loc && !loc.error && Date.now() - locAt.current < 180000 ? Promise.resolve(loc) : findMe());
+  const placeOf = w => (w && !w.error ? { lat: w.lat, lng: w.lng, acc: w.acc } : null);
+
+  // Check in or out with the face: (1) the face must match the person's own registered face, read quickly
+  // and stopping at the first match; (2) one head turn as the screen asks (a photo can't do it); (3) the last
+  // frame must still be them. The location is found meanwhile. The whole check gives up after 30 seconds.
   async function checkMe() {
     setMsg(null); setNote('');
     if (!cam || !ready()) { setNote(cam ? 'The camera is still starting. Try again in a moment.' : 'Turn on the camera first'); return; }
     setBusy('chk');
+    const end = Date.now() + 30000;
     try {
-      setNote(needLoc ? 'Checking where you are…' : '');
-      // Without an office location the place is still recorded when the phone can tell.
-      const where = needLoc || !loc || loc.error ? await findMe() : loc;
-      if (!alive.current) return;
-      const bad = locProblem(where);
-      if (bad) { setNote(''); setMsg({ error: bad }); return; }
+      const wherePromise = whereNow();
       setNote('Looking at your face…');
-      let seen = false, ok = false;
-      for (let i = 0; i < 10 && !ok && alive.current; i++) {
-        const f = ready() ? await readFace(video.current) : null;
-        if (f) { seen = true; ok = !!bestMatch(f.d, [C.myFace]); }
-        if (!ok) await wait(350);
+      let seen = false, hit = null;
+      while (!hit && alive.current && Date.now() < end - 14000) {
+        const f = ready() ? await readFace(video.current, true) : null;
+        if (f) { seen = true; if (bestMatch(f.d, [C.myFace])) hit = f; }
+        if (!hit) await wait(120);
       }
       if (!alive.current) return;
       setNote('');
-      if (!ok) { setMsg({ error: seen ? 'Face did not match. Try again in good light' : 'No face seen. Look straight at the camera in good light and try again' }); return; }
-      const res = C.liveOn ? await runLiveness(video.current, { challenge: makeChallenge(), alive: () => alive.current && ready(), onStep: setChal }) : { ok: true };
+      if (!hit) { setMsg({ error: seen ? 'Face did not match. Try again in good light, or use your fingerprint' : 'No face seen. Look straight at the camera in good light and try again' }); return; }
+      const res = C.liveOn ? await runLiveness(video.current, { challenge: makeChallenge(), alive: () => alive.current && ready() && Date.now() < end, onStep: setChal }) : { ok: true };
       if (!alive.current) return;
-      const fin = res.ok && ready() ? await readFace(video.current) : null;
+      const fin = res.ok && ready() ? await readFace(video.current, true) : null;
       setChal(null);
       if (!res.ok || !fin || !bestMatch(fin.d, [C.myFace])) { setMsg({ error: FAIL }); return; }
-      setMsg(C.clockMe(snap(), { live: !!C.liveOn, loc: where && !where.error ? { lat: where.lat, lng: where.lng, acc: where.acc } : null }));
+      setNote(needLoc ? 'Checking where you are…' : '');
+      const where = await wherePromise;
+      if (!alive.current) return;
+      setNote('');
+      const bad = locProblem(where);
+      if (bad) { setMsg({ error: bad }); return; }
+      const m = C.clockMe(snap(), { live: !!C.liveOn, loc: placeOf(where) });
+      if (!m.error) C.learn(pack(hit.d));
+      setMsg(m);
     } catch (e) { setNote('Face check-in could not start · ' + (e.message || e)); } finally { if (alive.current) { setBusy(''); setChal(null); } }
   }
 
-  const showReg = !C.hasFace || rereg;
+  // Check in or out with the fingerprint: the phone reads the finger (about a second), the location is found meanwhile.
+  async function fingerMe() {
+    setMsg(null); setNote('');
+    setBusy('fp');
+    try {
+      const wherePromise = whereNow();
+      const r = await checkFinger(C.fingers);
+      if (!alive.current) return;
+      if (r.error) { setMsg({ error: r.error }); return; }
+      setNote(needLoc ? 'Checking where you are…' : '');
+      const where = await wherePromise;
+      if (!alive.current) return;
+      setNote('');
+      const bad = locProblem(where);
+      if (bad) { setMsg({ error: bad }); return; }
+      setMsg(C.clockFinger({ loc: placeOf(where) }));
+    } finally { if (alive.current) setBusy(''); }
+  }
+  async function addFinger() {
+    setMsg(null); setNote('');
+    setBusy('fpset');
+    const r = await setupFinger(C.me.k, C.me.n, C.email);
+    if (!alive.current) return;
+    setBusy('');
+    if (r.error) { setNote(r.error); return; }
+    setNote(C.saveFinger(r) || 'Fingerprint set up. Next time, tap “Check in with fingerprint”.');
+  }
+
+  const hasFp = C.fingers.length > 0;
+  const showReg = (!C.hasFace && !hasFp) || rereg;
   const first = C.me.first;
   return (
     <div className="att ck">
@@ -139,10 +187,10 @@ export default function CheckInPage({ v }) {
 
       <LiveBox st={chal} />
 
-      {msg ? <div className={'att-msg' + (msg.error ? ' is-err' : msg.kind === 'out' ? ' is-out' : '')} role="status">{msg.error ? msg.error : msg.kind === 'in' ? <><b>Karibu, {first}!</b> Checked in at {msg.time}{msg.late ? ' · late' : ''}{msg.site ? ' · ' + msg.site : msg.away ? ' · away from the office' : ''}{msg.remind ? <small className="ck-remind">{msg.remind}</small> : null}</> : <><b>Kwaheri, {first}!</b> Checked out at {msg.time} · in since {msg.since}</>}</div> : null}
+      {msg ? <div className={'att-msg' + (msg.error ? ' is-err' : msg.kind === 'out' ? ' is-out' : '')} role="status">{msg.error ? msg.error : msg.kind === 'in' ? <><b>Karibu, {first}!</b> Checked in at {msg.time}{msg.late ? ' · late' : ''}{msg.site ? ' · ' + msg.site : msg.away ? ' · away from the office' : ''}{msg.remind ? <small className="ck-remind">{msg.remind}</small> : null}</> : <><b>Kwaheri, {first}!</b> Checked out at {msg.time} · in since {msg.since}{msg.warn ? <small className="ck-remind ck-warn">{msg.warn}</small> : null}</>}</div> : null}
       {C.status === 'in' && !C.duties.ok ? (
-        <div className="att-msg is-err ck-duty" role="alert" aria-label="Before you check out">
-          <b>Before you check out</b>
+        <div className="att-msg ck-duty" role="status" aria-label="Before you leave">
+          <b>Before you leave today</b>
           <span>{C.duties.todo ? '✓' : '✗'} Today's work in My work (to-do list)</span>
           <span>{C.duties.report ? '✓' : '✗'} Daily report sent</span>
           <button type="button" className="att-go" onClick={C.openWork}>Open My work</button>
@@ -160,7 +208,7 @@ export default function CheckInPage({ v }) {
               : loc.w.site ? 'You are ' + fmtM(loc.w.dist) + ' from ' + loc.w.site + ' (±' + fmtM(loc.w.acc) + ')' + (C.mayAway ? ' · allowed, recorded as away' : '')
               : 'Location found (±' + fmtM(loc.w.acc) + ')'}</small>
           </span>
-          <button type="button" className="att-cancel" disabled={locBusy || !!busy} onClick={findMe}>{loc ? 'Check again' : 'Check my location'}</button>
+          <button type="button" className="att-cancel" disabled={locBusy || !!busy} onClick={() => findMe(true)}>{loc ? 'Check again' : 'Check my location'}</button>
         </div>
       ) : null}
 
@@ -171,20 +219,32 @@ export default function CheckInPage({ v }) {
           <label className="att-consent"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /> I agree my face is used for check-in; only numbers are stored, not photos</label>
           <div className="ck-acts">
             <button type="button" className="att-go" disabled={!!busy || !consent} onClick={register}>{busy === 'reg' ? 'Capturing…' : 'Register my face'}</button>
-            {C.hasFace ? <button type="button" className="att-cancel" disabled={!!busy} onClick={() => { setRereg(false); setNote(''); }}>Cancel</button> : null}
+            {C.hasFace || hasFp ? <button type="button" className="att-cancel" disabled={!!busy} onClick={() => { setRereg(false); setNote(''); }}>Cancel</button> : null}
+            {fpOk && !hasFp ? <button type="button" className="att-cancel" disabled={!!busy} onClick={addFinger}>{busy === 'fpset' ? 'Touch the sensor…' : 'Use my fingerprint instead'}</button> : null}
           </div>
         </section>
       ) : (
         <section className="ck-card" aria-label="Check in or out">
           {C.status === 'left' ? <p className="ck-done">You checked out today at {C.out}. See you tomorrow!</p> : (
-            <button type="button" className={'att-go ck-big' + (C.status === 'in' ? ' is-out' : '')} disabled={!!busy} onClick={checkMe}>
-              {busy === 'chk' ? 'Checking…' : C.status === 'in' ? 'Check out with my face' : 'Check in with my face'}
-            </button>
+            <div className="ck-ways">
+              {hasFp && fpOk ? (
+                <button type="button" className={'att-go ck-big ck-fp' + (C.status === 'in' ? ' is-out' : '')} disabled={!!busy} onClick={fingerMe}>
+                  {busy === 'fp' ? 'Touch the sensor…' : C.status === 'in' ? 'Check out with fingerprint' : 'Check in with fingerprint'}
+                </button>
+              ) : null}
+              {C.hasFace ? (
+                <button type="button" className={'att-go ck-big' + (hasFp && fpOk ? ' ck-alt' : '') + (C.status === 'in' ? ' is-out' : '')} disabled={!!busy} onClick={checkMe}>
+                  {busy === 'chk' ? 'Checking…' : C.status === 'in' ? 'Check out with my face' : 'Check in with my face'}
+                </button>
+              ) : null}
+            </div>
           )}
-          {C.status !== 'left' ? <p className="ck-how">After your face is recognised, turn your head left and right as the screen asks, then look straight again. This shows it is really you, not a photo.</p> : null}
+          {C.status !== 'left' && C.hasFace ? <p className="ck-how">Face: look at the camera, then turn your head to the side the screen shows and look straight again (a few seconds). This shows it is really you, not a photo.</p> : null}
           <div className="ck-acts ck-small">
-            <button type="button" className="att-cancel" disabled={!!busy} onClick={() => { setRereg(true); setMsg(null); setNote(''); }}>Re-register my face</button>
-            <button type="button" className="att-cancel" disabled={!!busy} onClick={() => { const m = C.removeMyFace(); setMsg(null); setNote(m || 'Your face was removed. Register again to check in with your face.'); }}>Remove my face</button>
+            {fpOk && !hasFp ? <button type="button" className="att-cancel" disabled={!!busy} onClick={addFinger}>{busy === 'fpset' ? 'Touch the sensor…' : 'Set up fingerprint'}</button> : null}
+            {hasFp ? <button type="button" className="att-cancel" disabled={!!busy} onClick={() => { const m = C.removeFinger(); setMsg(null); setNote(m || 'Fingerprint removed from check-in.'); }}>Remove fingerprint</button> : null}
+            <button type="button" className="att-cancel" disabled={!!busy} onClick={() => { setRereg(true); setMsg(null); setNote(''); }}>{C.hasFace ? 'Re-register my face' : 'Register my face'}</button>
+            {C.hasFace ? <button type="button" className="att-cancel" disabled={!!busy} onClick={() => { const m = C.removeMyFace(); setMsg(null); setNote(m || 'Your face was removed. Register again to check in with your face.'); }}>Remove my face</button> : null}
           </div>
         </section>
       )}

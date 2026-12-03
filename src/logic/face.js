@@ -25,9 +25,10 @@ export function loadFace() {
 const boxOf = b => ({ x: b.x, y: b.y, width: b.width, height: b.height });
 
 // The one face in a video frame or image: its descriptor, box, head turn and how sure the detector is.
-export async function readFace(el) {
+// `fast` (check-in): a smaller detector input, several times quicker on a phone; registration keeps the full size.
+export async function readFace(el, fast) {
   const f = await loadFace();
-  const r = await f.detectSingleFace(el, new f.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 })).withFaceLandmarks(true).withFaceDescriptor();
+  const r = await f.detectSingleFace(el, new f.TinyFaceDetectorOptions({ inputSize: fast ? 224 : 320, scoreThreshold: fast ? 0.45 : 0.5 })).withFaceLandmarks(true).withFaceDescriptor();
   return r ? { d: Array.from(r.descriptor), score: r.detection.score, box: boxOf(r.detection.box), yaw: yawOf(r.landmarks.positions) } : null;
 }
 
@@ -73,8 +74,9 @@ export const LIVE_MS = 6000;   // the whole challenge must be done within this t
 export const TURN = 0.1;       // how far the head must turn from where it started (on the 0..1 scale above)
 export const STEPS = { left: 'Turn your head to your left', right: 'Turn your head to your right', centre: 'Now look straight at the camera' };
 
-// A random order of the two turns, so a recorded video does not know what is coming.
-export function makeChallenge(rand = Math.random) { return rand() < 0.5 ? ['left', 'right'] : ['right', 'left']; }
+// One turn, to a random side, then back: quick (2–3 seconds), and a recorded video does not know which side
+// is asked for. A photo can't do it at all (see above).
+export function makeChallenge(rand = Math.random) { return rand() < 0.5 ? ['left'] : ['right']; }
 
 // Decides whether a sequence of readings ({ t: ms, yaw, box } or null when no face was seen) satisfies
 // the challenge. Returns { ok, step, need, fail }: step = how many turns are done, need = what to ask
