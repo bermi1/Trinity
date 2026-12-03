@@ -5,6 +5,7 @@
 import { chromium } from 'playwright';
 import QR from 'qrcode';
 import { readFileSync, mkdirSync, writeFileSync, unlinkSync } from 'fs';
+import { execFileSync } from 'child_process';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { PEOPLE, COMPANY, cardUrl } from '../src/card/people.js';
@@ -96,6 +97,16 @@ body { font-family: Montserrat, sans-serif; -webkit-print-color-adjust: exact; p
   await pg.evaluate(() => document.fonts.ready);
   await pg.waitForTimeout(400);
   await pg.pdf({ path: resolve(out, slug + '-card-print.pdf'), width: (W + 2 * B) + 'mm', height: (H + 2 * B) + 'mm', printBackground: true, pageRanges: '1-2' });
+  // The same card without the bleed, for people to download from the card page (/card/<slug>-card.pdf):
+  // the print file with its 2 mm bleed trimmed off (needs Python with pypdf).
+  try {
+    execFileSync('python3', ['-c', `import sys, pypdf
+r = pypdf.PdfReader(sys.argv[1]); w = pypdf.PdfWriter(); b = ${B} * 72 / 25.4
+for p in r.pages:
+    x0, y0, x1, y1 = [float(v) for v in p.mediabox]
+    p.mediabox = p.cropbox = pypdf.generic.RectangleObject([x0 + b, y0 + b, x1 - b, y1 - b]); w.add_page(p)
+w.write(sys.argv[2])`, resolve(out, slug + '-card-print.pdf'), resolve(root, 'public/card', slug + '-card.pdf')]);
+  } catch (x) { console.warn('Card PDF for the page not made (pip install pypdf): ' + x.message); }
   // Previews at the finished size (bleed trimmed off), 600 dpi.
   const px = mm => mm / 25.4 * 96;
   await pg.setViewportSize({ width: Math.ceil(px(W + 2 * B)), height: Math.ceil(px(H + 2 * B) * 2) });
@@ -104,9 +115,16 @@ body { font-family: Montserrat, sans-serif; -webkit-print-color-adjust: exact; p
     const bx = await el.boundingBox();
     await pg.screenshot({ path: resolve(out, slug + (i ? '-back' : '-front') + '.png'), clip: { x: bx.x + px(B), y: bx.y + px(B), width: px(W), height: px(H) } });
   }
+  // Contact picture saved with the contact (vcf): the full logo on the card's pattern. Phones show it as a
+  // circle, so the logo sits well inside it.
+  await pg.setViewportSize({ width: 360, height: 360 });
+  await pg.setContent(`<body style="margin:0;background:#1A345F"><div style="position:relative;width:360px;height:360px;overflow:hidden">
+    <div style="position:absolute;inset:0">${svgFile('pattern.svg').replace('<svg ', '<svg width="360" height="360" preserveAspectRatio="xMidYMid slice" ')}</div>
+    <div style="position:absolute;left:50%;top:50%;width:188px;transform:translate(-50%,-52%)">${svgFile('logo-on-dark.svg').replace('<svg ', '<svg width="188" style="display:block;height:auto" ')}</div></div></body>`);
+  await pg.screenshot({ path: resolve(root, 'public/card/photo.jpg'), type: 'jpeg', quality: 80, clip: { x: 0, y: 0, width: 360, height: 360 } });
   await b.close();
   unlinkSync(tmp);
-  console.log('print/cards/' + slug + '-card-print.pdf · NFC chip URL: ' + cardUrl(slug));
+  console.log('print/cards/' + slug + '-card-print.pdf, public/card/' + slug + '-card.pdf · NFC chip URL: ' + cardUrl(slug));
 }
 
 const slugs = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(PEOPLE);

@@ -8,7 +8,7 @@ export function vcard(slug, p, { lite = false, photo = '' } = {}) {
   const C = COMPANY;
   // The QR version is kept short (fewer, bigger dots: scans easily from a small printed card).
   if (lite) return ['BEGIN:VCARD', 'VERSION:3.0', 'N:' + [p.last, p.first, p.middle].map(esc).join(';'), 'FN:' + esc(p.name), 'ORG:' + esc(C.legal), 'TITLE:' + esc(p.title),
-    'TEL;TYPE=CELL:' + p.phone, 'EMAIL:' + p.email, 'EMAIL:' + C.email, 'ADR:;;' + esc(C.street) + ';' + esc(C.city) + ';;;' + esc(C.country), 'URL:' + cardUrl(slug), 'END:VCARD'].join('\n');
+    'TEL;TYPE=CELL:' + p.phone, 'EMAIL:' + p.email, 'ADR:;;' + esc(C.street) + ';' + esc(C.city) + ';;;' + esc(C.country), 'URL:' + C.web, 'URL:' + cardUrl(slug), 'END:VCARD'].join('\n');
   const lines = [
     'BEGIN:VCARD', 'VERSION:3.0',
     'N:' + [p.last, p.first, p.middle, '', ''].map(esc).join(';'),

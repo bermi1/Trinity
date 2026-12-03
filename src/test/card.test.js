@@ -7,7 +7,7 @@ describe('digital business card', () => {
   const p = PEOPLE.thadeo;
   it('the QR contact saves everything needed, offline, and links to the card page', () => {
     const t = vcard('thadeo', p, { lite: true });
-    ['FN:Thadeo Illenius Trazias', 'TITLE:Managing Director', 'TEL;TYPE=CELL:+255769842911', 'EMAIL:thadeo.trazias@trinitymark.co.tz', 'EMAIL:trinitymarksolutionsltd@gmail.com', 'ADR:;;26 Hekima St.;Dar es Salaam;;;Tanzania', 'URL:' + cardUrl('thadeo')]
+    ['FN:Thadeo Illenius Trazias', 'TITLE:Managing Director', 'TEL;TYPE=CELL:+255769842911', 'EMAIL:thadeo.trazias@trinitymark.co.tz', 'URL:https://www.trinitymark.co.tz', 'ADR:;;26 Hekima St.;Dar es Salaam;;;Tanzania', 'URL:' + cardUrl('thadeo')]
       .forEach(l => expect(t).toContain(l));
     // Small enough to scan from a printed card.
     expect(QR.create(t, { errorCorrectionLevel: 'M' }).version).toBeLessThanOrEqual(14);

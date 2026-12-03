@@ -72,7 +72,7 @@ export async function logoShape(page) {
 export function qrContact(slug) {
   const p = PEOPLE[slug];
   return ['BEGIN:VCARD', 'VERSION:3.0', `N:${p.last};${p.first};${p.middle || ''}`, 'FN:' + p.name, 'ORG:' + COMPANY.legal, 'TITLE:' + p.title,
-    'TEL;TYPE=CELL:' + p.phone, 'EMAIL:' + p.email, 'URL:' + cardUrl(slug), 'END:VCARD'].join('\n');
+    'TEL;TYPE=CELL:' + p.phone, 'EMAIL:' + p.email, 'URL:' + COMPANY.web, 'URL:' + cardUrl(slug), 'END:VCARD'].join('\n');
 }
 
 if (process.argv[1] && process.argv[1].endsWith('card-qr.mjs')) {

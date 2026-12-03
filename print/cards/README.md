@@ -4,8 +4,8 @@ Each card does two things:
 
 | On the card | What happens | Internet |
 | --- | --- | --- |
-| **QR code** (back) | The phone camera offers "Add contact": name, title, company, mobile, both emails, office address, and the link to the digital card. | **Not needed** |
-| **NFC chip** (inside) | Tapping the phone on the card opens the digital card page: Save contact in one tap, Call, WhatsApp, Email, Map, and a short brief about Trinity Mark Solutions. | Needed for the first visit |
+| **QR code** (back) | The phone camera offers "Add contact": name, title, company, mobile, email, office address, the website (www.trinitymark.co.tz) and the link to the digital card. Tapping that link in the saved contact opens the card page. | **Not needed** |
+| **NFC chip** (inside) | Tapping the phone on the card opens the digital card page: Save contact in one tap (with the Trinity logo as the contact picture), Call, WhatsApp, Email, Map, a short brief about Trinity Mark Solutions, and **Download the card (PDF)**. | Needed for the first visit |
 
 Digital card page: `https://trinityssite.vercel.app/card/thadeo`
 
@@ -40,4 +40,4 @@ Add them to `PEOPLE` in `src/card/people.js`, deploy, then run:
 PW_CHROMIUM=/opt/pw-browsers/chromium node scripts/card-print.mjs <slug>
 ```
 
-The PDF and previews are created here. Their page is `/card/<slug>`.
+The print PDF and previews are created here, plus the card PDF for the page (`public/card/<slug>-card.pdf`) and the contact picture (`public/card/photo.jpg`). Their page is `/card/<slug>`.
