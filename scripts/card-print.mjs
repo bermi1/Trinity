@@ -110,7 +110,7 @@ body { font-family: Montserrat, sans-serif; -webkit-print-color-adjust: exact; p
   await pg.screenshot({ path: resolve(root, 'public/card/photo.jpg'), type: 'jpeg', quality: 80, clip: { x: 0, y: 0, width: 360, height: 360 } });
   await pg.close();
   unlinkSync(tmp);
-  console.log('print/cards/' + slug + '-card-print.pdf · NFC chip URL: ' + cardUrl(slug));
+  console.log('print/cards/' + slug + '-card-print.pdf · NFC chip URL: ' + nfcUrl(slug));
 }
 
 const b = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});

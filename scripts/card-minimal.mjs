@@ -44,7 +44,9 @@ body { font-family: Montserrat, sans-serif; -webkit-print-color-adjust: exact; p
 .name { margin-top: 1.6mm; color: #fff; font-size: 5.6pt; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; white-space: nowrap; }
 .name { text-align: center; line-height: 1.5; }
 .name small { display: block; color: rgba(255,255,255,.62); font-size: 4.4pt; font-weight: 500; letter-spacing: .2em; }
-.logo { position: absolute; left: ${axis}mm; top: 14.6mm; width: 31.4mm; transform: translateX(-50%); }
+.logo { position: absolute; left: ${axis}mm; top: 9.5mm; width: 29mm; transform: translateX(-50%); }
+.tag { width: 60mm; margin: 2.6mm 0 0 -15.5mm; text-align: center; color: #AC9358; font-size: 5pt; font-weight: 600; letter-spacing: .28em; text-transform: uppercase; white-space: nowrap; }
+.about { width: 52mm; margin: 2.2mm 0 0 -11.5mm; text-align: center; color: rgba(255,255,255,.78); font-size: 4.6pt; font-weight: 500; line-height: 1.5; letter-spacing: .02em; text-wrap: balance; }
 .logo svg { width: 100%; height: auto; display: block; }
 .tap { position: absolute; right: 4.2mm; top: 4mm; width: 4.4mm; height: 4.4mm; }
 .tap svg { width: 100%; height: 100%; display: block; }
@@ -55,7 +57,7 @@ body { font-family: Montserrat, sans-serif; -webkit-print-color-adjust: exact; p
   ${withName ? `<div class="name">${p.name}<small>${p.title}</small></div>` : ''}
 </div></div></section>
 <section class="page"><div class="art">${art('front-bg.svg', 'k')}</div><div class="in">
-  ${nfc ? `<div class="tap">${nfcIcon}</div>` : ''}<div class="logo">${svgFile('logo-on-dark.svg')}</div><div class="site">${C.webLabel.toUpperCase()}</div>
+  ${nfc ? `<div class="tap">${nfcIcon}</div>` : ''}<div class="logo">${svgFile('logo-on-dark.svg')}<div class="tag">${C.tagline}</div><div class="about">${C.about}</div></div><div class="site">${C.webLabel.toUpperCase()}</div>
 </div></section>
 </body></html>`;
   const tmp = resolve(out, `.${slug}-minimal.html`);
