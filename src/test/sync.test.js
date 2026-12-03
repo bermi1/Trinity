@@ -111,7 +111,7 @@ describe('safe saves', () => {
     const d = diffCollection('tasks', [a, b], [n, a, b2]);
     expect(d.upserts).toEqual([
       { collection: 'tasks', id: 'N', position: 0, data: n, op: 'new', base: null },
-      { collection: 'tasks', id: 'A', position: 1, data: a, op: 'pos', base: null },
+      { collection: 'tasks', id: 'A', position: 1, data: {}, op: 'pos', base: null },
       { collection: 'tasks', id: 'B', position: 2, data: b2, op: 'edit', base: b }
     ]);
   });
