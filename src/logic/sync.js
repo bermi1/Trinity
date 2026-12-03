@@ -55,7 +55,8 @@ export function diffCollection(collection, prev, next) {
     // 'new' a record this device added, 'edit' a change (base = what this device saw before), 'pos' only the order moved.
     if (!old) upserts.push({ collection, id, position: i, data: it, op: 'new', base: null });
     else if (old.it !== it) upserts.push({ collection, id, position: i, data: it, op: 'edit', base: old.it });
-    else if (old.i !== i) upserts.push({ collection, id, position: i, data: it, op: 'pos', base: null });
+    // Only the order moved: the database keeps the stored data, so the record itself isn't sent again (small saves on weak internet).
+    else if (old.i !== i) upserts.push({ collection, id, position: i, data: {}, op: 'pos', base: null });
     before.delete(id);
   });
   // Deletes run after the upserts, so a leftover whole row goes only once every item has its own row.
