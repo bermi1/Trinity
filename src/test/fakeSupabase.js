@@ -3,6 +3,8 @@
 export function createFakeSupabase({ users = {}, profiles = {} } = {}) {
   const tables = { app_records: new Map(), profiles: new Map(Object.entries(profiles)) };
   const listeners = [];
+  const net = { down: false };   // tests: net.down = true makes every save fail like a lost connection
+  const lost = { error: { message: 'TypeError: Failed to fetch', code: '' } };
   let session = null;
   const key = r => r.collection + '|' + r.id;
   const emit = (eventType, row, old) => listeners.forEach(fn => fn({ eventType, new: row || {}, old }));
@@ -21,6 +23,7 @@ export function createFakeSupabase({ users = {}, profiles = {} } = {}) {
       // Like the database (safe_saves migration): an order-only save keeps the stored data, a new record never
       // replaces someone else's record with the same id; op and base are not stored.
       upsert(rows, opts = {}) {
+        if (net.down) return { select: async () => lost, then: (a, b) => Promise.resolve(lost).then(a, b) };
         const saved = [];
         for (const r of rows) {
           const k = key(r), had = tables[table].get(k);
@@ -79,6 +82,7 @@ export function createFakeSupabase({ users = {}, profiles = {} } = {}) {
   };
 
   return {
+    net,
     tables,
     users,
     async rpc(name, args) { return isAdmin() ? rpcs[name](args || {}) : deny; },
