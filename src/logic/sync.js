@@ -16,6 +16,9 @@ const MIGRATED = new Set(['faces']);
 // Drafts and form text stay in the browser; everything else is shared.
 export const LOCAL_ONLY = new Set(['reportText', 'fieldReq', 'newUpdate', 'newVisitor', 'roomTitle']);
 
+// Ids numbered in a series (REQ-0063): two phones can pick the same next number.
+const NUMBERED = /^[A-Z]{1,5}-\d{3,6}$/;
+
 function idOf(collection, item) {
   const f = ID_FIELD[collection] || 'id';
   return item && typeof item === 'object' && item[f] != null ? String(item[f]) : null;
@@ -32,7 +35,7 @@ function perItem(collection, value) {
 export function diffCollection(collection, prev, next) {
   const migrated = MIGRATED.has(collection) && perItem(collection, next);
   if (!migrated && (!perItem(collection, next) || !perItem(collection, prev || []))) {
-    return { upserts: [{ collection, id: WHOLE, position: 0, data: next }], deletes: [] };
+    return { upserts: [{ collection, id: WHOLE, position: 0, data: next, op: 'edit', base: prev === undefined ? null : prev }], deletes: [] };
   }
   // A migrated collection whose previous value was still the old whole value: every item is written.
   const base = perItem(collection, prev || []) ? (prev || []) : [];
@@ -40,7 +43,11 @@ export function diffCollection(collection, prev, next) {
   const upserts = [];
   next.forEach((it, i) => {
     const id = idOf(collection, it), old = before.get(id);
-    if (!old || old.it !== it || old.i !== i) upserts.push({ collection, id, position: i, data: it });
+    // op tells the database what kind of save it is (see supabase/migrations/20261203000000_safe_saves.sql):
+    // 'new' a record this device added, 'edit' a change (base = what this device saw before), 'pos' only the order moved.
+    if (!old) upserts.push({ collection, id, position: i, data: it, op: 'new', base: null });
+    else if (old.it !== it) upserts.push({ collection, id, position: i, data: it, op: 'edit', base: old.it });
+    else if (old.i !== i) upserts.push({ collection, id, position: i, data: it, op: 'pos', base: null });
     before.delete(id);
   });
   // Deletes run after the upserts, so a leftover whole row goes only once every item has its own row.
@@ -106,7 +113,9 @@ export default class RecordSync {
   }
 
   // Saves the collections that changed. Writes run one after another, in order.
-  push(prevState, nextState, changedKeys, onError) {
+  // A new record whose number (REQ-0063, INV-0028…) is already taken by someone else's record is not saved:
+  // onTaken(collection, item) gets it back so the app can give it the next free number.
+  push(prevState, nextState, changedKeys, onError, onTaken) {
     const rows = [], deletes = [];
     for (const k of changedKeys) {
       if (!this.keys.includes(k)) continue;
@@ -117,8 +126,23 @@ export default class RecordSync {
     }
     if (!rows.length && !deletes.length) return this.queue;
     this.queue = this.queue.then(async () => {
-      if (rows.length) {
-        const { error } = await this.db.from(TABLE).upsert(rows, { onConflict: 'collection,id' });
+      const fresh = rows.filter(r => r.op === 'new' && NUMBERED.test(r.id)), rest = rows.filter(r => !fresh.includes(r));
+      if (fresh.length) {
+        const { data, error } = await this.db.from(TABLE).upsert(fresh, { onConflict: 'collection,id', ignoreDuplicates: true }).select('collection,id');
+        if (error) throw error;
+        const saved = new Set((data || []).map(r => r.collection + '/' + r.id));
+        const taken = fresh.filter(r => !saved.has(r.collection + '/' + r.id));
+        if (taken.length) {
+          // Saved earlier from this device (a retry) is fine; someone else's record with that number is not.
+          const { data: there } = await this.db.from(TABLE).select('collection,id,data').in('id', taken.map(r => r.id));
+          taken.forEach(r => {
+            const t = (there || []).find(x => x.collection === r.collection && x.id === r.id);
+            if (!t || JSON.stringify(t.data) !== JSON.stringify(r.data)) onTaken && onTaken(r.collection, r.data);
+          });
+        }
+      }
+      if (rest.length) {
+        const { error } = await this.db.from(TABLE).upsert(rest, { onConflict: 'collection,id' });
         if (error) throw error;
       }
       for (const [collection, id] of deletes) {
@@ -130,17 +154,25 @@ export default class RecordSync {
   }
 
   // Calls onChange(collection, payload) for every change made by anyone.
-  subscribe(onChange) {
-    this.channel = this.db.channel('app_records')
+  // onStatus('lost') when the live connection drops, onStatus('back') when it returns after a drop:
+  // changes made by others meanwhile were missed, so the app reloads.
+  subscribe(onChange, onStatus) {
+    let lost = false;
+    const ch = this.channel = this.db.channel('app_records')
       .on('postgres_changes', { event: '*', schema: 'public', table: TABLE }, p => {
         const c = (p.new && p.new.collection) || (p.old && p.old.collection);
         if (c && this.keys.includes(c)) onChange(c, p);
       })
-      .subscribe();
+      .subscribe(status => {
+        if (this.channel !== ch) return;   // closed on purpose (sign-out, reload)
+        if (status === 'SUBSCRIBED') { if (lost && onStatus) onStatus('back'); lost = false; }
+        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') { if (!lost && onStatus) onStatus('lost'); lost = true; }
+      });
   }
 
   unsubscribe() {
-    if (this.channel) this.db.removeChannel(this.channel);
+    const ch = this.channel;
     this.channel = null;
+    if (ch) this.db.removeChannel(ch);
   }
 }

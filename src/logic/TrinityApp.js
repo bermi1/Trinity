@@ -93,7 +93,8 @@ export default class TrinityApp extends Logic {
     window.addEventListener('keydown', this._key); window.addEventListener('resize', this._rs);
     this._prevData = {}; this.dataKeys().forEach(k => { this._prevData[k] = this.state[k]; });
     if (this.state.db) this.startDb();
-    this._vis = () => { if (document.hidden) this._hiddenAt = Date.now(); else { this.pinLockIfIdle(this._hiddenAt); this._hiddenAt = 0; } };
+    // Back to the app after a minute or more away (phone asleep, other app): reload, as changes may have been missed.
+    this._vis = () => { if (document.hidden) this._hiddenAt = Date.now(); else { const away = this._hiddenAt && Date.now() - this._hiddenAt > 60000; this.pinLockIfIdle(this._hiddenAt); this._hiddenAt = 0; if (away) this.reloadQuietly(); } };
     document.addEventListener('visibilitychange', this._vis);
     this._pop = e => this.onPopState(e);
     this._net = () => this.setState({online:navigator.onLine});
@@ -121,14 +122,14 @@ export default class TrinityApp extends Logic {
     }
     this._overlayWas = now;
     // Advances not accounted for after 3 days: a reminder once a day (see accountReminders).
-    if (s.auth && !s.booting && !s.embed && (s.reqs || []).length && this._remDay !== this.fToday()) { this._remDay = this.fToday(); setTimeout(() => { try { this.accountReminders(); } catch (e) { /* not ready */ } }, 0); }
+    if (s.auth && !s.booting && !s.embed && !this._stale && (s.reqs || []).length && this._remDay !== this.fToday()) { this._remDay = this.fToday(); setTimeout(() => { try { this.accountReminders(); } catch (e) { /* not ready */ } }, 0); }
     if (s.auth && this._afterAuth && !this._afterAuthRunning) { this._afterAuthRunning = true; const f = this._afterAuth; this._afterAuth = null; setTimeout(() => { this._afterAuthRunning = false; f(); }, 0); }
     if (!s.embed) { try { localStorage.setItem('tm360', JSON.stringify({auth:s.auth,role:s.role,page:s.page,projectId:s.projectId,jobId:s.jobId,pinUser:s.pinUser,prefs:s.prefs,remember:s.remember,navMore:!!s.navMore})); } catch (e) {} }
     const dk = this.dataKeys(), prev = this._prevData || {}, diff = {}; let n = 0;
     dk.forEach(k => { if (s[k] !== prev[k]) { diff[k] = s[k]; n++; } });
     this._prevData = {}; dk.forEach(k => { this._prevData[k] = s[k]; });
     if (!n || this._remote) return;
-    if (this.sync && s.auth) this.sync.push(prev, s, Object.keys(diff), err => this.dbError(err));
+    if (this.sync && s.auth) this.sync.push(prev, s, Object.keys(diff), err => this.dbError(err), (c, item) => this.renumber(c, item));
     try { this._bc && this._bc.postMessage(diff); } catch (e) {}
     if (s.db) return;
     clearTimeout(this._sv); this._sv = setTimeout(() => { try { const o = {}; dk.forEach(k => { o[k] = this.state[k]; }); localStorage.setItem('tm360data', JSON.stringify(o)); } catch (e) {} }, 300);
@@ -347,12 +348,15 @@ export default class TrinityApp extends Logic {
       const fresh0 = withTimeout(this.sync.load(this.seed()), 90000).then(sh => { const d = prep(sh); saveWorkspace(ck, d); return d; });
       const cached = readWorkspace(ck);
       if (cached) {
+        // Until the fresh copy is in, automatic jobs (reminders) wait: they would act on old data.
+        this._stale = true;
         this.applyRemote(cached);
-        fresh0.then(d => this.applyRemote(d)).catch(e => { console.error(e); this.toast('Showing the data saved on this phone · could not refresh it (' + (e.message || e) + ')'); });
+        fresh0.then(d => { this._stale = false; this.applyRemote(d); }).catch(e => { console.error(e); this.toast('Showing the data saved on this phone · could not refresh it (' + (e.message || e) + ')'); });
       } else this.applyRemote(await fresh0);
       loaded = true;
       this.sync.unsubscribe();
-      this.sync.subscribe((c, change) => { const next = applyChange(this.state[c], change); if (next !== undefined) this.applyRemote({[c]:next}); });
+      // A dropped live connection misses others' changes: reload once it is back.
+      this.sync.subscribe((c, change) => { const next = applyChange(this.state[c], change); if (next !== undefined) this.applyRemote({[c]:next}); }, st => { if (st === 'back') this.reloadQuietly(); });
       const s = this.state;
       // Only an administrator may open other portals; everyone else gets their own.
       // A fresh sign-in opens the person's own portal; an administrator keeps the portal they switched to on reload.
@@ -402,6 +406,33 @@ export default class TrinityApp extends Logic {
   applyRemote(patch) {
     this._remote = true;
     this.setState(patch, () => { this._remote = false; Object.keys(patch).forEach(k => { if (this._prevData) this._prevData[k] = this.state[k]; }); });
+  }
+  // Reloads the shared data without a message (after the phone slept or the connection dropped).
+  async reloadQuietly() {
+    if (!this.sync || !this.state.auth || this._reloading) return;
+    this._reloading = true;
+    try { await this.sync.queue; const d = await withTimeout(this.sync.load(this.seed()), 30000); delete d._meta; this._stale = false; this.applyRemote(d); } catch (e) { console.warn('Reload failed', e); }
+    this._reloading = false;
+  }
+  // A new record's number (REQ-0063) was already used by someone else's record (two phones picked the same next number).
+  // That record stays; this one takes the next free number and is saved again. Alerts just sent about it follow the new number.
+  async renumber(c, item) {
+    const m = /^([A-Z]{1,5})-\d+$/.exec(String(item && item.id || ''));
+    if (!m) return;
+    let there;
+    try { there = (await this.sync.load(this.seed()))[c] || []; } catch (e) { this.toast('Could not save ' + item.id + ' · check your connection'); return; }
+    const old = item.id, id = this.nextId(m[1], [...there, ...(this.state[c] || [])]);
+    const swap = x => JSON.parse(JSON.stringify(x).split('"' + old + '"').join('"' + id + '"').split(':' + old + '"').join(':' + id + '"').split(' ' + old).join(' ' + id));
+    const recent = n => Number(n.id) > Date.now() - 600000 && JSON.stringify(n).includes(old);
+    // The list as stored (with the other person's record), then this record under its new number.
+    // (Two steps: the stored list is not saved back; the renumbered record then is.)
+    this._remote = true;
+    this.setState({[c]:there}, () => {
+      this._remote = false;
+      if (this._prevData) this._prevData[c] = this.state[c];
+      this.setState(x => ({[c]:[swap(item), ...x[c].filter(r => r.id !== id)], notes:(x.notes || []).map(n => recent(n) ? swap(n) : n)}));
+      this.toast(old + ' was already used on another phone · yours is saved as ' + id);
+    });
   }
   dbError(err) {
     console.error('Save failed', err);
