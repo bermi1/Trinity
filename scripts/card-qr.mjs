@@ -1,16 +1,19 @@
 // QR code with the full Trinity logo woven into the middle: node scripts/card-qr.mjs [slug]
 // Holds the contact itself (saves with no internet) plus the link to the digital card.
-// Highest error correction (H) so the logo in the middle does not stop it scanning. Print it at 22 mm or larger.
+// Print it at 22 mm or larger.
 import QR from 'qrcode';
 import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { PEOPLE, COMPANY, cardUrl } from '../src/card/people.js';
+import { PEOPLE } from '../src/card/people.js';
+import { vcard } from '../src/card/vcard.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const out = resolve(root, 'print/cards');
 mkdirSync(out, { recursive: true });
-const LOGO = Number(process.env.QR_LOGO) || 0.40; // logo width as a share of the code
+// Error correction Q (25% of the code can be covered) with the logo at 34% of the width: a logo that reads,
+// and a code that still scans from a 22 mm print on the card.
+export const ECC = 'Q', LOGO = 0.34;
 const logo = readFileSync(resolve(root, 'public/card/logo-on-light.svg'), 'utf8');
 const logoPaths = logo.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
 
@@ -18,10 +21,10 @@ const logoPaths = logo.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/,
 // dots stop one step from the logo's own outline so the pattern flows around it. Soft rounded dots and
 // corner squares in the brand colours. Error correction H (30%), so the cleared middle still reads.
 // `shape(n, box)` returns, for each row of the code, the [from, to] columns the logo covers (see logoShape).
-export function qrSvg(text, { dark = '#1A345F', gold = '#8F7841', shape } = {}) {
-  const m = QR.create(text, { errorCorrectionLevel: 'H' }).modules, n = m.size, q = 4, size = n + 2 * q;
+export function qrSvg(text, { dark = '#1A345F', gold = '#8F7841', shape, ecc = ECC, logo: share = LOGO, q = 4 } = {}) {
+  const m = QR.create(text, { errorCorrectionLevel: ecc }).modules, n = m.size, size = n + 2 * q;
   // Logo about 40% of the code wide, in proportion to the logo (89.6 × 63.3), centred.
-  const lw = 89.6, lh = 63.3, w = n * LOGO, h = w * lh / lw, bx = (n - w) / 2, by = (n - h) / 2;
+  const lw = 89.6, lh = 63.3, w = n * share, h = w * lh / lw, bx = (n - w) / 2, by = (n - h) / 2;
   const rows = shape ? shape(n, { x: bx, y: by, w, h }) : {};
   const gap = 1; // one empty step between the logo and the dots
   const cleared = (x, y) => {
@@ -68,11 +71,15 @@ export async function logoShape(page) {
   }, { n, box, px, svg: logo });
 }
 
-// The contact in the QR: short enough to scan from a card, with the link to the page that has everything else.
-export function qrContact(slug) {
-  const p = PEOPLE[slug];
-  return ['BEGIN:VCARD', 'VERSION:3.0', `N:${p.last};${p.first};${p.middle || ''}`, 'FN:' + p.name, 'ORG:' + COMPANY.legal, 'TITLE:' + p.title,
-    'TEL;TYPE=CELL:' + p.phone, 'EMAIL:' + p.email, 'URL:' + COMPANY.web, 'URL:' + cardUrl(slug), 'END:VCARD'].join('\n');
+// The contact in the QR: the same everywhere (card and stand-alone file), from src/card/vcard.js.
+export const qrContact = slug => vcard(slug, PEOPLE[slug], { lite: true });
+
+// The finished QR for a person, with the logo measured in the browser page `page` (Playwright).
+export async function qrFor(page, slug, opts = {}) {
+  const text = qrContact(slug), n = QR.create(text, { errorCorrectionLevel: opts.ecc || ECC }).modules.size;
+  const share = opts.logo || LOGO, w = n * share, h = w * 63.3 / 89.6;
+  const rows = await (await logoShape(page))(n, { x: (n - w) / 2, y: (n - h) / 2, w, h });
+  return qrSvg(text, { ...opts, shape: () => rows });
 }
 
 if (process.argv[1] && process.argv[1].endsWith('card-qr.mjs')) {
@@ -82,9 +89,7 @@ if (process.argv[1] && process.argv[1].endsWith('card-qr.mjs')) {
   const pg = await b.newPage({ viewport: { width: 1200, height: 1200 } });
   const measure = await logoShape(pg);
   for (const slug of slugs) {
-    const text = qrContact(slug), n = QR.create(text, { errorCorrectionLevel: 'H' }).modules.size;
-    const w = n * LOGO, h = w * 63.3 / 89.6, rows = await measure(n, { x: (n - w) / 2, y: (n - h) / 2, w, h });
-    const svg = qrSvg(text, { shape: () => rows });
+    const svg = await qrFor(pg, slug);
     writeFileSync(resolve(out, slug + '-qr.svg'), svg);
     await pg.setContent(`<body style="margin:0">${svg.replace('<svg ', '<svg width="1200" height="1200" ')}</body>`);
     await pg.screenshot({ path: resolve(out, slug + '-qr.png'), clip: { x: 0, y: 0, width: 1200, height: 1200 } });

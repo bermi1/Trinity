@@ -17,7 +17,6 @@ const I = {
   mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
   pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
   web: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
-  card: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 10h6M6 14h4"/><circle cx="17" cy="12" r="2"/>',
   share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>'
 };
 const ic = (n, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
@@ -53,7 +52,6 @@ if (!p) {
     <p class="dc-lead">${h(C.about)}</p>
     <div class="dc-services">${C.services.map(([t, d]) => `<div><b>${h(t)}</b><span>${h(d)}</span></div>`).join('')}</div>
 
-    <a class="dc-share" href="/card/${slug}-card.pdf" download="${h(p.name)} · ${h(C.name)}.pdf">${ic('card', 18)}<span>Download the card (PDF)</span></a>
     <button type="button" class="dc-share" id="share">${ic('share', 18)}<span>Share this card</span></button>
     <footer class="dc-foot"><img src="/card/mark.svg" alt="" width="22" height="27"><span>${h(C.legal)} · ${h(C.city)}</span></footer>
   </section>`;
@@ -66,8 +64,8 @@ if (!p) {
     const blob = new Blob([vcard(slug, p)], { type: 'text/vcard' }), a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = p.name + '.vcf'; document.body.appendChild(a); a.click(); a.remove();
   });
-  // Keep the contact and the card PDF on the phone, so both still work later without internet.
-  if (navigator.onLine !== false && 'caches' in window) setTimeout(() => ['/card/' + slug + '.vcf', '/card/' + slug + '-card.pdf'].forEach(u => fetch(u).catch(() => {})), 1500);
+  // Keep the contact on the phone, so Save contact also works later without internet.
+  if (navigator.onLine !== false && 'caches' in window) setTimeout(() => fetch('/card/' + slug + '.vcf').catch(() => {}), 1500);
   document.getElementById('share').addEventListener('click', async () => {
     const data = { title: p.name + ' · ' + C.name, text: p.name + ', ' + p.title + ' · ' + C.name, url: cardUrl(slug) };
     try { if (navigator.share) { await navigator.share(data); return; } } catch (x) { return; }
