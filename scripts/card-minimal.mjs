@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 import { readFileSync, mkdirSync, writeFileSync, unlinkSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { PEOPLE, COMPANY } from '../src/card/people.js';
+import { PEOPLE, COMPANY, nfcUrl } from '../src/card/people.js';
 import { qrFor } from './card-qr.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -74,7 +74,7 @@ body { font-family: Montserrat, sans-serif; -webkit-print-color-adjust: exact; p
   }
   await pg.close();
   unlinkSync(tmp);
-  console.log('print/cards/' + name + '-print.pdf');
+  console.log('print/cards/' + name + '-print.pdf' + (nfc ? ' · NFC chip URL: ' + nfcUrl(slug) : ''));
 }
 
 const b = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});

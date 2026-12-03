@@ -64,6 +64,13 @@ if (!p) {
     const blob = new Blob([vcard(slug, p)], { type: 'text/vcard' }), a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = p.name + '.vcf'; document.body.appendChild(a); a.click(); a.remove();
   });
+  // Tapped from the NFC card (?save): go straight to the phone's "add contact" screen, like scanning the QR.
+  // The card page stays behind it. Once per visit, so Back does not open it again.
+  if (new URLSearchParams(location.search).has('save') && !sessionStorage.getItem('saved-' + slug)) {
+    try { sessionStorage.setItem('saved-' + slug, '1'); } catch (x) { /* private mode */ }
+    history.replaceState(null, '', location.pathname);
+    setTimeout(() => { if (navigator.onLine === false) document.getElementById('save').click(); else location.href = vcfUrl; }, 250);
+  }
   // Keep the contact on the phone, so Save contact also works later without internet.
   if (navigator.onLine !== false && 'caches' in window) setTimeout(() => fetch('/card/' + slug + '.vcf').catch(() => {}), 1500);
   document.getElementById('share').addEventListener('click', async () => {

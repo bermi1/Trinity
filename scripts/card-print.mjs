@@ -8,7 +8,7 @@ import { chromium } from 'playwright';
 import { readFileSync, mkdirSync, writeFileSync, unlinkSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { PEOPLE, COMPANY, cardUrl } from '../src/card/people.js';
+import { PEOPLE, COMPANY, nfcUrl } from '../src/card/people.js';
 import { qrFor } from './card-qr.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');

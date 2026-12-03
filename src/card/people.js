@@ -35,3 +35,5 @@ export const PEOPLE = {
 };
 
 export const cardUrl = slug => BASE + '/card/' + slug;
+// Written into the NFC chip: opens the card page and goes straight to "add contact".
+export const nfcUrl = slug => cardUrl(slug) + '?save';

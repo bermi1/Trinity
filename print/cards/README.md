@@ -5,9 +5,9 @@ Each card does two things:
 | On the card | What happens | Internet |
 | --- | --- | --- |
 | **QR code** (back, with the logo) | The phone camera offers "Add contact": name, title, company, mobile, email, office address and the website www.trinitymark.co.tz. The same QR is in `thadeo-qr.svg` / `.png` for sharing. | **Not needed** |
-| **NFC chip** (inside) | Tapping the phone on the card opens the digital card page: Save contact in one tap (Trinity logo as the contact picture), Call, WhatsApp, Email, Map, and a short brief about Trinity Mark Solutions. | Needed for the first visit |
+| **NFC chip** (inside) | Tapping the phone on the card goes straight to "Add contact" (like the QR), with the digital card page behind it: (Trinity logo as the contact picture), Call, WhatsApp, Email, Map, and a short brief about Trinity Mark Solutions. | Needed for the first visit |
 
-Digital card page: `https://trinityssite.vercel.app/card/thadeo`
+Digital card page: `https://trinityssite.vercel.app/card/thadeo`. The NFC design is `thadeo-nfc-print.pdf` (QR front, logo back).
 
 ## Before printing (important)
 
@@ -26,7 +26,8 @@ set that domain up first, change `BASE` in `src/card/people.js`, and run the pri
 ## NFC chip
 
 - Chip: NTAG215 or NTAG216. NTAG213 (144 bytes) is also enough for a web link.
-- Write **one URI record**: `https://trinityssite.vercel.app/card/thadeo`. Use the address as it is after any domain change.
+- Write **one URI record**: `https://trinityssite.vercel.app/card/thadeo?save` (the `?save` makes the tap go straight to
+  "Add contact", like the QR; the card page stays behind it). Use the address as it is after any domain change.
   Free apps: "NFC Tools" (Android and iPhone).
 - Then **lock** the chip (NFC Tools → Other → Lock tag) so nobody can rewrite it.
 - iPhone XS and newer and most Android phones read it with the screen unlocked, without an app.
