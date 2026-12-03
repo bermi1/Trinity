@@ -18,7 +18,7 @@ describe('diffCollection', () => {
   });
 
   it('stores values without ids as one row', () => {
-    expect(diffCollection('activity', [], [{ t: 'a' }, { t: 'b' }]).upserts).toEqual([{ collection: 'activity', id: '*', position: 0, data: [{ t: 'a' }, { t: 'b' }] }]);
+    expect(diffCollection('activity', [], [{ t: 'a' }, { t: 'b' }]).upserts).toEqual([{ collection: 'activity', id: '*', position: 0, data: [{ t: 'a' }, { t: 'b' }], op: 'edit', base: [] }]);
     expect(diffCollection('reportsSub', 44, 45).upserts[0]).toMatchObject({ id: '*', data: 45 });
   });
 });
@@ -73,7 +73,7 @@ describe('faces stored per person', () => {
   it('writes one row per person and removes the leftover whole row', () => {
     const a = f('AA'), b = f('BB');
     const d = diffCollection('faces', [a], [a, b]);
-    expect(d.upserts).toEqual([{ collection: 'faces', id: 'BB', position: 1, data: b }]);
+    expect(d.upserts).toEqual([{ collection: 'faces', id: 'BB', position: 1, data: b, op: 'new', base: null }]);
     expect(d.deletes).toEqual(['*']);
     expect(diffCollection('faces', [a, b], [b]).deletes).toEqual(['AA', '*']);
   });
@@ -102,5 +102,38 @@ describe('faces stored per person', () => {
     expect(rows.some(r => r.id === '*')).toBe(false);
     const st = await new RecordSync(db, ['faces']).load({});
     expect(st.faces.map(x => x.k).sort()).toEqual(['AA', 'BB', 'CC', 'DD']);
+  });
+});
+
+describe('safe saves', () => {
+  it('marks new, changed and moved-only records so the database can protect newer data', () => {
+    const a = { id: 'A', n: 1 }, b = { id: 'B', n: 2 }, n = { id: 'N' }, b2 = { ...b, n: 3 };
+    const d = diffCollection('tasks', [a, b], [n, a, b2]);
+    expect(d.upserts).toEqual([
+      { collection: 'tasks', id: 'N', position: 0, data: n, op: 'new', base: null },
+      { collection: 'tasks', id: 'A', position: 1, data: a, op: 'pos', base: null },
+      { collection: 'tasks', id: 'B', position: 2, data: b2, op: 'edit', base: b }
+    ]);
+  });
+
+  it('an order-only save from a phone with an old copy does not roll back newer data', async () => {
+    const db = createFakeSupabase();
+    const fresh = { id: 'REQ-0001', amt: 5, fee: 500 };
+    db.tables.app_records.set('reqs|REQ-0001', { collection: 'reqs', id: 'REQ-0001', position: 0, data: fresh });
+    const sync = new RecordSync(db, ['reqs']);
+    const old = { id: 'REQ-0001', amt: 5 };
+    await sync.push({ reqs: [old] }, { reqs: [{ id: 'REQ-0002', amt: 1 }, old] }, ['reqs'], e => { throw e; });
+    expect(db.tables.app_records.get('reqs|REQ-0001').data).toEqual(fresh);
+  });
+
+  it('a new record whose number is already taken is handed back, not saved over the other one', async () => {
+    const db = createFakeSupabase();
+    const theirs = { id: 'REQ-0002', who: 'A' };
+    db.tables.app_records.set('reqs|REQ-0002', { collection: 'reqs', id: 'REQ-0002', position: 0, data: theirs });
+    const sync = new RecordSync(db, ['reqs']), taken = [];
+    const mine = { id: 'REQ-0002', who: 'B' };
+    await sync.push({ reqs: [] }, { reqs: [mine] }, ['reqs'], e => { throw e; }, (c, it) => taken.push([c, it]));
+    expect(db.tables.app_records.get('reqs|REQ-0002').data).toEqual(theirs);
+    expect(taken).toEqual([['reqs', mine]]);
   });
 });

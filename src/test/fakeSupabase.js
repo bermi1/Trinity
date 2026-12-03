@@ -17,17 +17,26 @@ export function createFakeSupabase({ users = {}, profiles = {} } = {}) {
         const rows = [...tables[table].entries()].map(([id, r]) => ({ user_id: id, ...r })).filter(r => filters.every(f => f(r)));
         return { data: rows[0] || null, error: null };
       },
-      then(res, rej) { return Promise.resolve({ data: [...tables[table].values()].map(r => structuredClone(r)), error: null }).then(res, rej); },
-      async upsert(rows, opts = {}) {
+      then(res, rej) { return Promise.resolve({ data: [...tables[table].values()].filter(r => filters.every(f => f(r))).map(r => structuredClone(r)), error: null }).then(res, rej); },
+      // Like the database (safe_saves migration): an order-only save keeps the stored data, a new record never
+      // replaces someone else's record with the same id; op and base are not stored.
+      upsert(rows, opts = {}) {
+        const saved = [];
         for (const r of rows) {
-          const k = key(r);
-          if (opts.ignoreDuplicates && tables[table].has(k)) continue;
-          const row = structuredClone(r);
-          tables[table].set(k, row);
-          emit('UPDATE', structuredClone(row));
+          const k = key(r), had = tables[table].get(k);
+          if (opts.ignoreDuplicates && had) continue;
+          const { op, base, ...row0 } = structuredClone(r);
+          if (!had && op === 'pos') continue;
+          if (had && op === 'pos') row0.data = had.data;
+          if (had && op === 'new' && JSON.stringify(had.data) !== JSON.stringify(row0.data)) continue;
+          tables[table].set(k, row0);
+          saved.push({ collection: row0.collection, id: row0.id });
+          emit('UPDATE', structuredClone(row0));
         }
-        return { error: null };
+        const res = { error: null };
+        return { select: async () => ({ data: saved, error: null }), then: (a, b) => Promise.resolve(res).then(a, b) };
       },
+      in(col, vals) { filters.push(r => vals.includes(r[col])); return q; },
       delete() {
         return {
           async match(m) {
