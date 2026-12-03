@@ -14,7 +14,8 @@ export const COMPANY = {
   map: 'https://www.google.com/maps/search/?api=1&query=26+Hekima+Street+Dar+es+Salaam',
   email: 'trinitymarksolutionsltd@gmail.com',
   // Short company brief shown on the page (edit freely).
-  about: 'Trinity Mark Solutions is a Dar es Salaam company that plans, builds and delivers events and brand experiences: from the idea and the design to printing, production, set-up on site and the people who run it on the day.',
+  about: 'A creative event management and brand experience company turning strategic ideas into seamless, high-impact live moments.',
+  tagline: '360 Degree Marketing',
   services: [
     ['Events & conferences', 'Planning, stage, sound, seating and on-site teams'],
     ['Brand activations', 'Launches, roadshows and campaigns that put brands in front of people'],

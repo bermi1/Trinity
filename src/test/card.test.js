@@ -16,7 +16,7 @@ describe('digital business card', () => {
   it('the downloadable contact adds the brief and the picture', () => {
     const t = vcard('thadeo', p, { photo: 'AAAA' });
     expect(t).toMatch(/^BEGIN:VCARD\r\nVERSION:3\.0\r\n/);
-    expect(t).toContain('NOTE:Trinity Mark Solutions is');
+    expect(t).toContain('NOTE:A creative event management and brand experience company');
     expect(t).toContain('PHOTO;ENCODING=b;TYPE=JPEG:AAAA');
     expect(t.trim().endsWith('END:VCARD')).toBe(true);
   });
