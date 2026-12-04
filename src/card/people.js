@@ -16,7 +16,10 @@ export const COMPANY = {
   // Short company brief shown on the page (edit freely).
   about: 'A creative event management and brand experience company turning strategic ideas into seamless, high-impact live moments.',
   tagline: '360 Degree Marketing',
+  motto: 'Turning ideas into impactful experiences',
+  kind: 'Events · Brand experience · Marketing agency',
   services: [
+    ['Marketing agency', '360-degree marketing: strategy, campaigns and brand visibility'],
     ['Events & conferences', 'Planning, stage, sound, seating and on-site teams'],
     ['Brand activations', 'Launches, roadshows and campaigns that put brands in front of people'],
     ['Branding & printing', 'Banners, roll-ups, signage, merchandise and stationery'],
