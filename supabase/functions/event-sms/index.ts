@@ -37,7 +37,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ ok: false, error: "POST only" }, 405);
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-  const key = await setting(db, "TEXTIFY_API_KEY"), SENDER = await setting(db, "TEXTIFY_SENDER", "Textify");
+  const key = await setting(db, "TEXTIFY_API_KEY"), SENDER = await setting(db, "TEXTIFY_SENDER", "TMS");
   if (!key) return json({ ok: false, error: "SMS is not set up (TEXTIFY_API_KEY missing)" }, 503);
   let input: { id?: string; probe?: boolean } = {};
   try { input = await req.json(); } catch (_) { return json({ ok: false, error: "Send JSON" }, 400); }
