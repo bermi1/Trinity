@@ -30,6 +30,7 @@ if (!p) {
   <section class="dc-hero">
     <img class="dc-logo" src="/card/logo-on-dark.svg" alt="Trinity Mark Solutions" width="180" height="127">
     <p class="dc-tag">${h(C.tagline)}</p>
+    <p class="dc-motto">${h(C.motto)}</p>
     <h1>${h(p.name)}</h1>
     <p class="dc-title">${h(p.title)}</p>
     <a class="dc-save" href="${vcfUrl}" download="${h(p.name)}.vcf" id="save">${ic('save', 22)}<span>Save contact</span></a>
@@ -50,7 +51,7 @@ if (!p) {
     </ul>
 
     <h2>About ${h(C.name)}</h2>
-    <p class="dc-tag2">${h(C.tagline)}</p>
+    <p class="dc-tag2">${h(C.kind)}</p>
     <p class="dc-lead">${h(C.about)}</p>
     <div class="dc-services">${C.services.map(([t, d]) => `<div><b>${h(t)}</b><span>${h(d)}</span></div>`).join('')}</div>
 
