@@ -1,5 +1,5 @@
-// daily-summary: each evening (23:00) texts the General Manager and the Boss one short SMS: the float balance
-// and a link to open the float report in the app.
+// daily-summary: each evening (23:00) texts the General Manager and the Boss the day's short summary (two SMS
+// at most) and the link to the float report in the app. Sender name: TEXTIFY_SENDER (TMS).
 // Called by a pg_cron job with the x-cron-key header (DAILY_SUMMARY_TOKEN in server_secrets); nobody else can run it.
 // Figures follow the app's own rules (floatBook / floatDay / cashEntries in src/logic/finance.js).
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
@@ -55,11 +55,23 @@ export function figures(c: { reqs: Rec[]; float: Rec; petty: Rec; ledger: Rec[];
   };
 }
 
-// One short SMS (under 160 characters): the float balance and the link to the float report.
+// The evening summary as before (two SMS at most, 306 characters): the day in short, then the float report link.
 export const APP = "https://trinityssite.vercel.app/?go=float";
 export function message(f: ReturnType<typeof figures>, D: string, projects = 0) {
   const [, mo, d] = D.split("-"), MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  return `TMS360 ${+d} ${MON[+mo - 1]}: Float balance ${f.floatBal == null ? "not set" : "TZS " + m(f.floatBal)}. Open the app for the float report and details: ${APP}`;
+  return [
+    `TMS360 daily summary ${+d} ${MON[+mo - 1]}`,
+    `Requests: ${f.reqs} (TZS ${m(f.reqAmt)})`,
+    `Approved, to pay: ${f.approved} (TZS ${m(f.approvedAmt)})`,
+    `Given out: ${f.paid} (TZS ${m(f.paidAmt)})`,
+    `Expenses: TZS ${m(f.expAmt)}`,
+    `Float balance: ${f.floatBal == null ? "not set" : "TZS " + m(f.floatBal)}`,
+    `Cash book: TZS ${m(f.book)}`,
+    `Attendance: ${f.inn}/${f.staff} in${f.late ? ", " + f.late + " late" : ""}`,
+    `Daily reports: ${f.reports}`,
+    `Ongoing projects: ${projects}`,
+    `Float report: ${APP}`,
+  ].join("\n");
 }
 
 Deno.serve(async (req) => {
@@ -85,7 +97,7 @@ Deno.serve(async (req) => {
   const seen = new Set<string>(), messages: { receiver: string; content: string }[] = [];
   (ppl || []).forEach(p => { const n = local(p.phone || ""); if (n && !seen.has(n)) { seen.add(n); messages.push({ receiver: n, content }); } });
   if (!messages.length) return json({ ok: false, error: "No phone numbers for " + keys.join(", ") });
-  const key = await setting(db, "TEXTIFY_API_KEY"), SENDER = await setting(db, "TEXTIFY_SENDER", "Textify");
+  const key = await setting(db, "TEXTIFY_API_KEY"), SENDER = await setting(db, "TEXTIFY_SENDER", "TMS");
   if (!key) return json({ ok: false, error: "SMS is not set up" }, 503);
   const r = await fetch(TEXTIFY, { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({ sender_name: SENDER, is_scheduled: false, messages }) });
