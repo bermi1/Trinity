@@ -22,6 +22,20 @@ const NUMBERED = /^[A-Z]{1,5}-\d{3,6}$/;
 // A save that gets no answer within this time is given up and sent again. Without it, one request that
 // never comes back (the phone slept or switched network mid-save) held every later change on the phone
 // until the app was closed and opened again, and the phone stopped refreshing others' changes meanwhile.
+// The server returns at most 1000 rows per request (Supabase's max rows), whatever limit is asked for. Reading
+// everything in one request silently left records out once there were more than 1000 (requests paid that a phone
+// never saw, so its float balance was too high). Every record is read, page by page, in a fixed order.
+export const PAGE = 1000;
+export async function readAll(db, table) {
+  const out = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await db.from(table).select('collection,id,position,data').order('collection').order('id').range(from, from + PAGE - 1);
+    if (error) return { data: null, error };
+    out.push(...(data || []));
+    if (!data || data.length < PAGE) return { data: out, error: null };
+  }
+}
+
 export const SEND_TIMEOUT = 30000;
 
 // The database refused the change (a rule or a bad value): sending it again won't help.
@@ -114,8 +128,8 @@ export default class RecordSync {
   async load(seed) {
     // Through the light view (earlier days' check-in photos left out); the table itself if the view is missing.
     let data = null, error = null;
-    try { ({ data, error } = await this.db.from(TABLE + '_light').select('collection,id,position,data').limit(10000)); } catch (e) { error = e; }
-    if (error || !data || !data.length) ({ data, error } = await this.db.from(TABLE).select('collection,id,position,data').limit(10000));
+    try { ({ data, error } = await readAll(this.db, TABLE + '_light')); } catch (e) { error = e; }
+    if (error || !data || !data.length) ({ data, error } = await readAll(this.db, TABLE));
     if (error) throw error;
     if (data.length) {
       this.legacy = new Set([...MIGRATED].filter(c => data.some(r => r.collection === c && r.id === WHOLE) && !data.some(r => r.collection === c && r.id !== WHOLE)));
