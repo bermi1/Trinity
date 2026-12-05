@@ -98,7 +98,7 @@ export default class TrinityApp extends Logic {
     this._prevData = {}; this.dataKeys().forEach(k => { this._prevData[k] = this.state[k]; });
     if (this.state.db) this.startDb();
     // Back to the app after a minute or more away (phone asleep, other app): reload, as changes may have been missed.
-    this._vis = () => { if (document.hidden) this._hiddenAt = Date.now(); else { const away = this._hiddenAt && Date.now() - this._hiddenAt > 60000; this.pinLockIfIdle(this._hiddenAt); this._hiddenAt = 0; if (this.sync && this.sync.waiting()) this.sync.flush(); if (away) this.reloadQuietly(); this.checkVersion(!!away); } };
+    this._vis = () => { if (document.hidden) this._hiddenAt = Date.now(); else { const away = this._hiddenAt && Date.now() - this._hiddenAt > 60000; this.pinLockIfIdle(this._hiddenAt); this._hiddenAt = 0; if (this.sync && this.sync.waiting()) this.sync.flush(); this.reportDevice(); if (away) this.reloadQuietly(); this.checkVersion(!!away); } };
     this._verT = setInterval(() => this.checkVersion(false), 5 * 60000);
     document.addEventListener('visibilitychange', this._vis);
     this._pop = e => this.onPopState(e);
@@ -273,6 +273,7 @@ export default class TrinityApp extends Logic {
     forgetWorkspaces();
     if (!this.state.db) { this.setState({auth:false,menu:false,pin:null}); return; }
     if (this.sync) { this.sync.unsubscribe(); this.sync.release(); }
+    clearTimeout(this._devT); this._devUser = null;
     clearTimeout(this._holdT); this._holdT = 0;
     this.account = null;
     this.people = {};
@@ -335,6 +336,7 @@ export default class TrinityApp extends Logic {
       const acc = prof || {role:'staff'};
       const role = ROLES[acc.role] ? acc.role : 'staff';
       this.account = {role, isAdmin:!!acc.is_admin, isDemo:!!acc.is_demo};
+      this._devKey = acc.person_key ? String(acc.person_key).toUpperCase() : '';
       const { data: everyone } = await withTimeout(supabase.from('profiles').select('full_name,person_key,role,title,is_demo,phone'));
       this.phones = Object.fromEntries((everyone || []).filter(p => p.person_key && p.phone).map(p => [p.person_key.toUpperCase(), p.phone]));
       this.setPeople(everyone);
@@ -356,12 +358,15 @@ export default class TrinityApp extends Logic {
       // Strict saving: a change must reach the server. One still not saved after HOLD_MS (or that failed to send)
       // stops the app with a notice (SaveGuard) until it is on the server, so nothing is left only on a phone.
       this.sync.onWaiting = n => {
+        this.reportDevice();
         if (!n) { clearTimeout(this._holdT); this._holdT = 0; this._offTold = false; if (this.state.held) this.toast('Saved to the server'); if (this.state.unsaved || this.state.held) this.setState({unsaved:0, held:false}); return; }
         if (this.state.held) { if (this.state.unsaved !== n) this.setState({unsaved:n}); return; }
         if (!this._holdT) this._holdT = setTimeout(() => { this._holdT = 0; const w = this.sync ? this.sync.waiting() : 0; if (w) this.setState({unsaved:w, held:true}); }, navigator.onLine === false ? 0 : HOLD_MS);
       };
       this.sync.onOffline = () => { this._offTold = true; clearTimeout(this._holdT); this._holdT = 0; this.setState({unsaved:this.sync.waiting(), held:true}); };
       this.sync.useOutbox('tm360-outbox-' + user.id);
+      this._devUser = user.id;
+      this.reportDevice();
       const prep = shared => {
         const live = !!shared._meta;
         delete shared._meta;
@@ -445,6 +450,22 @@ export default class TrinityApp extends Logic {
     const typing = el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.value;
     if (this.overlayOpen(s) || s.floatSheet || s.paySheet || this._floatDirty || typing || (this.sync && this.sync.waiting())) return; // tried again next time the person comes back
     location.reload();
+  }
+  // Tells the server what this phone holds that is not saved yet (device_status): how many changes and a copy
+  // of them, so the office can see every phone's state and nothing is known only to one phone. Never blocks.
+  reportDevice() {
+    if (!this.state.db || !this.sync || !this._devUser) return;
+    clearTimeout(this._devT);
+    this._devT = setTimeout(() => {
+      try {
+        let device = '';
+        try { device = localStorage.getItem('tm360-device') || ''; if (!device) { device = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem('tm360-device', device); } } catch (e) { device = 'unknown'; }
+        const me = this._devKey;
+        const held = (this.sync.outbox || []).map(b => ({ rows: (b.rows || []).map(r => ({ collection: r.collection, id: r.id, op: r.op, data: r.data })), deletes: b.deletes || [] }));
+        Promise.resolve(supabase.from('device_status').upsert({ user_id: this._devUser, device, person_key: me || this.me().k, waiting: held.length, held, version: APP_VERSION, seen_at: new Date().toISOString() }, { onConflict: 'user_id,device' }))
+          .catch(() => {});
+      } catch (e) { /* reporting is best effort */ }
+    }, 1500);
   }
   // SaveGuard's "Send now": tries the waiting changes again at once.
   async sendNow() {
