@@ -278,7 +278,9 @@ export default class TrinityApp extends Logic {
     this.account = null;
     this.people = {};
     this.ROLES = ROLES;
-    supabase.auth.signOut().finally(() => this.setState({auth:false, menu:false, pw:'', signingIn:false, pin:null, users:null, held:false, unsaved:0}));
+    // Then the app starts again clean on the sign-in screen, so the next person gets a fresh copy of the data and
+    // nothing from the previous session (screens, timers, connections) is left behind.
+    supabase.auth.signOut().finally(() => { this.setState({auth:false, menu:false, pw:'', signingIn:false, pin:null, users:null, held:false, unsaved:0}); if (import.meta.env.MODE !== 'test') { try { setTimeout(() => location.reload(), 50); } catch (e) { /* not in a browser */ } } });
   }
   resetDemo() {
     if (this.state.db) { this.setState({menu:false}); this.toast('Reset is only available in the demo, not on the live database'); return; }
