@@ -426,6 +426,9 @@ export const reportMethods = {
       out.push(Object.assign({ src: 'ledger' }, l));
       if (l.fee > 0) out.push({ id: l.id + '-fee', at: l.at, dir: 'out', amt: l.fee, cat: CHARGES, party: l.method || 'Bank', p: l.p || '', ref: 'Charges · ' + (l.ref || l.party || l.cat), src: 'ledger' });
     });
+    // Float the boss gave that Finance did not also enter in the cash book is added automatically, so the
+    // cash book never misses it (see bossFloatMissing). If Finance enters it later, the automatic line goes.
+    this.bossFloatMissing().forEach(g => out.push({ id: g.id + '-cb', at: g.at, dir: 'in', amt: g.amt, cat: 'Other income', party: 'Float from the boss · added automatically', p: '', method: g.method || '', ref: 'Not entered in the cash book', src: 'grant', auto: true }));
     // Daily expenses paid from the float are company spending too (old petty cash top-ups were only cash
     // moving from the bank to the box). Voided expenses do not count.
     ((s.petty || {}).entries || []).filter(e => e.dir === 'out' && !e.void && !e.req).forEach(e => {
@@ -435,6 +438,24 @@ export const reportMethods = {
     // Change brought back on an accepted advance: money back in (a project's spending is what was really spent).
     (s.reqs || []).filter(r => r.st === 'paid' && r.rec && r.rec.st === 'ok' && r.rec.back > 0).forEach(r => out.push({ id: r.id + '-back', at: r.rec.okAt || r.rec.at || r.paidOn, dir: 'in', amt: r.rec.back, cat: 'Change returned', party: this.av(r.who).n, p: r.p || '', ref: 'Change · ' + r.id, src: 'return' }));
     return out.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+  },
+  // Float from the boss (float grants) that is not in the cash book. Finance enters the boss's money as cash
+  // book "money in" (often on another day or split differently), so this compares totals, never single
+  // entries: what the boss gave up to a day, less what Finance entered as received from the boss up to that
+  // day. The shortfall is put on the newest grants (the ones most likely forgotten). It never counts twice.
+  bossFloatMissing(upTo) {
+    const s = this.state, end = upTo || '9999-12-31';
+    const grants = ((s.float || {}).grants || []).filter(g => (g.at || '') <= end && +g.amt > 0);
+    const fromBoss = l => l.dir === 'in' && (/boss|management/i.test((l.party || '') + ' ' + (l.ref || '') + ' ' + (l.cat || '')) || (l.cat === 'Other income' && !String(l.party || '').trim()));
+    const entered = (s.ledger || []).filter(l => (l.at || '') <= end && fromBoss(l)).reduce((a, l) => a + (+l.amt || 0), 0);
+    let gap = grants.reduce((a, g) => a + (+g.amt || 0), 0) - entered;
+    const out = [];
+    grants.slice().sort((a, b) => String(b.at + (b.time || '')).localeCompare(String(a.at + (a.time || '')))).forEach(g => {
+      if (gap <= 0) return;
+      const amt = Math.min(+g.amt, gap); gap -= amt;
+      out.push({ id: g.id, at: g.at, amt, method: g.method });
+    });
+    return out;
   },
   // Money in or out recorded by Finance. Transaction charges (bank or mobile money fee) are optional and
   // show in the cash book as their own "Transaction charges" line.
