@@ -84,8 +84,14 @@ Deno.serve(async (req) => {
   try { input = await req.json(); } catch (_) { /* empty body */ }
   const D = /^\d{4}-\d{2}-\d{2}$/.test(input.date || "") ? input.date! : tzDay();
 
-  const { data: rows, error } = await db.from("app_records").select("collection,id,data").in("collection", ["reqs", "float", "petty", "ledger", "invoices", "attendance", "reports", "staff", "projects"]);
-  if (error) return json({ ok: false, error: error.message }, 500);
+  // The server returns at most 1000 rows per request: read every row, page by page, in a fixed order.
+  const rows: { collection: string; id: string; data: unknown }[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db.from("app_records").select("collection,id,data").in("collection", ["reqs", "float", "petty", "ledger", "invoices", "attendance", "reports", "staff", "projects"]).order("collection").order("id").range(from, from + 999);
+    if (error) return json({ ok: false, error: error.message }, 500);
+    rows.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
   const list = (k: string) => (rows || []).filter(r => r.collection === k && r.id !== "*").map(r => r.data as Rec);
   const one = (k: string) => { const r = (rows || []).find(x => x.collection === k && x.id === "*"); return (r && r.data) || {}; };
   const f = figures({ reqs: list("reqs"), float: one("float"), petty: one("petty"), ledger: list("ledger"), invoices: list("invoices"), attendance: list("attendance"), reports: list("reports"), staff: list("staff") }, D);

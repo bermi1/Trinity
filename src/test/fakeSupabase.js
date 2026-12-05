@@ -4,22 +4,32 @@ export function createFakeSupabase({ users = {}, profiles = {} } = {}) {
   const tables = { app_records: new Map(), profiles: new Map(Object.entries(profiles)) };
   const listeners = [];
   const net = { down: false };   // tests: net.down = true makes every save fail like a lost connection
+  const limits = { maxRows: 1000 };   // tests can change limits.maxRows (the server's max rows per request)
   const lost = { error: { message: 'TypeError: Failed to fetch', code: '' } };
   let session = null;
   const key = r => r.collection + '|' + r.id;
   const emit = (eventType, row, old) => listeners.forEach(fn => fn({ eventType, new: row || {}, old }));
 
   function query(table) {
-    const filters = [];
+    const filters = [], orders = [];
+    let span = null;
+    const page = rows => {
+      if (orders.length) rows.sort((x, y) => { for (const c of orders) { const u = String(x[c] ?? ''), v = String(y[c] ?? ''); if (u !== v) return u < v ? -1 : 1; } return 0; });
+      const [from, to] = span || [0, Infinity];
+      return rows.slice(from, Math.min(to + 1, from + limits.maxRows));
+    };
     const q = {
       select() { return q; },
       limit() { return q; },
+      // Like the server, one request returns at most 1000 rows (Supabase's max rows); range() pages through.
+      order(col) { orders.push(col); return q; },
+      range(from, to) { span = [from, to]; return q; },
       eq(col, val) { filters.push(r => r[col] === val); return q; },
       async maybeSingle() {
         const rows = [...tables[table].entries()].map(([id, r]) => ({ user_id: id, ...r })).filter(r => filters.every(f => f(r)));
         return { data: rows[0] || null, error: null };
       },
-      then(res, rej) { return Promise.resolve({ data: [...tables[table].values()].filter(r => filters.every(f => f(r))).map(r => structuredClone(r)), error: null }).then(res, rej); },
+      then(res, rej) { return Promise.resolve({ data: page([...tables[table].values()].filter(r => filters.every(f => f(r)))).map(r => structuredClone(r)), error: null }).then(res, rej); },
       // Like the database (safe_saves migration): an order-only save keeps the stored data, a new record never
       // replaces someone else's record with the same id; op and base are not stored.
       upsert(rows, opts = {}) {
@@ -82,7 +92,7 @@ export function createFakeSupabase({ users = {}, profiles = {} } = {}) {
   };
 
   return {
-    net,
+    net, limits,
     tables,
     users,
     async rpc(name, args) { return isAdmin() ? rpcs[name](args || {}) : deny; },

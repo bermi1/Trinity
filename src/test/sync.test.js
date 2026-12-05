@@ -56,6 +56,19 @@ describe('RecordSync', () => {
     expect(db.tables.app_records.size).toBe(n);
   });
 
+  it('reads every record even when there are more than the server returns in one request (1000)', async () => {
+    const db = createFakeSupabase();
+    const sync = new RecordSync(db, Object.keys(seed()));
+    await sync.load(seed());
+    // 1300 notes, then paid requests written last (the rows a one-request read used to leave out).
+    for (let i = 0; i < 1300; i++) db.tables.app_records.set('notes|N' + i, { collection: 'notes', id: 'N' + i, position: i, data: { id: 'N' + i } });
+    for (let i = 0; i < 5; i++) db.tables.app_records.set('reqs|REQ-9' + i, { collection: 'reqs', id: 'REQ-9' + i, position: 1000 + i, data: { id: 'REQ-9' + i, st: 'paid', amt: 1000000 } });
+    expect(db.tables.app_records.size).toBeGreaterThan(1300);
+    const st = await sync.load({});
+    expect(st.notes.filter(n => /^N\d+$/.test(n.id))).toHaveLength(1300);
+    expect(st.reqs.filter(r => /^REQ-9/.test(r.id))).toHaveLength(5);
+  });
+
   it('pushes edits and deletions', async () => {
     const db = createFakeSupabase();
     const sync = new RecordSync(db, Object.keys(seed()));
