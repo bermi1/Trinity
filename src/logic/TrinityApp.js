@@ -272,11 +272,12 @@ export default class TrinityApp extends Logic {
     clearUnlocked();
     forgetWorkspaces();
     if (!this.state.db) { this.setState({auth:false,menu:false,pin:null}); return; }
-    if (this.sync) this.sync.unsubscribe();
+    if (this.sync) { this.sync.unsubscribe(); this.sync.release(); }
+    clearTimeout(this._holdT); this._holdT = 0;
     this.account = null;
     this.people = {};
     this.ROLES = ROLES;
-    supabase.auth.signOut().finally(() => this.setState({auth:false, menu:false, pw:'', signingIn:false, pin:null, users:null}));
+    supabase.auth.signOut().finally(() => this.setState({auth:false, menu:false, pw:'', signingIn:false, pin:null, users:null, held:false, unsaved:0}));
   }
   resetDemo() {
     if (this.state.db) { this.setState({menu:false}); this.toast('Reset is only available in the demo, not on the live database'); return; }

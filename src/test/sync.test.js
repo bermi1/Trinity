@@ -186,6 +186,28 @@ describe('weak connection', () => {
     expect(db.tables.app_records.get('tasks|T2').data).toEqual({ id: 'T2', n: 2 });
   });
 
+  it('after a sign-out, changes still waiting are not sent with the next person\'s sign-in', async () => {
+    globalThis.localStorage.clear();
+    const db = createFakeSupabase();
+    const sync = new RecordSync(db, ['tasks']);
+    sync.useOutbox('tm360-outbox-livia');
+    db.net.down = true;
+    await sync.push({ tasks: [] }, { tasks: [{ id: 'T1', n: 1 }] }, ['tasks'], e => { throw e; });
+    clearTimeout(sync.retryTimer);
+    sync.release();
+    sync.useOutbox('tm360-outbox-ernest');
+    db.net.down = false;
+    await sync.flush();
+    expect(sync.waiting()).toBe(0);
+    expect(db.tables.app_records.has('tasks|T1')).toBe(false);
+    // Kept for Livia: sent when she signs in on this device again.
+    expect(JSON.parse(localStorage.getItem('tm360-outbox-livia'))).toHaveLength(1);
+    const back = new RecordSync(db, ['tasks']);
+    back.useOutbox('tm360-outbox-livia');
+    await back.flush();
+    expect(db.tables.app_records.get('tasks|T1').data).toEqual({ id: 'T1', n: 1 });
+  });
+
   it('a change the database refuses is reported once, not retried for ever', async () => {
     const db = createFakeSupabase();
     const orig = db.from.bind(db);
