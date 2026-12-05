@@ -57,17 +57,17 @@ export function figures(c: { reqs: Rec[]; float: Rec; petty: Rec; ledger: Rec[];
 
 // The evening summary as before (two SMS at most, 306 characters): the day in short, then the float report link.
 export const APP = "https://trinityssite.vercel.app/?go=float";
-export function message(f: ReturnType<typeof figures>, D: string, projects = 0) {
+export function message(f: ReturnType<typeof figures>, D: string, projects = 0, corrected = false) {
   const [, mo, d] = D.split("-"), MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   return [
-    `TMS360 daily summary ${+d} ${MON[+mo - 1]}`,
+    `TMS360 daily summary ${+d} ${MON[+mo - 1]}${corrected ? " (corrected)" : ""}`,
     `Requests: ${f.reqs} (TZS ${m(f.reqAmt)})`,
     // Approved = paid today + approved and still waiting ("to pay" alone read 0 on a day everything approved was paid).
     `Approved: ${f.paid + f.approved} (${f.paid} paid, ${f.approved} to pay, TZS ${m(f.approvedAmt)})`,
     `Given out: ${f.paid} (TZS ${m(f.paidAmt)})`,
     `Expenses: TZS ${m(f.expAmt)}`,
     `Float balance: ${f.floatBal == null ? "not set" : "TZS " + m(f.floatBal)}`,
-    `Cash book: TZS ${m(f.book)}`,
+    // Cash book line left out for now (it read low when a float from the boss was not entered in the cash book).
     `Attendance: ${f.inn}/${f.staff} in${f.late ? ", " + f.late + " late" : ""}`,
     `Daily reports: ${f.reports}`,
     `Ongoing projects: ${projects}`,
@@ -80,7 +80,7 @@ Deno.serve(async (req) => {
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
   const token = await setting(db, "DAILY_SUMMARY_TOKEN");
   if (!token || req.headers.get("x-cron-key") !== token) return json({ ok: false, error: "Not allowed" }, 401);
-  let input: { date?: string; dry?: boolean; to?: string[] } = {};
+  let input: { date?: string; dry?: boolean; to?: string[]; corrected?: boolean } = {};
   try { input = await req.json(); } catch (_) { /* empty body */ }
   const D = /^\d{4}-\d{2}-\d{2}$/.test(input.date || "") ? input.date! : tzDay();
 
@@ -96,7 +96,7 @@ Deno.serve(async (req) => {
   const one = (k: string) => { const r = (rows || []).find(x => x.collection === k && x.id === "*"); return (r && r.data) || {}; };
   const f = figures({ reqs: list("reqs"), float: one("float"), petty: one("petty"), ledger: list("ledger"), invoices: list("invoices"), attendance: list("attendance"), reports: list("reports"), staff: list("staff") }, D);
   const projects = list("projects").filter(p => p.st === "on").length;
-  const content = message(f, D, projects);
+  const content = message(f, D, projects, !!input.corrected);
   if (input.dry) return json({ ok: true, dry: true, figures: f, content, chars: content.length });
 
   const keys = input.to && input.to.length ? input.to : ["GOM", "TH"];
