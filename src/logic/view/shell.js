@@ -80,7 +80,7 @@ export function renderVals() {
   const PS = ['Request','Approved','Delivered'], pcol = p => (p.s >= 4 ? 2 : p.s >= 2 ? 1 : 0);
   const procPipe = PS.map((l,i) => ({l, n:s.proc.filter(p => pcol(p) === i).length}));
   const missing = s.staff.filter(p => !p.rep);
-  const reports = {sub:s.reportsSub, total:48, w:(s.reportsSub/48*100) + '%', missing:missing.length ? 'Missing: ' + missing.map(p => { const a = this.av(p.k); return a.first + ' ' + a.n.split(' ')[1][0] + '.'; }).join(', ') : 'Everyone has reported'};
+  const reports = {sub:s.reportsSub, total:48, w:(s.reportsSub/48*100) + '%', missing:missing.length ? 'Missing: ' + missing.map(p => { const a = this.av(p.k); const w = String(a.n || '').trim().split(/\s+/); return (a.first || w[0] || '') + (w[1] ? ' ' + w[1][0] + '.' : ''); }).join(', ') : 'Everyone has reported'};
   const q = (l, ic, on, primary) => ({l, ic:IC[ic], on, bg:primary ? '#2B1459' : '#fff', c:primary ? '#fff' : '#17152A', bd:primary ? '#2B1459' : '#E8E4EF', icc:primary ? '#E2CE98' : '#6D3CC2'});
   const quick = [q('Create project','folder',() => this.openModal('project'),true), q('Create invoice','fileText',() => this.openModal('invoice')), q('Add task','checkSquare',() => this.openModal('task')), q('Request payment','banknote',() => this.openModal('req')),...(this.isOff('procurement') ? [] : [q('Purchase request','cart',() => this.openModal('proc'))]), q('New lead','users',() => this.openModal('lead')), q('Create proposal','clipboard',() => this.openModal('proposal')), q('Schedule meeting','calendar',() => this.openModal('meet'))];
 
