@@ -163,6 +163,29 @@ describe('weak connection', () => {
     expect(localStorage.getItem('tm360-outbox-test')).toBeNull();
   });
 
+  it('a save that never gets an answer does not hold back later changes', async () => {
+    globalThis.localStorage.clear();
+    const db = createFakeSupabase();
+    const orig = db.from.bind(db);
+    let hang = true;
+    db.from = t => { const q = orig(t); const up = q.upsert.bind(q); q.upsert = (...a) => (hang ? { then: () => new Promise(() => {}) } : up(...a)); return q; };
+    const sync = new RecordSync(db, ['tasks']);
+    sync.sendTimeout = 30;
+    sync.useOutbox('tm360-outbox-hang');
+    const offline = [];
+    sync.onOffline = () => offline.push(1);
+    await sync.push({ tasks: [] }, { tasks: [{ id: 'T1', n: 1 }] }, ['tasks'], e => { throw e; });
+    // Given up, kept on the phone, the person told; the queue is free again.
+    expect(sync.waiting()).toBe(1);
+    expect(offline.length).toBe(1);
+    hang = false;
+    await sync.push({ tasks: [{ id: 'T1', n: 1 }] }, { tasks: [{ id: 'T1', n: 1 }, { id: 'T2', n: 2 }] }, ['tasks'], e => { throw e; });
+    clearTimeout(sync.retryTimer);
+    expect(sync.waiting()).toBe(0);
+    expect(db.tables.app_records.get('tasks|T1').data).toEqual({ id: 'T1', n: 1 });
+    expect(db.tables.app_records.get('tasks|T2').data).toEqual({ id: 'T2', n: 2 });
+  });
+
   it('a change the database refuses is reported once, not retried for ever', async () => {
     const db = createFakeSupabase();
     const orig = db.from.bind(db);

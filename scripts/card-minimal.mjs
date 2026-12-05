@@ -81,5 +81,5 @@ body { font-family: Montserrat, sans-serif; -webkit-print-color-adjust: exact; p
 
 const b = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
 const slugs = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(PEOPLE);
-for (const s of slugs) { await make(b, s, false); await make(b, s, true); await make(b, s, true, true); }
+for (const s of slugs) { await make(b, s, false); await make(b, s, true); } // the NFC card: scripts/card-nfc.mjs (white, for PVC)
 await b.close();

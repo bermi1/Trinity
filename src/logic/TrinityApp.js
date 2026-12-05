@@ -96,7 +96,7 @@ export default class TrinityApp extends Logic {
     this._prevData = {}; this.dataKeys().forEach(k => { this._prevData[k] = this.state[k]; });
     if (this.state.db) this.startDb();
     // Back to the app after a minute or more away (phone asleep, other app): reload, as changes may have been missed.
-    this._vis = () => { if (document.hidden) this._hiddenAt = Date.now(); else { const away = this._hiddenAt && Date.now() - this._hiddenAt > 60000; this.pinLockIfIdle(this._hiddenAt); this._hiddenAt = 0; if (away) this.reloadQuietly(); this.checkVersion(); } };
+    this._vis = () => { if (document.hidden) this._hiddenAt = Date.now(); else { const away = this._hiddenAt && Date.now() - this._hiddenAt > 60000; this.pinLockIfIdle(this._hiddenAt); this._hiddenAt = 0; if (this.sync && this.sync.waiting()) this.sync.flush(); if (away) this.reloadQuietly(); this.checkVersion(); } };
     this._verT = setInterval(() => this.checkVersion(), 5 * 60000);
     document.addEventListener('visibilitychange', this._vis);
     this._pop = e => this.onPopState(e);
