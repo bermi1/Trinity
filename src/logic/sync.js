@@ -142,6 +142,15 @@ export default class RecordSync {
   }
   // Number of changes not saved yet.
   waiting() { return (this.outbox || []).length; }
+  // Sign-out: changes this person still has waiting stay on this device under their name (sent the next time
+  // they sign in here) and are never sent with the next person's sign-in.
+  release() {
+    clearTimeout(this.retryTimer);
+    this.saveOutbox();
+    this.outbox = [];
+    this.outboxKey = null;
+    this.tries = 0;
+  }
 
   // Saves the collections that changed. Writes run one after another, in order.
   // A new record whose number (REQ-0063, INV-0028…) is already taken by someone else's record is not saved:
@@ -169,17 +178,19 @@ export default class RecordSync {
     clearTimeout(this.retryTimer);
     this.queue = this.queue.then(async () => {
       while (this.outbox.length) {
-        try { await this.sendWithin(this.outbox[0]); }
+        const batch = this.outbox[0];
+        // Taken out by identity: after a sign-out the outbox may already belong to someone else.
+        const done = () => { const i = this.outbox.indexOf(batch); if (i >= 0) this.outbox.splice(i, 1); this.saveOutbox(); };
+        try { await this.sendWithin(batch); }
         catch (err) {
-          if (refused(err)) { this.outbox.shift(); this.saveOutbox(); if (this.onError) this.onError(err); continue; }
+          if (refused(err)) { done(); if (this.onError) this.onError(err); continue; }
           this.tries = (this.tries || 0) + 1;
           this.retryTimer = setTimeout(() => this.flush(), Math.min(60000, 2000 * 2 ** Math.min(this.tries, 5)));
           if (this.onOffline) this.onOffline(err);
           return;
         }
         this.tries = 0;
-        this.outbox.shift();
-        this.saveOutbox();
+        done();
       }
     });
     return this.queue;

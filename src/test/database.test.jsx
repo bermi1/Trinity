@@ -63,6 +63,24 @@ describe('live database', () => {
     await waitFor(() => expect(db.tables.app_records.get('reqs|REQ-0418').data.st).toBe('approved'));
   });
 
+  it('a change that cannot reach the server stops the app until it is saved there', async () => {
+    window.innerWidth = 1440;
+    render(<App />);
+    await screen.findByText('SIGN IN');
+    signInAs('daniel@tm.co.tz', 'secret123');
+    await skipPin();
+    await screen.findByRole('heading', { name: /^Good (morning|afternoon|evening),/ });
+    db.net.down = true;
+    fireEvent.click(screen.getAllByText('Approvals')[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Approve' })[0]);
+    expect(await screen.findByText('Not saved to the server yet')).toBeTruthy();
+    expect(db.tables.app_records.get('reqs|REQ-0418').data.st).toBe('pending');
+    db.net.down = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Send now' }));
+    await waitFor(() => expect(db.tables.app_records.get('reqs|REQ-0418').data.st).toBe('approved'));
+    await waitFor(() => expect(screen.queryByText('Not saved to the server yet')).toBeNull());
+  });
+
   it('shows changes made by someone else straight away', async () => {
     render(<App />);
     await screen.findByText('SIGN IN');
