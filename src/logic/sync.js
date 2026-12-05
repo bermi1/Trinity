@@ -19,6 +19,11 @@ export const LOCAL_ONLY = new Set(['reportText', 'fieldReq', 'newUpdate', 'newVi
 // Ids numbered in a series (REQ-0063): two phones can pick the same next number.
 const NUMBERED = /^[A-Z]{1,5}-\d{3,6}$/;
 
+// A save that gets no answer within this time is given up and sent again. Without it, one request that
+// never comes back (the phone slept or switched network mid-save) held every later change on the phone
+// until the app was closed and opened again, and the phone stopped refreshing others' changes meanwhile.
+export const SEND_TIMEOUT = 30000;
+
 // The database refused the change (a rule or a bad value): sending it again won't help.
 // Anything else (no connection, timeout, server busy, sign-in to refresh) is tried again.
 function refused(err) {
@@ -164,7 +169,7 @@ export default class RecordSync {
     clearTimeout(this.retryTimer);
     this.queue = this.queue.then(async () => {
       while (this.outbox.length) {
-        try { await this.send(this.outbox[0]); }
+        try { await this.sendWithin(this.outbox[0]); }
         catch (err) {
           if (refused(err)) { this.outbox.shift(); this.saveOutbox(); if (this.onError) this.onError(err); continue; }
           this.tries = (this.tries || 0) + 1;
@@ -180,16 +185,28 @@ export default class RecordSync {
     return this.queue;
   }
 
-  async send({ rows, deletes }) {
+  // send(), given up after SEND_TIMEOUT. Sending again is safe: the database merges a repeated save.
+  async sendWithin(batch) {
+    const ac = typeof AbortController === 'function' ? new AbortController() : null;
+    let timer;
+    const late = new Promise((_, reject) => {
+      timer = setTimeout(() => { try { if (ac) ac.abort(); } catch (e) { /* already done */ } reject(new Error('No answer from the server')); }, this.sendTimeout || SEND_TIMEOUT);
+    });
+    try { await Promise.race([this.send(batch, ac && ac.signal), late]); }
+    finally { clearTimeout(timer); }
+  }
+
+  async send({ rows, deletes }, signal) {
+    const cut = q => (signal && q && typeof q.abortSignal === 'function' ? q.abortSignal(signal) : q);
     const fresh = rows.filter(r => r.op === 'new' && NUMBERED.test(r.id)), rest = rows.filter(r => !fresh.includes(r));
     if (fresh.length) {
-      const { data, error } = await this.db.from(TABLE).upsert(fresh, { onConflict: 'collection,id', ignoreDuplicates: true }).select('collection,id');
+      const { data, error } = await cut(this.db.from(TABLE).upsert(fresh, { onConflict: 'collection,id', ignoreDuplicates: true }).select('collection,id'));
       if (error) throw error;
       const saved = new Set((data || []).map(r => r.collection + '/' + r.id));
       const taken = fresh.filter(r => !saved.has(r.collection + '/' + r.id));
       if (taken.length) {
         // Saved earlier from this device (a retry) is fine; someone else's record with that number is not.
-        const { data: there, error: e2 } = await this.db.from(TABLE).select('collection,id,data').in('id', taken.map(r => r.id));
+        const { data: there, error: e2 } = await cut(this.db.from(TABLE).select('collection,id,data').in('id', taken.map(r => r.id)));
         if (e2) throw e2;
         taken.forEach(r => {
           const t = (there || []).find(x => x.collection === r.collection && x.id === r.id);
@@ -198,11 +215,11 @@ export default class RecordSync {
       }
     }
     if (rest.length) {
-      const { error } = await this.db.from(TABLE).upsert(rest, { onConflict: 'collection,id' });
+      const { error } = await cut(this.db.from(TABLE).upsert(rest, { onConflict: 'collection,id' }));
       if (error) throw error;
     }
     for (const [collection, id] of deletes) {
-      const { error } = await this.db.from(TABLE).delete().match({ collection, id });
+      const { error } = await cut(this.db.from(TABLE).delete().match({ collection, id }));
       if (error) throw error;
     }
   }

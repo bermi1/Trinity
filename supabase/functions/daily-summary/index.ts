@@ -62,7 +62,8 @@ export function message(f: ReturnType<typeof figures>, D: string, projects = 0) 
   return [
     `TMS360 daily summary ${+d} ${MON[+mo - 1]}`,
     `Requests: ${f.reqs} (TZS ${m(f.reqAmt)})`,
-    `Approved, to pay: ${f.approved} (TZS ${m(f.approvedAmt)})`,
+    // Approved = paid today + approved and still waiting ("to pay" alone read 0 on a day everything approved was paid).
+    `Approved: ${f.paid + f.approved} (${f.paid} paid, ${f.approved} to pay, TZS ${m(f.approvedAmt)})`,
     `Given out: ${f.paid} (TZS ${m(f.paidAmt)})`,
     `Expenses: TZS ${m(f.expAmt)}`,
     `Float balance: ${f.floatBal == null ? "not set" : "TZS " + m(f.floatBal)}`,
