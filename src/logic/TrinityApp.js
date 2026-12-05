@@ -48,6 +48,8 @@ const saveWorkspace = (k, d) => { try { localStorage.setItem(k, JSON.stringify(d
 const forgetWorkspaces = () => { try { Object.keys(localStorage).filter(k => k.startsWith('tm360-ws-')).forEach(k => localStorage.removeItem(k)); } catch (e) { /* blocked */ } };
 /* global __APP_VERSION__ */
 const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
+// A change not on the server after this long stops the app until it is (see onWaiting).
+const HOLD_MS = 12000;
 const withTimeout = (promise, ms = 15000) => Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error(OFFLINE)), ms))]);
 
 export default class TrinityApp extends Logic {
@@ -96,8 +98,8 @@ export default class TrinityApp extends Logic {
     this._prevData = {}; this.dataKeys().forEach(k => { this._prevData[k] = this.state[k]; });
     if (this.state.db) this.startDb();
     // Back to the app after a minute or more away (phone asleep, other app): reload, as changes may have been missed.
-    this._vis = () => { if (document.hidden) this._hiddenAt = Date.now(); else { const away = this._hiddenAt && Date.now() - this._hiddenAt > 60000; this.pinLockIfIdle(this._hiddenAt); this._hiddenAt = 0; if (this.sync && this.sync.waiting()) this.sync.flush(); if (away) this.reloadQuietly(); this.checkVersion(); } };
-    this._verT = setInterval(() => this.checkVersion(), 5 * 60000);
+    this._vis = () => { if (document.hidden) this._hiddenAt = Date.now(); else { const away = this._hiddenAt && Date.now() - this._hiddenAt > 60000; this.pinLockIfIdle(this._hiddenAt); this._hiddenAt = 0; if (this.sync && this.sync.waiting()) this.sync.flush(); if (away) this.reloadQuietly(); this.checkVersion(!!away); } };
+    this._verT = setInterval(() => this.checkVersion(false), 5 * 60000);
     document.addEventListener('visibilitychange', this._vis);
     this._pop = e => this.onPopState(e);
     this._net = () => { this.setState({online:navigator.onLine}); if (navigator.onLine && this.sync) this.sync.flush(); };
@@ -350,8 +352,14 @@ export default class TrinityApp extends Logic {
       this.sync.onError = err => this.dbError(err);
       this.sync.onTaken = (c, item) => this.renumber(c, item);
       // (The count shows only once a save has failed, so normal quick saves don't flash a banner.)
-      this.sync.onWaiting = n => { if (!n) this._offTold = false; const show = this._offTold ? n : 0; if ((this.state.unsaved || 0) !== show) this.setState({unsaved:show}); };
-      this.sync.onOffline = () => { if (!this._offTold) { this._offTold = true; this.toast('Weak connection · your change is kept on this phone and will be saved automatically'); } this.setState({unsaved:this.sync.waiting()}); };
+      // Strict saving: a change must reach the server. One still not saved after HOLD_MS (or that failed to send)
+      // stops the app with a notice (SaveGuard) until it is on the server, so nothing is left only on a phone.
+      this.sync.onWaiting = n => {
+        if (!n) { clearTimeout(this._holdT); this._holdT = 0; this._offTold = false; if (this.state.held) this.toast('Saved to the server'); if (this.state.unsaved || this.state.held) this.setState({unsaved:0, held:false}); return; }
+        if (this.state.held) { if (this.state.unsaved !== n) this.setState({unsaved:n}); return; }
+        if (!this._holdT) this._holdT = setTimeout(() => { this._holdT = 0; const w = this.sync ? this.sync.waiting() : 0; if (w) this.setState({unsaved:w, held:true}); }, navigator.onLine === false ? 0 : HOLD_MS);
+      };
+      this.sync.onOffline = () => { this._offTold = true; clearTimeout(this._holdT); this._holdT = 0; this.setState({unsaved:this.sync.waiting(), held:true}); };
       this.sync.useOutbox('tm360-outbox-' + user.id);
       const prep = shared => {
         const live = !!shared._meta;
@@ -423,18 +431,27 @@ export default class TrinityApp extends Logic {
     this._remote = true;
     this.setState(patch, () => { this._remote = false; Object.keys(patch).forEach(k => { if (this._prevData) this._prevData[k] = this.state[k]; }); });
   }
-  // A newer release of the app is out: reload into it once nothing is open or waiting to be saved,
-  // so every phone runs the same version (mixed old and new copies were what overwrote data).
-  checkVersion() {
+  // A newer release of the app is out: the app switches to it only when the person comes back to it after
+  // being away a minute or more (and nothing is open or waiting to be saved), never while it is in use.
+  // Opening the app fresh always loads the newest release.
+  checkVersion(resume) {
     if (APP_VERSION === 'dev' || this.state.embed) return;
-    fetch('/version.json', {cache:'no-store'}).then(r => (r.ok ? r.json() : null)).then(j => { if (j && j.v && j.v !== APP_VERSION) { this._newVersion = true; this.updateIfSafe(); } }).catch(() => {});
+    fetch('/version.json', {cache:'no-store'}).then(r => (r.ok ? r.json() : null)).then(j => { if (j && j.v && j.v !== APP_VERSION) { this._newVersion = true; if (resume) this.updateIfSafe(); } }).catch(() => {});
   }
   updateIfSafe() {
     if (!this._newVersion) return;
     const s = this.state, el = document.activeElement;
     const typing = el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.value;
-    if (this.overlayOpen(s) || s.floatSheet || s.paySheet || this._floatDirty || typing || (this.sync && this.sync.waiting())) { clearTimeout(this._updT); this._updT = setTimeout(() => this.updateIfSafe(), 30000); return; }
+    if (this.overlayOpen(s) || s.floatSheet || s.paySheet || this._floatDirty || typing || (this.sync && this.sync.waiting())) return; // tried again next time the person comes back
     location.reload();
+  }
+  // SaveGuard's "Send now": tries the waiting changes again at once.
+  async sendNow() {
+    if (!this.sync || this.state.sending) return;
+    this.setState({sending:true});
+    try { await this.sync.flush(); } catch (e) { /* stays waiting */ }
+    this.setState({sending:false});
+    if (this.sync.waiting()) this.toast('Still not saved · check the internet and try again');
   }
   // Reloads the shared data without a message (after the phone slept or the connection dropped).
   async reloadQuietly() {
