@@ -37,9 +37,9 @@ export function homeVals(s) {
     const byP = this.floatByProject(mStart, today, true), spentMonth = byP.reduce((x, r) => x + r.total, 0);
     const adv = this.floatAdvances(today), advT = adv.reduce((x, r) => x + r.paid, 0);
     const top = this.floatByProject(today, today, true).filter(r => r.total > 0).sort((x, y) => y.total - x.total).slice(0, 3).map(r => ({ name: r.name, t: this.fmtT(r.total) }));
-    const fin = this.ROLES.finance || {}, now = new Date();
+    const fin = this.ROLES.finance || {}, at = this.state.syncedAt, now = at ? new Date(at) : new Date(), old = !!this.state.db && (!at || Date.now() - at > 5 * 60000);
     const card = { holder: fin.n || 'Finance', since: grants.length ? grants[grants.length - 1].at : '',
-      asOf: now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + this.now(),
+      asOf: now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0'), old,
       last: last ? { amt: this.fmtT(last.amt), at: last.at, by: this.av(last.by).n } : null,
       opened: sg(d.open), in: this.fmtT(d.in), gotMonth: this.fmtT(gotMonth), spentMonth: this.fmtT(spentMonth),
       usedPct: gotMonth ? Math.min(100, Math.round(spentMonth / gotMonth * 100)) : null,

@@ -16,7 +16,7 @@ function FloatCard({ F }) {
         <svg className="vc-nfc" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M8.5 7.5a6 6 0 0 1 0 9M12 5a9.5 9.5 0 0 1 0 14M5 10a2.5 2.5 0 0 1 0 4" /></svg>
       </div>
       <div className="vc-chip" aria-hidden="true"><i /><i /><i /><i /></div>
-      <div className="vc-bal"><small>Available balance</small><b>{F.balance}</b></div>
+      <div className="vc-bal"><small>Available balance{C.old ? <em className="vc-old" role="status"> · updating from the server…</em> : null}</small><b>{F.balance}</b></div>
       <div className="vc-num" aria-hidden="true">•••• •••• FLOAT {(C.asOf.match(/\d{4}/) || [''])[0]}</div>
       <div className="vc-foot">
         <span><small>Held by</small><b>{C.holder}</b></span>

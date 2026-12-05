@@ -230,4 +230,34 @@ describe('administrator', () => {
     fireEvent.click(screen.getByText('Projects'));
     expect(await screen.findByText('All · 0')).toBeTruthy();
   });
+
+  it('the float balance on a phone follows the server: a payment made on another phone shows when this one comes back to the app', async () => {
+    window.innerWidth = 1440;
+    render(<App />);
+    await screen.findByText('SIGN IN');
+    signInAs('daniel@tm.co.tz', 'secret123');
+    await skipPin();
+    await screen.findByRole('heading', { name: /^Good (morning|afternoon|evening),/ });
+    const bal = () => document.querySelector('.vc-bal b').textContent;
+    await waitFor(() => expect(document.querySelector('.vc-bal b')).toBeTruthy());
+    const before = bal();
+    expect(document.querySelector('.vc-old')).toBeNull();
+    // Another phone pays an approved request; this phone heard nothing (no live message).
+    const today = new Date(), d = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+    const grant = { id: 'FG-T1', amt: 2000000, at: d, by: 'DK', note: 'test' };
+    const f = db.tables.app_records.get('float|book') || [...db.tables.app_records.values()].find(r => r.collection === 'float');
+    expect(f).toBeTruthy();
+    const fl = JSON.parse(JSON.stringify(f.data));
+    (fl.grants = fl.grants || []).push(grant);
+    db.tables.app_records.set(f.collection + '|' + f.id, { ...f, data: fl, updated_at: new Date().toISOString() });
+    // The phone goes to sleep and comes back.
+    const now = Date.now();
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    vi.spyOn(Date, 'now').mockReturnValue(now + 15000);
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    Date.now.mockRestore();
+    await waitFor(() => expect(bal()).not.toBe(before), { timeout: 3000 });
+  });
 });
