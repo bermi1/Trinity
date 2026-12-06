@@ -1,0 +1,52 @@
+/* CRDB NI MIMI theme for invitation events (guest page, passes, client portal, TMS Event Control).
+   Fonts: Montserrat (body, as in the event artwork) and Fredoka (rounded display, close to the sign lettering). */
+:root {
+  --inv-green: #14843C; --inv-bright: #3DAE49; --inv-deep: #0B4F24; --inv-forest: #0E3B22;
+  --inv-wood: #7A4E2D; --inv-wood-dark: #4A2E19; --inv-sand: #E9DFC8; --inv-cream: #F7F3E8;
+  --inv-ink: #13261A; --inv-muted: #5C6B60; --inv-line: rgba(19, 38, 26, .12);
+  --inv-navy: #1C3160; --inv-gold: #C9A227; --inv-red: #C8372D; --inv-amber: #D98A1C;
+  --inv-card: #FFFFFF; --inv-radius: 18px;
+  --inv-shadow: 0 18px 50px -18px rgba(11, 79, 36, .45), 0 2px 6px rgba(19, 38, 26, .08);
+  --inv-font: 'Montserrat', 'Segoe UI', Arial, sans-serif;
+  --inv-display: 'Fredoka', 'Montserrat', 'Segoe UI', Arial, sans-serif;
+}
+
+.inv-page { min-height: 100vh; min-height: 100dvh; font-family: var(--inv-font); color: var(--inv-ink); background: var(--inv-cream); -webkit-font-smoothing: antialiased; }
+.inv-page *, .inv-page *::before, .inv-page *::after { box-sizing: border-box; }
+
+/* Savanna: the elephant and Kilimanjaro photo fading into cream. */
+.inv-bg-savanna { background: linear-gradient(180deg, rgba(247, 243, 232, 0) 0, rgba(247, 243, 232, .2) 38vh, var(--inv-cream) 72vh), url('/inv/crdb/hero-sm.webp') center top / cover no-repeat fixed, var(--inv-cream); }
+@media (min-width: 900px) { .inv-bg-savanna { background-image: linear-gradient(180deg, rgba(247, 243, 232, 0) 0, rgba(247, 243, 232, .15) 45vh, var(--inv-cream) 85vh), url('/inv/crdb/hero.webp'); } }
+/* Green: the CRDB pattern. */
+.inv-bg-green { color: #fff; background: url('/inv/crdb/pattern.webp') center / cover fixed, linear-gradient(180deg, var(--inv-bright), var(--inv-deep)); }
+
+.inv-sign { display: block; max-width: 100%; height: auto; margin: 0 auto; filter: drop-shadow(0 14px 18px rgba(30, 18, 8, .28)); transform-origin: 50% 0; }
+.inv-swing { animation: inv-swing 6s ease-in-out infinite; }
+@keyframes inv-swing { 0%, 100% { transform: rotate(-1.1deg); } 50% { transform: rotate(1.1deg); } }
+@media (prefers-reduced-motion: reduce) { .inv-swing { animation: none; } }
+
+.inv-flags { display: flex; gap: calc(var(--flag) * .32); justify-content: center; align-items: center; }
+.inv-flag { display: block; width: var(--flag); height: calc(var(--flag) * 2 / 3); border-radius: 3px; overflow: hidden; box-shadow: 0 1px 3px rgba(0, 0, 0, .25), 0 0 0 1px rgba(0, 0, 0, .06); }
+.inv-flag svg { display: block; width: 100%; height: 100%; }
+
+/* Wood: a plank surface (for headings, chips) drawn in CSS. */
+.inv-wood { color: #FFF8EC; background: repeating-linear-gradient(178deg, rgba(255, 255, 255, .05) 0 3px, rgba(0, 0, 0, .05) 3px 7px), linear-gradient(180deg, #8A5A34, var(--inv-wood) 55%, var(--inv-wood-dark)); border-radius: 10px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 -2px 0 rgba(0, 0, 0, .25), 0 6px 14px -6px rgba(40, 22, 8, .6); text-shadow: 0 1px 0 rgba(0, 0, 0, .35); }
+
+.inv-card { background: var(--inv-card); border-radius: var(--inv-radius); box-shadow: var(--inv-shadow); border: 1px solid var(--inv-line); }
+.inv-display { font-family: var(--inv-display); font-weight: 600; letter-spacing: .01em; }
+.inv-eyebrow { font: 700 11px/1.2 var(--inv-font); letter-spacing: .18em; text-transform: uppercase; color: var(--inv-green); }
+
+.inv-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 22px; border-radius: 14px; border: 0; font: 700 15px var(--inv-font); cursor: pointer; transition: transform .15s ease, box-shadow .15s ease, background .15s ease; -webkit-tap-highlight-color: transparent; }
+.inv-btn:active { transform: translateY(1px) scale(.99); }
+.inv-btn:focus-visible { outline: 3px solid var(--inv-gold); outline-offset: 2px; }
+.inv-btn-primary { color: #fff; background: linear-gradient(180deg, var(--inv-bright), var(--inv-green)); box-shadow: 0 10px 22px -10px rgba(20, 132, 60, .8); }
+.inv-btn-ghost { color: var(--inv-ink); background: #fff; border: 1.5px solid var(--inv-line); }
+.inv-btn[disabled] { opacity: .55; cursor: default; }
+
+.inv-credit { margin: 28px 0 12px; text-align: center; font: 500 11px var(--inv-font); letter-spacing: .06em; color: var(--inv-muted); }
+.inv-credit b { font-weight: 700; color: var(--inv-ink); }
+.inv-credit.is-light, .inv-credit.is-light b { color: rgba(255, 255, 255, .8); }
+.inv-credit p { margin: 0; }
+.inv-credit-tech { margin-top: 4px !important; font-size: 10px; letter-spacing: .08em; opacity: .85; }
+.inv-credit-tech a { color: inherit; font-weight: 700; text-decoration: none; border-bottom: 1px dotted currentColor; }
+.inv-credit-tech a:hover, .inv-credit-tech a:focus-visible { opacity: 1; border-bottom-style: solid; }
