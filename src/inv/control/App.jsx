@@ -8,6 +8,7 @@ import SignIn from './SignIn';
 import Overview from './Overview';
 import Guests from './Guests';
 import Sms from './Sms';
+import Broadcast from './Broadcast';
 import Email from './Email';
 import Downloads from './Downloads';
 import Scanner from './Scanner';
@@ -15,7 +16,7 @@ import { readCache } from './scanlogic';
 import { Note } from './ui';
 import './control.css';
 
-const TABS = [['overview', 'Overview'], ['guests', 'Guests'], ['sms', 'SMS'], ['email', 'Email'], ['downloads', 'Downloads']];
+const TABS = [['overview', 'Overview'], ['guests', 'Guests'], ['sms', 'SMS'], ['broadcast', 'WhatsApp & Voice'], ['email', 'Email'], ['downloads', 'Downloads']];
 const isScanPath = () => /\/scan\/?$/.test(location.pathname) || location.hash === '#scan';
 const tabFromHash = () => { const h = location.hash.slice(1); return TABS.some(t => t[0] === h) ? h : 'overview'; };
 
@@ -106,6 +107,7 @@ function Control({ onScanner, onSignOut, user }) {
           tab === 'overview' ? <Overview {...props} /> :
           tab === 'guests' ? <Guests {...props} /> :
           tab === 'sms' ? <Sms {...props} /> :
+          tab === 'broadcast' ? <Broadcast {...props} /> :
           tab === 'email' ? <Email {...props} /> :
           <Downloads {...props} />
         )}

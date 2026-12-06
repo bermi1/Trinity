@@ -268,3 +268,17 @@ describe('overview and settings', () => {
     expect(strongPassword()).not.toBe(p);
   });
 });
+
+describe('WhatsApp and voice broadcast', () => {
+  it('picks recipients and reads each guest name in the voice message', async () => {
+    const { bcRecipients, fillVoice } = await import('../inv/control/Broadcast');
+    const gs = [{ id: 'a', full_name: 'Guest A', phone: '0712345678', rsvp: 'pending' }, { id: 'b', full_name: 'Guest B', phone: '', rsvp: 'pending' }, { id: 'c', full_name: 'Guest C', phone: '0713345678', rsvp: 'yes' }];
+    expect(bcRecipients(gs, 'pending').to.map(g => g.id)).toEqual(['a']);
+    expect(bcRecipients(gs, 'pending').skipped).toBe(1);
+    expect(bcRecipients(gs, 'yes').to.map(g => g.id)).toEqual(['c']);
+    const { VOICE_EN, VOICE_SW } = await import('../inv/api');
+    expect(fillVoice(VOICE_EN, gs[0], 'Neema Mushi')).toMatch(/^Hello Guest A\. This is Neema Mushi from CRDB Bank/);
+    expect(fillVoice(VOICE_SW, gs[0], 'Neema Mushi')).toMatch(/^Habari Guest A\. Mimi ni Neema Mushi kutoka CRDB Bank/);
+    expect(VOICE_EN.length).toBeLessThanOrEqual(500); expect(VOICE_SW.length).toBeLessThanOrEqual(500);
+  });
+});

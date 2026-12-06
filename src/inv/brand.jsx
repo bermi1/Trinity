@@ -9,7 +9,8 @@ export const ART = {
   heroSm: '/inv/crdb/hero-sm.webp',    // same, 1200 wide (phones)
   banner: '/inv/crdb/banner.webp',     // misty savanna with the sign and the jacketed building
   pattern: '/inv/crdb/pattern.webp',   // CRDB green with the X pattern
-  logoWhite: '/inv/crdb/logo-white.png'
+  logoWhite: '/inv/crdb/logo-white.png',
+  whatsapp: '/inv/crdb/whatsapp-header.jpg'  // WhatsApp template header (1200×628)
 };
 
 // Colours (also CSS variables in theme.css).
