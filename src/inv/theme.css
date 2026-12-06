@@ -46,3 +46,7 @@
 .inv-credit { margin: 28px 0 12px; text-align: center; font: 500 11px var(--inv-font); letter-spacing: .06em; color: var(--inv-muted); }
 .inv-credit b { font-weight: 700; color: var(--inv-ink); }
 .inv-credit.is-light, .inv-credit.is-light b { color: rgba(255, 255, 255, .8); }
+.inv-credit p { margin: 0; }
+.inv-credit-tech { margin-top: 4px !important; font-size: 10px; letter-spacing: .08em; opacity: .85; }
+.inv-credit-tech a { color: inherit; font-weight: 700; text-decoration: none; border-bottom: 1px dotted currentColor; }
+.inv-credit-tech a:hover, .inv-credit-tech a:focus-visible { opacity: 1; border-bottom-style: solid; }

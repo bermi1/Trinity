@@ -29,7 +29,7 @@ export const DEMO_EVENT = {
     { kind: 'conference', label: 'Branch Managers Conference', sub: 'Main Hall · Mt. Meru Conference Centre', venue: 'Mt. Meru Hotel, Arusha', days: ['2026-12-11', '2026-12-12'], time: '' },
     { kind: 'cocktail', label: 'Cocktail Party', sub: 'The Hub', venue: 'The Hub, Arusha', days: ['2026-12-12'], time: '' }
   ],
-  sms_text: 'Dear {name}, CRDB Bank invites you to the Branch Managers Conference 2026, 11-12 Dec, Arusha. Please confirm your attendance: {link}'
+  sms_text: 'CRDB Bank invites {name} to the Branch Managers Conference, 11-12 Dec 2026, Arusha. Confirm here: {link}'
 };
 const blank = () => ({ event: DEMO_EVENT, guests: [], tickets: [], scans: [], batches: [], portal: [{ username: 'crdb', password: 'crdb-demo-2026', name: 'CRDB Bank' }], sessions: {} });
 export function demo() { try { return JSON.parse(localStorage.getItem(LK)) || blank(); } catch (e) { return blank(); } }
