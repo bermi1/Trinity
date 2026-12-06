@@ -25,17 +25,17 @@ const ABC = '23456789abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
 const rand = n => Array.from({ length: n }, () => ABC[Math.floor(Math.random() * ABC.length)]).join('');
 export const DEMO_EVENT = {
   id: EVENT, client: 'CRDB Bank', title: 'Branch Managers Conference 2026', subtitle: 'CRDB NI MIMI', tagline: 'One Team · One Ambition · One Future',
-  venue: 'Arusha, Tanzania', dates: '10 – 11 December 2026', open: true, rehearsal: true,
+  venue: 'Mt Meru Hotel, Arusha', dates: '10 – 11 December 2026', open: true, rehearsal: true,
   passes: [
-    { kind: 'conference', label: 'Branch Managers Conference', sub: 'Main Hall · Mt. Meru Conference Centre', venue: 'Mt. Meru Hotel, Arusha', days: ['2026-12-10', '2026-12-11'], time: '' },
+    { kind: 'conference', label: 'Branch Managers Conference', sub: 'Main Hall · Mt Meru Hotel', venue: 'Mt Meru Hotel, Arusha', days: ['2026-12-10', '2026-12-11'], time: '' },
     { kind: 'cocktail', label: 'Cocktail Party', sub: 'The Hub', venue: 'The Hub, Arusha', days: ['2026-12-11'], time: '' }
   ],
-  sms_text: 'CRDB Bank invites {name} to the Branch Managers Conference, 10-11 Dec 2026, Arusha. Confirm: {link}',
+  sms_text: 'CRDB Bank invites {name} to Branch Managers Conference 10-11 Dec, Mt Meru Hotel Arusha. Confirm: {link}',
   wa_template_id: '', voice_lang: 'sw', voice_caller: '',
-  voice_text: 'Habari {name}. Mimi ni {caller} kutoka CRDB Bank. Tunakukumbusha kuwa umealikwa kwenye Mkutano wa Mameneja wa Matawi wa CRDB 2026, tarehe kumi na kumi na moja Desemba, katika ukumbi wa Mount Meru, Arusha, na hafla ya cocktail tarehe kumi na moja, The Hub. Kama bado hujathibitisha, tafadhali tumia kiungo tulichokutumia kwa SMS. Asante, tukutane Arusha. CRDB ni mimi!'
+  voice_text: 'Habari {name}. Mimi ni {caller} kutoka CRDB Bank. Tunakukumbusha kuwa umealikwa kwenye Mkutano wa Mameneja wa Matawi wa CRDB 2026, tarehe kumi na kumi na moja Desemba, katika Hoteli ya Mount Meru, Arusha, na hafla ya cocktail tarehe kumi na moja, The Hub. Kama bado hujathibitisha, tafadhali tumia kiungo tulichokutumia kwa SMS. Asante, tukutane Arusha. CRDB ni mimi!'
 };
 // The voice reminder in English (the Swahili one above is the default).
-export const VOICE_EN = 'Hello {name}. This is {caller} from CRDB Bank. A friendly reminder: you are invited to the CRDB Branch Managers Conference 2026, on the tenth and eleventh of December, at the Mount Meru Conference Centre in Arusha, with the cocktail party on the eleventh at The Hub. If you have not yet confirmed, please use the link we sent you by SMS. Thank you, and see you in Arusha. CRDB ni mimi!';
+export const VOICE_EN = 'Hello {name}. This is {caller} from CRDB Bank. A friendly reminder: you are invited to the CRDB Branch Managers Conference 2026, on the tenth and eleventh of December, at the Mount Meru Hotel in Arusha, with the cocktail party on the eleventh at The Hub. If you have not yet confirmed, please use the link we sent you by SMS. Thank you, and see you in Arusha. CRDB ni mimi!';
 export const VOICE_SW = DEMO_EVENT.voice_text;
 const blank = () => ({ event: DEMO_EVENT, guests: [], tickets: [], scans: [], batches: [], portal: [{ username: 'crdb', password: 'crdb-demo-2026', name: 'CRDB Bank' }], sessions: {} });
 export function demo() { try { return JSON.parse(localStorage.getItem(LK)) || blank(); } catch (e) { return blank(); } }

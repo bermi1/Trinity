@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { getEvent, listGuests, listScans, stats } from '../api';
-import { Sign, Flags } from '../brand';
+import { Sign } from '../brand';
 import SignIn from './SignIn';
 import Overview from './Overview';
 import Guests from './Guests';
@@ -89,7 +89,6 @@ function Control({ onScanner, onSignOut, user }) {
             <p>{event ? [event.client, event.dates, event.venue].filter(Boolean).join(' · ') : ''}</p>
           </div>
           <div className="ec-top-side">
-            <Flags size={24} />
             <div className="ec-top-actions">
               <button type="button" className="ec-btn is-scan" onClick={onScanner}>Open scanner</button>
               {supabase ? <button type="button" className="ec-btn is-quiet" onClick={onSignOut} title={user.email}>Sign out</button> : <span className="ec-demo" title="No database: data is kept in this browser">Demo data</span>}

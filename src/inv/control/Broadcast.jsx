@@ -106,7 +106,7 @@ export default function Broadcast({ event, guests, selected, reload, setEvent })
         <div className="ec-card-head"><h2>3 · WhatsApp</h2></div>
         <img src={ART.whatsapp} alt="WhatsApp header: CRDB NI MIMI, Branch Managers Conference 2026" style={{ width: '100%', borderRadius: 12 }} />
         <p className="ec-small">In the Textify portal (WhatsApp section), create a template with this header image (<a href={ART.whatsapp} target="_blank" rel="noopener" download>download</a>) and a body such as:</p>
-        <blockquote className="ec-sms-quote">Dear {'{{1}}'}, CRDB Bank invites you to the Branch Managers Conference 2026, 10–11 December, Mt. Meru Conference Centre, Arusha, and the Cocktail Party on 11 December at The Hub. Please confirm and get your entry passes here: {'{{2}}'}  · CRDB NI MIMI</blockquote>
+        <blockquote className="ec-sms-quote">Dear {'{{1}}'}, CRDB Bank invites you to the Branch Managers Conference 2026, 10–11 December, Mt Meru Hotel, Arusha, and the Cocktail Party on 11 December at The Hub. Please confirm and get your entry passes here: {'{{2}}'}  · CRDB NI MIMI</blockquote>
         <p className="ec-small">Once Meta approves it, paste its template id here. <code>{'{{1}}'}</code> becomes the guest's name and <code>{'{{2}}'}</code> their personal link (e.g. {fillSms('{link}', sample)}).</p>
         <label className="ec-field"><span>Approved WhatsApp template id</span>
           <input value={tpl} placeholder="e.g. 7c1a2e2a-4b0e-4e9a-9a2e-1a2b3c4d5e6f" onChange={e => { setTpl(e.target.value); setMsg(null); }} />
