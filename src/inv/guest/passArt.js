@@ -11,16 +11,6 @@ const FOREST = '#0E3B22', GREEN = '#14843C', DEEP = '#0B4F24', INK = '#13261A', 
 const DISPLAY = "Fredoka, Montserrat, 'Segoe UI', Arial, sans-serif", BODY = "Montserrat, 'Segoe UI', Arial, sans-serif";
 const font = (w, px, fam = BODY) => `${w} ${px}px ${fam}`;
 
-// The four flags (same drawings as brand.jsx), as SVG text so the canvas can draw them.
-const STAR = 'M0-4 1.2-1.2 4-1.2 1.8.6 2.6 3.4 0 1.8-2.6 3.4-1.8.6-4-1.2-1.2-1.2z';
-const svg = body => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 48" width="144" height="96">' + body + '</svg>';
-const bstar = (x, y) => `<path transform="translate(${x} ${y}) scale(.9)" d="${STAR}" fill="#CE1126" stroke="#1EB53A" stroke-width=".7"/>`;
-const FLAGS = [
-  svg('<path d="M0 0h72v48H0z" fill="#1EB53A"/><path d="M72 0v48H0z" fill="#00A3DD"/><path d="M0 48 72 0" stroke="#FCD116" stroke-width="19"/><path d="M0 48 72 0" stroke="#000" stroke-width="12"/>'),
-  svg('<path d="M0 0h72v48H0z" fill="#1EB53A"/><path d="M0 0l36 24L72 0zM0 48l36-24 36 24z" fill="#CE1126"/><path d="M0 0l72 48M72 0 0 48" stroke="#fff" stroke-width="7"/><circle cx="36" cy="24" r="11" fill="#fff"/>' + bstar(36, 18.5) + bstar(31, 27.5) + bstar(41, 27.5)),
-  svg(`<path d="M0 0h72v48H0z" fill="#007FFF"/><path d="M-2 50 74-2" stroke="#F7D618" stroke-width="17"/><path d="M-2 50 74-2" stroke="#CE1021" stroke-width="11"/><path transform="translate(13 11) scale(1.9)" d="${STAR}" fill="#F7D618"/>`),
-  svg('<path d="M0 0h72v16H0z" fill="#00732F"/><path d="M0 16h72v16H0z" fill="#fff"/><path d="M0 32h72v16H0z" fill="#000"/><path d="M0 0h19v48H0z" fill="#FF0000"/>')
-];
 
 const load = src => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
 function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
@@ -65,7 +55,7 @@ function qr(c, text, x, y, size) {
 
 export async function drawPass({ event, guest, pass, code }) {
   try { await Promise.all([document.fonts.load(font(600, 60, 'Fredoka')), document.fonts.load(font(700, 28, 'Montserrat')), document.fonts.load(font(500, 28, 'Montserrat'))]); } catch (e) { /* system fonts then */ }
-  const [hero, sign, pattern, ...flags] = await Promise.all([load(ART.heroSm), load(ART.sign), load(ART.pattern), ...FLAGS.map(s => load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s)))]);
+  const [hero, sign, pattern] = await Promise.all([load(ART.heroSm), load(ART.sign), load(ART.pattern)]);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const c = cv.getContext('2d');
   const green = () => { if (pattern) cover(c, pattern, 0, 0, W, H); else { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#3DAE49'); g.addColorStop(1, DEEP); c.fillStyle = g; c.fillRect(0, 0, W, H); } };
@@ -124,11 +114,9 @@ export async function drawPass({ event, guest, pass, code }) {
   c.textAlign = 'center'; c.fillStyle = MUTED; c.font = font(600, 22); spaced(c, 'PASS NO.  ' + codeGroups(code), W / 2, qb + 36, 2);
   c.fillStyle = GREEN; c.font = font(700, 22); c.fillText('Show at the entrance  ·  Onyesha mlangoni', W / 2, qb + 70);
 
-  // Footer: CRDB green with the four flags.
+  // Footer: CRDB green with the tagline (no flags).
   const fg = c.createLinearGradient(0, foot, 0, cy + ch); fg.addColorStop(0, GREEN); fg.addColorStop(1, DEEP); c.fillStyle = fg; c.fillRect(cx, foot, cw, cy + ch - foot);
-  const fw = 60, fh = 40, gap = 18, fx = (W - (fw * 4 + gap * 3)) / 2;
-  flags.forEach((f, i) => { if (!f) return; const x = fx + i * (fw + gap); c.save(); rr(c, x, foot + 20, fw, fh, 5); c.clip(); c.drawImage(f, x, foot + 20, fw, fh); c.restore(); });
-  c.fillStyle = CREAM; c.font = font(700, 19); spaced(c, 'ONE TEAM  ·  ONE AMBITION  ·  ONE FUTURE', W / 2, foot + 94, 5);
+  c.fillStyle = CREAM; c.font = font(700, 19); spaced(c, 'ONE TEAM  ·  ONE AMBITION  ·  ONE FUTURE', W / 2, foot + 66, 5);
   c.restore();
 
   // Notches cut into the card at the tear line (the green pattern shows through).

@@ -187,15 +187,15 @@ describe('door scanner', () => {
     const t = await listTickets();
     const code = (i, k) => t.find(x => x.guest_id === g[i].id && x.kind === k).code;
     // Guest B already came in on day 1 (on the server, before the download).
-    expect((await scan(code(1, 'conference'), 'conference', '2026-12-11T07:00:00Z')).result).toBe('ok');
+    expect((await scan(code(1, 'conference'), 'conference', '2026-12-10T07:00:00Z')).result).toBe('ok');
     const cache = cacheTickets(t, await listScans(), await getEvent(), { [g[0].id]: '+255712000000' });
     expect(readCache().tickets).toHaveLength(t.length);
-    const day1 = '2026-12-11T08:00:00Z';
+    const day1 = '2026-12-10T08:00:00Z';
     expect(localDecide('nope', 'conference', day1, cache).result).toBe('unknown');
-    expect(localDecide(code(1, 'conference'), 'conference', day1, cache)).toMatchObject({ result: 'already', at: '2026-12-11T07:00:00.000Z', full_name: 'Guest B' });
+    expect(localDecide(code(1, 'conference'), 'conference', day1, cache)).toMatchObject({ result: 'already', at: '2026-12-10T07:00:00.000Z', full_name: 'Guest B' });
     expect(localDecide(code(0, 'cocktail'), 'conference', day1, cache)).toMatchObject({ result: 'wrong_pass', kind: 'cocktail' });
     expect(localDecide(code(0, 'cocktail'), 'cocktail', day1, cache).result).toBe('wrong_day');
-    expect(localDecide(code(0, 'conference'), 'conference', '2026-12-13T08:00:00Z', cache).result).toBe('wrong_day');
+    expect(localDecide(code(0, 'conference'), 'conference', '2026-12-12T08:00:00Z', cache).result).toBe('wrong_day');
     expect(localDecide(code(0, 'conference'), 'conference', day1, cache)).toMatchObject({ result: 'ok', full_name: 'Guest A', branch: 'Branch 0' });
     expect(localDecide(code(0, 'conference'), 'conference', day1, cache).result).toBe('already');
     expect(searchTickets(cache.tickets, '712000000', 'conference').map(x => x.full_name)).toEqual(['Guest A', 'Guest A']);
@@ -203,7 +203,7 @@ describe('door scanner', () => {
 
     // No connection: checkIn decides here and queues the scan with its time.
     const down = vi.fn(async () => ({ error: 'No connection · check the internet and try again' }));
-    const now = () => new Date('2026-12-12T07:30:00Z');
+    const now = () => new Date('2026-12-11T07:30:00Z');
     const r1 = await checkIn('TMS1:' + code(1, 'cocktail'), 'cocktail', 'Cocktail entrance · t1', { scan: down, now });
     expect(r1).toMatchObject({ result: 'ok', offline: true, full_name: 'Guest B' });
     expect(await checkIn(code(1, 'cocktail'), 'cocktail', 'x', { scan: down, now })).toMatchObject({ result: 'already', offline: true });
@@ -213,7 +213,7 @@ describe('door scanner', () => {
     const never = vi.fn();
     expect(await checkIn(code(0, 'cocktail'), 'cocktail', 'x', { scan: never, now, online: false })).toMatchObject({ result: 'ok', offline: true });
     expect(never).not.toHaveBeenCalled();
-    expect(readQueue().map(q => q.at)).toEqual(['2026-12-12T07:30:00.000Z', '2026-12-12T07:30:00.000Z']);
+    expect(readQueue().map(q => q.at)).toEqual(['2026-12-11T07:30:00.000Z', '2026-12-11T07:30:00.000Z']);
 
     // Still offline: nothing leaves the queue.
     expect(await syncQueue(down)).toMatchObject({ sent: 0, left: 2 });
@@ -222,8 +222,8 @@ describe('door scanner', () => {
     expect(res).toMatchObject({ sent: 2, left: 0 });
     expect(res.answers.map(a => a.result)).toEqual(['ok', 'ok']);
     const onServer = (await listScans()).filter(s => s.kind === 'cocktail');
-    expect(onServer.map(s => s.scanned_at)).toEqual(['2026-12-12T07:30:00.000Z', '2026-12-12T07:30:00.000Z']);
-    expect(readSeen()['2026-12-12']).toBeTruthy();
+    expect(onServer.map(s => s.scanned_at)).toEqual(['2026-12-11T07:30:00.000Z', '2026-12-11T07:30:00.000Z']);
+    expect(readSeen()['2026-12-11']).toBeTruthy();
   });
 
   it('online results come from the server and are remembered for offline', async () => {
@@ -257,11 +257,11 @@ describe('overview and settings', () => {
   it('downloads lists and makes strong portal passwords', async () => {
     const g = await seed(2);
     await answer(g[0].token, true); await saveEvent({ rehearsal: true });
-    await scan((await listTickets())[0].code, 'conference', '2026-12-11T06:05:00Z', 'Conference entrance · t1');
+    await scan((await listTickets())[0].code, 'conference', '2026-12-10T06:05:00Z', 'Conference entrance · t1');
     const s = await listScans(), ev = await getEvent();
-    expect(checkinRows(s, g, 'conference', '2026-12-11')).toEqual([{ No: 1, 'Full name': 'Guest A', Title: 'Mr', Branch: 'Branch 0', Zone: '', Phone: '+255 712 000 000', Time: '09:05', Door: 'Conference entrance · t1' }]);
+    expect(checkinRows(s, g, 'conference', '2026-12-10')).toEqual([{ No: 1, 'Full name': 'Guest A', Title: 'Mr', Branch: 'Branch 0', Zone: '', Phone: '+255 712 000 000', Time: '09:05', Door: 'Conference entrance · t1' }]);
     const st = statusRows(await listGuests(), s, ev);
-    expect(st[0]).toMatchObject({ 'Full name': 'Guest A', Answer: 'Confirmed', 'Branch Managers Conference · Fri 11 Dec': '09:05', 'Cocktail Party · Sat 12 Dec': '' });
+    expect(st[0]).toMatchObject({ 'Full name': 'Guest A', Answer: 'Confirmed', 'Branch Managers Conference · Thu 10 Dec': '09:05', 'Cocktail Party · Fri 11 Dec': '' });
     const p = strongPassword();
     expect(p).toHaveLength(14);
     expect(p).toMatch(/[-_.!]/);

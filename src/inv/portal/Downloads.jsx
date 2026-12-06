@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { fullRows, confirmedRows, noAnswerRows, checkinRows, fileName, dayLabel, n0, checkins } from './model';
-import { saveXlsx, checkinPdf } from './exports';
+import { fullRows, confirmedRows, noAnswerRows, checkinRows, dayLabel, n0, checkins } from './model';
+import { listPdf, checkinPdf } from './exports';
 import { Plank } from './charts';
 
-// Excel downloads of the guest list (and a printable PDF of a check-in list), built from the figures on screen.
+// Branded PDF downloads of the guest lists and check-in lists, built from the figures on screen.
 export default function Downloads({ event, guests }) {
   const [busy, setBusy] = useState('');
   const [err, setErr] = useState('');
@@ -21,9 +21,9 @@ export default function Downloads({ event, guests }) {
   };
   const yes = guests.filter(g => g.rsvp === 'yes').length, pending = guests.filter(g => (g.rsvp || 'pending') === 'pending').length;
   const items = [
-    ['full', 'Full guest list', 'Everyone invited, with their answer, invitation status (SMS, email, opened) and check-ins.', guests.length, () => saveXlsx(fullRows(event, guests), fileName(event, 'guests'), 'Guest list')],
-    ['yes', 'Confirmed guests', 'Guests who confirmed, with their passes and check-ins.', yes, () => saveXlsx(confirmedRows(event, guests), fileName(event, 'confirmed'), 'Confirmed')],
-    ['pending', 'No answer yet', 'Guests who have not answered, to follow up.', pending, () => saveXlsx(noAnswerRows(event, guests), fileName(event, 'no-answer'), 'No answer')]
+    ['full', 'Full guest list', 'Everyone invited, with their answer, invitation status (SMS, email, opened) and check-ins.', guests.length, () => listPdf(event, fullRows(event, guests), 'guests', 'Full guest list', `${n0(guests.length)} invited · ${n0(yes)} confirmed · ${n0(pending)} no answer yet`)],
+    ['yes', 'Confirmed guests', 'Guests who confirmed, with their passes and check-ins.', yes, () => listPdf(event, confirmedRows(event, guests), 'confirmed', 'Confirmed guests', `${n0(yes)} confirmed`)],
+    ['pending', 'No answer yet', 'Guests who have not answered, to follow up.', pending, () => listPdf(event, noAnswerRows(event, guests), 'no-answer', 'No answer yet', `${n0(pending)} to follow up`)]
   ];
 
   return (
@@ -34,11 +34,11 @@ export default function Downloads({ event, guests }) {
       <div className="pt-dl-grid">
         {items.map(([k, title, text, n, fn]) => (
           <div key={k} className="inv-card pt-dl">
-            <div className="pt-dl-icon" aria-hidden="true">XLS</div>
+            <div className="pt-dl-icon" aria-hidden="true">PDF</div>
             <h3>{title}</h3>
             <p>{text}</p>
             <p className="pt-dl-n"><b>{n0(n)}</b> {n === 1 ? 'guest' : 'guests'}</p>
-            <button className="inv-btn inv-btn-primary" disabled={!!busy} onClick={() => run(k, fn)}>{busy === k ? 'Preparing…' : 'Download Excel'}</button>
+            <button className="inv-btn inv-btn-primary" disabled={!!busy} onClick={() => run(k, fn)}>{busy === k ? 'Preparing…' : 'Download PDF'}</button>
           </div>
         ))}
         {cur && (
@@ -53,8 +53,7 @@ export default function Downloads({ event, guests }) {
             </label>
             <p className="pt-dl-n"><b>{n0(cur.n)}</b> of {n0(cur.of)} checked in</p>
             <div className="pt-dl-btns">
-              <button className="inv-btn inv-btn-primary" disabled={!!busy} onClick={() => run('ci', () => saveXlsx(checkinRows(event, guests, cur.kind, cur.day), fileName(event, 'checkin', 'xlsx', cur.kind, cur.day), 'Check-in'))}>{busy === 'ci' ? 'Preparing…' : 'Excel'}</button>
-              <button className="inv-btn inv-btn-ghost" disabled={!!busy} onClick={() => run('pdf', () => checkinPdf(event, checkinRows(event, guests, cur.kind, cur.day), cur.kind, cur.day, cur.label))}>{busy === 'pdf' ? 'Preparing…' : 'PDF'}</button>
+              <button className="inv-btn inv-btn-primary" disabled={!!busy} onClick={() => run('pdf', () => checkinPdf(event, checkinRows(event, guests, cur.kind, cur.day), cur.kind, cur.day, cur.label))}>{busy === 'pdf' ? 'Preparing…' : 'Download PDF'}</button>
             </div>
           </div>
         )}

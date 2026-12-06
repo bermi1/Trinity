@@ -32,7 +32,9 @@ function Emirates() {
 }
 const FLAGS = [['Tanzania', Tanzania], ['Burundi', Burundi], ['DR Congo', Congo], ['United Arab Emirates', Emirates]];
 
-export function Flags({ size = 30, className = '' }) {
+// The client asked for no flags: Flags renders nothing (kept so the pages that place it need no change).
+export function Flags() { return null; }
+export function FlagsRow({ size = 30, className = '' }) {
   return (
     <div className={'inv-flags ' + className} role="img" aria-label="Tanzania · Burundi · DR Congo · United Arab Emirates" style={{ '--flag': size + 'px' }}>
       {FLAGS.map(([n, F]) => <span key={n} className="inv-flag" title={n}><F /></span>)}
