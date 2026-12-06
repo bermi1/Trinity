@@ -46,7 +46,7 @@ describe('guest invitation page', () => {
     // Each part of the event, from the data.
     expect(screen.getByText('Branch Managers Conference')).toBeTruthy();
     expect(screen.getByText('Cocktail Party')).toBeTruthy();
-    expect(screen.getByText('Fri 11 – Sat 12 December 2026')).toBeTruthy();
+    expect(screen.getByText('Thu 10 – Fri 11 December 2026')).toBeTruthy();
     expect(guest().rsvp).toBe('pending');
 
     fireEvent.click(screen.getByRole('button', { name: /Confirm attendance/ }));
@@ -156,8 +156,8 @@ describe('guest page helpers', () => {
     const items = passesOf(data);
     expect(items.map(i => i.kind)).toEqual(['conference', 'cocktail']);
     const ics = icsText(api.DEMO_EVENT, items);
-    expect(ics).toMatch(/DTSTART;VALUE=DATE:20261211\r\nDTEND;VALUE=DATE:20261213/);
-    expect(ics).toMatch(/DTSTART;VALUE=DATE:20261212\r\nDTEND;VALUE=DATE:20261213/);
+    expect(ics).toMatch(/DTSTART;VALUE=DATE:20261210\r\nDTEND;VALUE=DATE:20261212/);
+    expect(ics).toMatch(/DTSTART;VALUE=DATE:20261211\r\nDTEND;VALUE=DATE:20261212/);
     expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(2);
   });
 });

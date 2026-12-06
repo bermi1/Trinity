@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
-import { filterGuests, sortGuests, options, rsvpText, passShort, dayLabel, tzTime, n0, fullRows, fileName, eventDays } from './model';
+import { filterGuests, sortGuests, options, rsvpText, passShort, dayLabel, tzTime, n0, fullRows, eventDays } from './model';
 import { passColor } from './charts';
-import { saveXlsx } from './exports';
+import { listPdf } from './exports';
 
 const PAGE = 50;
 const STATUSES = [['all', 'All'], ['yes', 'Confirmed'], ['no', 'Declined'], ['pending', 'No answer'], ['in', 'Checked in'], ['out', 'Not checked in']];
@@ -87,7 +87,7 @@ export default function Guests({ event, guests }) {
 
       <div className="pt-list-head">
         <p className="pt-count" aria-live="polite"><b>{n0(list.length)}</b> {list.length === 1 ? 'guest' : 'guests'}{filtered ? ' match' : ''}{filtered && <button className="pt-link" onClick={clear}>Clear filters</button>}</p>
-        {list.length > 0 && <button className="inv-btn inv-btn-ghost pt-btn-sm" onClick={() => saveXlsx(fullRows(event, list), fileName(event, filtered ? 'guests-selection' : 'guests'))}>Download this list (Excel)</button>}
+        {list.length > 0 && <button className="inv-btn inv-btn-ghost pt-btn-sm" onClick={() => listPdf(event, fullRows(event, list), filtered ? 'guests-selection' : 'guests', filtered ? 'Guest list (selection)' : 'Full guest list')}>Download this list (PDF)</button>}
       </div>
 
       {!guests.length ? (

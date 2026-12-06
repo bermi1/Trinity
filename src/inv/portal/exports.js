@@ -1,4 +1,4 @@
-// Downloads: Excel files (SheetJS) and a printable check-in PDF (jsPDF), both loaded only when asked for.
+// Downloads: branded PDF lists (jsPDF) and, kept for other uses, Excel files (SheetJS); loaded only when asked for.
 import { fileName, dayLabel, tzTime } from './model';
 
 // Saves rows as an .xlsx with sensible column widths and a frozen header row.
@@ -49,4 +49,44 @@ export async function checkinPdf(event, rows, kind, day, label) {
     }
   });
   doc.save(fileName(event, 'checkin', 'pdf', kind, day));
+}
+
+// Any guest list as a branded landscape A4 PDF: CRDB green header with the event, a summary line, a striped
+// table (empty columns left out), and a footer with the print time and page numbers.
+export async function listPdf(event, all, what, title, summary = '') {
+  const [{ jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
+  const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape', compress: true });
+  const W = 297, H = 210, M = 12, GREEN = [20, 132, 60], DEEP = [11, 79, 36], WOOD = [122, 78, 45], MUTED = [92, 107, 96];
+  const keep = Object.keys(all[0] || {}).filter(c => all.some(r => String(r[c] || '') !== ''));
+  doc.setFillColor(...DEEP); doc.rect(0, 0, W, 30, 'F');
+  doc.setFillColor(...WOOD); doc.rect(0, 30, W, 1.6, 'F');
+  doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(9);
+  doc.text('CRDB NI MIMI', M, 9);
+  doc.setFontSize(16); doc.text(clean((event.client || 'CRDB Bank') + ' - ' + (event.title || '')), M, 17);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
+  doc.text(clean([event.dates, event.venue].filter(Boolean).join(' - ')), M, 24);
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text(clean(title), W - M, 15, { align: 'right' });
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.text(clean(summary || (all.length + (all.length === 1 ? ' guest' : ' guests'))), W - M, 22, { align: 'right' });
+  autoTable(doc, {
+    startY: 37, margin: { left: M, right: M, bottom: 14 },
+    head: [['#', ...keep]],
+    body: all.length ? all.map((r, i) => [i + 1, ...keep.map(c => clean(r[c]))]) : [['', 'No guests in this list yet']],
+    styles: { font: 'helvetica', fontSize: keep.length > 10 ? 7 : 8.5, cellPadding: 1.6, textColor: [19, 38, 26], overflow: 'linebreak', lineColor: [226, 220, 204], lineWidth: 0.1 },
+    headStyles: { fillColor: GREEN, textColor: 255, fontStyle: 'bold' },
+    alternateRowStyles: { fillColor: [247, 243, 232] },
+    columnStyles: { 0: { cellWidth: 8, halign: 'right', textColor: MUTED } },
+    didParseCell: d => {
+      if (d.section !== 'body') return;
+      const v = d.cell.raw;
+      if (v === 'Confirmed' || v === 'Yes') { d.cell.styles.textColor = GREEN; d.cell.styles.fontStyle = 'bold'; }
+      if (v === 'Declined') d.cell.styles.textColor = [176, 42, 42];
+    },
+    didDrawPage: () => {
+      doc.setFillColor(...DEEP); doc.rect(0, H - 9, W, 9, 'F');
+      doc.setFontSize(7.5); doc.setTextColor(255, 255, 255);
+      doc.text(clean('Printed ' + dayLabel(new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10), true) + ' ' + tzTime(new Date().toISOString()) + ' (Tanzania time) - Event experience by Trinity Mark Solutions - Technology partner Bermi Techs'), M, H - 3.5);
+      doc.text('Page ' + doc.getNumberOfPages(), W - M, H - 3.5, { align: 'right' });
+    }
+  });
+  doc.save(fileName(event, what, 'pdf'));
 }

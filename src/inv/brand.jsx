@@ -9,7 +9,8 @@ export const ART = {
   heroSm: '/inv/crdb/hero-sm.webp',    // same, 1200 wide (phones)
   banner: '/inv/crdb/banner.webp',     // misty savanna with the sign and the jacketed building
   pattern: '/inv/crdb/pattern.webp',   // CRDB green with the X pattern
-  logoWhite: '/inv/crdb/logo-white.png'
+  logoWhite: '/inv/crdb/logo-white.png',
+  whatsapp: '/inv/crdb/whatsapp-header.jpg'  // WhatsApp template header (1200×628)
 };
 
 // Colours (also CSS variables in theme.css).
@@ -31,7 +32,9 @@ function Emirates() {
 }
 const FLAGS = [['Tanzania', Tanzania], ['Burundi', Burundi], ['DR Congo', Congo], ['United Arab Emirates', Emirates]];
 
-export function Flags({ size = 30, className = '' }) {
+// The client asked for no flags: Flags renders nothing (kept so the pages that place it need no change).
+export function Flags() { return null; }
+export function FlagsRow({ size = 30, className = '' }) {
   return (
     <div className={'inv-flags ' + className} role="img" aria-label="Tanzania · Burundi · DR Congo · United Arab Emirates" style={{ '--flag': size + 'px' }}>
       {FLAGS.map(([n, F]) => <span key={n} className="inv-flag" title={n}><F /></span>)}

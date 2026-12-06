@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { getEvent, listGuests, listScans, stats } from '../api';
-import { Sign, Flags } from '../brand';
+import { Sign } from '../brand';
 import SignIn from './SignIn';
 import Overview from './Overview';
 import Guests from './Guests';
 import Sms from './Sms';
+import Broadcast from './Broadcast';
 import Email from './Email';
 import Downloads from './Downloads';
 import Scanner from './Scanner';
@@ -15,7 +16,7 @@ import { readCache } from './scanlogic';
 import { Note } from './ui';
 import './control.css';
 
-const TABS = [['overview', 'Overview'], ['guests', 'Guests'], ['sms', 'SMS'], ['email', 'Email'], ['downloads', 'Downloads']];
+const TABS = [['overview', 'Overview'], ['guests', 'Guests'], ['sms', 'SMS'], ['broadcast', 'WhatsApp & Voice'], ['email', 'Email'], ['downloads', 'Downloads']];
 const isScanPath = () => /\/scan\/?$/.test(location.pathname) || location.hash === '#scan';
 const tabFromHash = () => { const h = location.hash.slice(1); return TABS.some(t => t[0] === h) ? h : 'overview'; };
 
@@ -88,7 +89,6 @@ function Control({ onScanner, onSignOut, user }) {
             <p>{event ? [event.client, event.dates, event.venue].filter(Boolean).join(' · ') : ''}</p>
           </div>
           <div className="ec-top-side">
-            <Flags size={24} />
             <div className="ec-top-actions">
               <button type="button" className="ec-btn is-scan" onClick={onScanner}>Open scanner</button>
               {supabase ? <button type="button" className="ec-btn is-quiet" onClick={onSignOut} title={user.email}>Sign out</button> : <span className="ec-demo" title="No database: data is kept in this browser">Demo data</span>}
@@ -106,6 +106,7 @@ function Control({ onScanner, onSignOut, user }) {
           tab === 'overview' ? <Overview {...props} /> :
           tab === 'guests' ? <Guests {...props} /> :
           tab === 'sms' ? <Sms {...props} /> :
+          tab === 'broadcast' ? <Broadcast {...props} /> :
           tab === 'email' ? <Email {...props} /> :
           <Downloads {...props} />
         )}
