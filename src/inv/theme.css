@@ -21,8 +21,8 @@
 .inv-bg-green { color: #fff; background: url('/inv/crdb/pattern.webp') center / cover fixed, linear-gradient(180deg, var(--inv-bright), var(--inv-deep)); }
 
 .inv-sign { display: block; max-width: 100%; height: auto; margin: 0 auto; filter: drop-shadow(0 14px 18px rgba(30, 18, 8, .28)); transform-origin: 50% 0; }
-.inv-swing { animation: inv-swing 6s ease-in-out infinite; }
-@keyframes inv-swing { 0%, 100% { transform: rotate(-1.1deg); } 50% { transform: rotate(1.1deg); } }
+.inv-swing { animation: inv-swing 4.2s ease-in-out infinite; }
+@keyframes inv-swing { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
 @media (prefers-reduced-motion: reduce) { .inv-swing { animation: none; } }
 
 .inv-flags { display: flex; gap: calc(var(--flag) * .32); justify-content: center; align-items: center; }
