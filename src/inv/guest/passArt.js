@@ -1,0 +1,174 @@
+// The guest's pass as an image (1080×1600), drawn in the browser so it can be kept in the phone's gallery
+// and shown at the door without a connection; the same images make the PDF. Loaded only when the guest saves,
+// so the page itself stays light on 3G.
+import QRCode from 'qrcode';
+import { passQr } from '../api';
+import { ART } from '../brand';
+import { daysText, guestName, roleLine, codeGroups, placeLines, slug } from './format';
+
+const W = 1080, H = 1600, M = 40; // canvas and the margin around the card
+const FOREST = '#0E3B22', GREEN = '#14843C', DEEP = '#0B4F24', INK = '#13261A', MUTED = '#5C6B60', CREAM = '#FFF8EC', GOLD = '#E3C46A';
+const DISPLAY = "Fredoka, Montserrat, 'Segoe UI', Arial, sans-serif", BODY = "Montserrat, 'Segoe UI', Arial, sans-serif";
+const font = (w, px, fam = BODY) => `${w} ${px}px ${fam}`;
+
+// The four flags (same drawings as brand.jsx), as SVG text so the canvas can draw them.
+const STAR = 'M0-4 1.2-1.2 4-1.2 1.8.6 2.6 3.4 0 1.8-2.6 3.4-1.8.6-4-1.2-1.2-1.2z';
+const svg = body => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 48" width="144" height="96">' + body + '</svg>';
+const bstar = (x, y) => `<path transform="translate(${x} ${y}) scale(.9)" d="${STAR}" fill="#CE1126" stroke="#1EB53A" stroke-width=".7"/>`;
+const FLAGS = [
+  svg('<path d="M0 0h72v48H0z" fill="#1EB53A"/><path d="M72 0v48H0z" fill="#00A3DD"/><path d="M0 48 72 0" stroke="#FCD116" stroke-width="19"/><path d="M0 48 72 0" stroke="#000" stroke-width="12"/>'),
+  svg('<path d="M0 0h72v48H0z" fill="#1EB53A"/><path d="M0 0l36 24L72 0zM0 48l36-24 36 24z" fill="#CE1126"/><path d="M0 0l72 48M72 0 0 48" stroke="#fff" stroke-width="7"/><circle cx="36" cy="24" r="11" fill="#fff"/>' + bstar(36, 18.5) + bstar(31, 27.5) + bstar(41, 27.5)),
+  svg(`<path d="M0 0h72v48H0z" fill="#007FFF"/><path d="M-2 50 74-2" stroke="#F7D618" stroke-width="17"/><path d="M-2 50 74-2" stroke="#CE1021" stroke-width="11"/><path transform="translate(13 11) scale(1.9)" d="${STAR}" fill="#F7D618"/>`),
+  svg('<path d="M0 0h72v16H0z" fill="#00732F"/><path d="M0 16h72v16H0z" fill="#fff"/><path d="M0 32h72v16H0z" fill="#000"/><path d="M0 0h19v48H0z" fill="#FF0000"/>')
+];
+
+const load = src => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+// Draws an image filling the box, cropped like CSS background-size: cover (fx/fy: which part to keep).
+function cover(c, img, x, y, w, h, fx = 0.5, fy = 0.5) {
+  const s = Math.max(w / img.width, h / img.height), sw = w / s, sh = h / s;
+  c.drawImage(img, (img.width - sw) * fx, (img.height - sh) * fy, sw, sh, x, y, w, h);
+}
+function wrap(c, text, max) {
+  const out = []; let cur = '';
+  String(text || '').split(/\s+/).filter(Boolean).forEach(w => { const t = cur ? cur + ' ' + w : w; if (c.measureText(t).width > max && cur) { out.push(cur); cur = w; } else cur = t; });
+  if (cur) out.push(cur);
+  return out;
+}
+function fit(c, text, weight, px, min, max, fam) { let s = px; c.font = font(weight, s, fam); while (c.measureText(text).width > max && s > min) { s -= 2; c.font = font(weight, s, fam); } return s; }
+function spaced(c, text, x, y, spacing) { c.letterSpacing = spacing + 'px'; c.fillText(text, x, y); c.letterSpacing = '0px'; }
+
+// A wooden plank, like the sign: warm gradient, grain lines and two nails.
+function plank(c, x, y, w, h) {
+  const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#94613A'); g.addColorStop(0.55, '#7A4E2D'); g.addColorStop(1, '#4A2E19');
+  c.fillStyle = g; c.fillRect(x, y, w, h);
+  c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.lineWidth = 2;
+  for (let i = 0; i < 14; i++) {
+    const yy = y + 6 + i * (h / 14), a = 3 + (i * 7) % 5;
+    c.strokeStyle = i % 3 ? 'rgba(40,20,6,.16)' : 'rgba(255,230,200,.08)';
+    c.beginPath(); for (let xx = x; xx <= x + w; xx += 24) c.lineTo(xx, yy + Math.sin((xx + i * 53) / 70) * a); c.stroke();
+  }
+  c.restore();
+  c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(x, y, w, 2); c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x, y + h - 3, w, 3);
+  [x + 34, x + w - 34].forEach(nx => { const r = c.createRadialGradient(nx - 3, y + h / 2 - 3, 1, nx, y + h / 2, 9); r.addColorStop(0, '#E6E1D8'); r.addColorStop(1, '#5A544C'); c.fillStyle = r; c.beginPath(); c.arc(nx, y + h / 2, 9, 0, Math.PI * 2); c.fill(); });
+}
+
+// The QR drawn module by module (sharp at any size), dark green on white with the standard 4-module quiet zone.
+function qr(c, text, x, y, size) {
+  const q = QRCode.create(text, { errorCorrectionLevel: 'Q' }), n = q.modules.size, cell = Math.floor(size / (n + 8)), real = cell * (n + 8), ox = x + (size - real) / 2, oy = y + (size - real) / 2;
+  c.fillStyle = '#fff'; rr(c, ox, oy, real, real, 18); c.fill();
+  c.strokeStyle = 'rgba(14,59,34,.14)'; c.lineWidth = 2; c.stroke();
+  c.fillStyle = FOREST;
+  for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.modules.data[r * n + k]) c.fillRect(ox + (k + 4) * cell, oy + (r + 4) * cell, cell, cell);
+  return real;
+}
+
+export async function drawPass({ event, guest, pass, code }) {
+  try { await Promise.all([document.fonts.load(font(600, 60, 'Fredoka')), document.fonts.load(font(700, 28, 'Montserrat')), document.fonts.load(font(500, 28, 'Montserrat'))]); } catch (e) { /* system fonts then */ }
+  const [hero, sign, pattern, ...flags] = await Promise.all([load(ART.heroSm), load(ART.sign), load(ART.pattern), ...FLAGS.map(s => load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s)))]);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const c = cv.getContext('2d');
+  const green = () => { if (pattern) cover(c, pattern, 0, 0, W, H); else { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#3DAE49'); g.addColorStop(1, DEEP); c.fillStyle = g; c.fillRect(0, 0, W, H); } };
+
+  // Green CRDB pattern around a cream card with a soft shadow.
+  green();
+  const cx = M, cy = M, cw = W - 2 * M, ch = H - 2 * M - 24;
+  c.save(); c.shadowColor = 'rgba(0,30,10,.45)'; c.shadowBlur = 40; c.shadowOffsetY = 14; rr(c, cx, cy, cw, ch, 36); c.fillStyle = '#fff'; c.fill(); c.restore();
+  c.save(); rr(c, cx, cy, cw, ch, 36); c.clip();
+
+  // Savanna photo with the sign hanging from the top edge.
+  const hh = 390;
+  if (hero) cover(c, hero, cx, cy, cw, hh, 0.62, 0.7); else { c.fillStyle = '#E9DFC8'; c.fillRect(cx, cy, cw, hh); }
+  const g = c.createLinearGradient(0, cy, 0, cy + hh); g.addColorStop(0, 'rgba(255,255,255,.7)'); g.addColorStop(0.5, 'rgba(255,255,255,.15)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = g; c.fillRect(cx, cy, cw, hh);
+  if (sign) { const sw = 570, sh = sw * sign.height / sign.width; c.save(); c.shadowColor = 'rgba(30,18,8,.35)'; c.shadowBlur = 24; c.shadowOffsetY = 12; c.drawImage(sign, (W - sw) / 2, cy - 4, sw, sh); c.restore(); }
+
+  // The plank with the pass name.
+  const py = cy + hh, ph = 122;
+  plank(c, cx, py, cw, ph);
+  c.textAlign = 'center'; c.fillStyle = GOLD; c.font = font(700, 20); spaced(c, 'PASS  ·  PASI YA KUINGIA', W / 2, py + 42, 7);
+  c.fillStyle = CREAM; c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowOffsetY = 2; const ls = fit(c, pass.label || '', 600, 52, 32, cw - 140, DISPLAY);
+  c.font = font(600, ls, DISPLAY); c.fillText(pass.label || '', W / 2, py + 96); c.shadowColor = 'transparent'; c.shadowOffsetY = 0;
+
+  // Who: name, title and branch.
+  let y = py + ph + 64;
+  c.fillStyle = GREEN; c.font = font(700, 20); spaced(c, 'GUEST  ·  MGENI', W / 2, y, 6);
+  const name = guestName(guest), max = cw - 120;
+  const ns = fit(c, name, 600, 64, 44, max, DISPLAY); c.font = font(600, ns, DISPLAY); c.fillStyle = INK;
+  wrap(c, name, max).slice(0, 2).forEach((l, i) => c.fillText(l, W / 2, y + 70 + i * (ns + 6)));
+  y += 70 + (Math.min(2, wrap(c, name, max).length) - 1) * (ns + 6);
+  const role = roleLine(guest);
+  if (role) { c.font = font(600, 26); c.fillStyle = MUTED; c.fillText(wrap(c, role, max)[0], W / 2, y + 46); y += 46; }
+
+  // When and where, in two columns.
+  c.textAlign = 'left'; y += 64;
+  const col = (x, label, main, sub, w) => {
+    c.fillStyle = GREEN; c.font = font(700, 18); spaced(c, label, x, y, 4);
+    c.fillStyle = INK; c.font = font(700, 27); let yy = y + 40;
+    wrap(c, main, w).slice(0, 2).forEach(l => { c.fillText(l, x, yy); yy += 35; });
+    if (sub) { c.fillStyle = MUTED; c.font = font(500, 23); wrap(c, sub, w).slice(0, 2).forEach(l => { c.fillText(l, x, yy); yy += 30; }); }
+    return yy;
+  };
+  const multi = (pass.days || []).length > 1, place = placeLines(pass);
+  const end = Math.max(
+    col(cx + 64, 'DATE  ·  TAREHE', daysText(pass.days) || event.dates || '', [pass.time, multi ? 'Scanned each day' : ''].filter(Boolean).join(' · '), 440),
+    col(cx + 520, 'VENUE  ·  UKUMBI', place[0] || event.venue || '', place[1] || '', cw - 520 - 56)
+  );
+
+  // Tear line with two notches, then the QR.
+  const ty = Math.max(end + 14, y + 150), foot = cy + ch - 118;
+  c.strokeStyle = 'rgba(19,38,26,.22)'; c.setLineDash([14, 12]); c.lineWidth = 3; c.beginPath(); c.moveTo(cx + 48, ty); c.lineTo(cx + cw - 48, ty); c.stroke(); c.setLineDash([]);
+  const qs = Math.min(440, foot - ty - 124);
+  const real = qr(c, passQr(code), (W - qs) / 2, ty + 28, qs);
+  const qb = ty + 28 + (qs + real) / 2;
+  c.textAlign = 'center'; c.fillStyle = MUTED; c.font = font(600, 22); spaced(c, 'PASS NO.  ' + codeGroups(code), W / 2, qb + 36, 2);
+  c.fillStyle = GREEN; c.font = font(700, 22); c.fillText('Show at the entrance  ·  Onyesha mlangoni', W / 2, qb + 70);
+
+  // Footer: CRDB green with the four flags.
+  const fg = c.createLinearGradient(0, foot, 0, cy + ch); fg.addColorStop(0, GREEN); fg.addColorStop(1, DEEP); c.fillStyle = fg; c.fillRect(cx, foot, cw, cy + ch - foot);
+  const fw = 60, fh = 40, gap = 18, fx = (W - (fw * 4 + gap * 3)) / 2;
+  flags.forEach((f, i) => { if (!f) return; const x = fx + i * (fw + gap); c.save(); rr(c, x, foot + 20, fw, fh, 5); c.clip(); c.drawImage(f, x, foot + 20, fw, fh); c.restore(); });
+  c.fillStyle = CREAM; c.font = font(700, 19); spaced(c, 'ONE TEAM  ·  ONE AMBITION  ·  ONE FUTURE', W / 2, foot + 94, 5);
+  c.restore();
+
+  // Notches cut into the card at the tear line (the green pattern shows through).
+  c.save(); c.beginPath(); c.arc(cx, ty, 24, 0, Math.PI * 2); c.arc(cx + cw, ty, 24, 0, Math.PI * 2); c.clip(); green(); c.restore();
+  c.fillStyle = 'rgba(255,255,255,.75)'; c.font = font(600, 17); c.textAlign = 'center'; c.fillText('Event experience by Trinity Mark Solutions', W / 2, H - 22); c.textAlign = 'left';
+  return cv;
+}
+
+const fileName = (pass, guest, ext) => ['CRDB', slug(pass.label) || 'Pass', slug(guest.full_name)].filter(Boolean).join('-') + '.' + ext;
+const blobOf = (cv, type, q) => new Promise((res, rej) => cv.toBlob(b => (b ? res(b) : rej(new Error('image'))), type, q));
+
+export function download(blob, name) {
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+// iPhones have no Downloads folder for images: the share sheet ("Save Image") is the way into Photos there.
+async function keep(blob, name, title) {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent || '');
+  if (ios && navigator.canShare) {
+    const file = new File([blob], name, { type: blob.type });
+    if (navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  }
+  download(blob, name);
+}
+
+export async function savePass(args) {
+  const cv = await drawPass(args);
+  await keep(await blobOf(cv, 'image/png'), fileName(args.pass, args.guest, 'png'), args.pass.label);
+}
+
+// Every pass in one PDF, one pass per page (JPEG keeps the file small for phones on 3G).
+export async function savePdf({ event, guest, passes }) {
+  const { jsPDF } = await import('jspdf');
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: [W / 2, H / 2], compress: true });
+  for (let i = 0; i < passes.length; i++) {
+    const cv = await drawPass({ event, guest, pass: passes[i].pass, code: passes[i].code });
+    if (i) doc.addPage([W / 2, H / 2], 'portrait');
+    doc.addImage(cv.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, W / 2, H / 2);
+  }
+  const blob = doc.output('blob');
+  await keep(blob, ['CRDB', 'Passes', slug(guest.full_name)].filter(Boolean).join('-') + '.pdf', event.title || 'Passes');
+}
