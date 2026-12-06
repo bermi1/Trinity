@@ -45,15 +45,17 @@ Deno.serve(async (req) => {
   if (!input.event || !ids.length) return json({ ok: false, error: "Choose the guests to text" }, 400);
   if (ids.length > MAX_IDS) return json({ ok: false, error: `At most ${MAX_IDS} guests per send` }, 400);
 
-  const { data: ev } = await db.from("inv_events").select("id, sms_text").eq("id", input.event).maybeSingle();
-  if (!ev) return json({ ok: false, error: "Event not found" }, 404);
-  const { data: guests, error } = await db.from("inv_guests").select("id, token, full_name, title, phone").eq("event_id", ev.id).in("id", ids);
+  // The invitation tables live in schema `inv` (not exposed): read and write through the two inv_sms_* functions.
+  const { data: tg, error } = await db.rpc("inv_sms_targets", { p_event: input.event, p_ids: ids });
   if (error) return json({ ok: false, error: error.message }, 500);
+  if (!tg || !tg.found) return json({ ok: false, error: "Event not found" }, 404);
+  const guests: { id: string; token: string; full_name: string; title: string; phone: string }[] = tg.guests || [];
+  const mark = (pids: string[], status: string, err = "", ref = "") => db.rpc("inv_sms_mark", { p_ids: pids, p_status: status, p_error: err, p_ref: ref });
 
   const base = (await setting(db, "INV_BASE_URL", "https://trinityssite.vercel.app")).replace(/\/+$/, "");
-  const text = ev.sms_text || "Dear {name}, you are invited. Please confirm your attendance: {link}";
+  const text = tg.sms_text || "Dear {name}, you are invited. Please confirm your attendance: {link}";
   const out: { id: string; receiver: string; content: string }[] = [], bad: string[] = [];
-  (guests || []).forEach(g => {
+  guests.forEach(g => {
     const n = local(g.phone || "");
     if (!valid(n)) { bad.push(g.id); return; }
     const name = [g.title, g.full_name].filter(Boolean).join(" ").trim() || "Guest";
@@ -61,8 +63,7 @@ Deno.serve(async (req) => {
   });
   if (input.dry) return json({ ok: true, dry: true, would_send: out.length, invalid: bad.length, sample: out[0] && out[0].content });
 
-  const now = new Date().toISOString();
-  if (bad.length) await db.from("inv_guests").update({ sms_status: "failed", sms_at: now, sms_error: "No valid phone number" }).in("id", bad);
+  if (bad.length) await mark(bad, "failed", "No valid phone number");
   if (!out.length) return json({ ok: true, sent: 0, failed: bad.length });
 
   const key = await setting(db, "TEXTIFY_API_KEY"), SENDER = await setting(db, "TEXTIFY_SENDER", "TMS");
@@ -80,8 +81,8 @@ Deno.serve(async (req) => {
       if (!ok) why = String(typeof body === "string" ? body : JSON.stringify(body)).slice(0, 300);
     } catch (e) { why = String((e as Error).message || e).slice(0, 300); }
     const at = new Date().toISOString();
-    if (ok) { sent += part.length; await db.from("inv_guests").update({ sms_status: "sent", sms_at: at, sms_error: "", sms_ref: "textify " + at }).in("id", pids); }
-    else { failed += part.length; errors.push(why); await db.from("inv_guests").update({ sms_status: "failed", sms_at: at, sms_error: why || "SMS service refused" }).in("id", pids); }
+    if (ok) { sent += part.length; await mark(pids, "sent", "", "textify " + at); }
+    else { failed += part.length; errors.push(why); await mark(pids, "failed", why || "SMS service refused"); }
   }
   return json({ ok: failed === 0, sent, failed, errors: errors.slice(0, 3) });
 });

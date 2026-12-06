@@ -1,5 +1,6 @@
 // Invitation events (RSVP) data: one module for the guest page, the client portal and TMS Event Control.
-// Live: the Supabase tables inv_* and functions inv_* (migration 20261206000000_invitations.sql).
+// Live: the tables live in their own schema `inv` (never touched directly, apart from the office system's tables);
+// this module only calls the public.inv_* functions (migrations 20261206000000 and 20261206100000).
 // Without a database (demo and tests) everything is kept in this browser with the same rules as the server.
 import { supabase } from '../lib/supabase';
 
@@ -112,13 +113,13 @@ export const portalGuests = () => portalCall('inv_portal_guests', d => d.guests.
 // ——— TMS staff (signed in with an office account) ———
 export async function getEvent(id = EVENT) {
   if (!supabase) return demo().event;
-  const { data, error } = await supabase.from('inv_events').select('*').eq('id', id).maybeSingle();
+  const { data, error } = await supabase.rpc('inv_event_get', { p_event: id });
   if (error) return fail(error);
   return data;
 }
 export async function saveEvent(patch, id = EVENT) {
   if (!supabase) { const d = demo(); d.event = Object.assign({}, d.event, patch); saveDemo(d); return ''; }
-  const { error } = await supabase.from('inv_events').update(patch).eq('id', id);
+  const { error } = await supabase.rpc('inv_event_save', { p_event: id, p_patch: patch });
   return error ? clean(error) : '';
 }
 
@@ -127,9 +128,9 @@ export async function listGuests(id = EVENT) {
   if (!supabase) return demo().guests.slice().sort((a, b) => a.full_name.localeCompare(b.full_name));
   const out = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabase.from('inv_guests').select('*').eq('event_id', id).order('full_name').order('id').range(from, from + 999);
+    const { data, error } = await supabase.rpc('inv_guests_list', { p_event: id, p_offset: from, p_limit: 1000 });
     if (error) return fail(error);
-    out.push(...data); if (data.length < 1000) return out;
+    const rows = data || []; out.push(...rows); if (rows.length < 1000) return out;
   }
 }
 
@@ -155,35 +156,35 @@ export async function importGuests(rows, id = EVENT) {
     saveDemo(d); return { added: adds.length, updated: updates.length };
   }
   for (let i = 0; i < adds.length; i += 200) {
-    const { error } = await supabase.from('inv_guests').insert(adds.slice(i, i + 200).map(r => Object.assign({ event_id: id }, r)));
+    const { error } = await supabase.rpc('inv_guests_add', { p_event: id, p_rows: adds.slice(i, i + 200) });
     if (error) return fail(error);
   }
-  for (const u of updates) { const { error } = await supabase.from('inv_guests').update(u.row).eq('id', u.id); if (error) return fail(error); }
+  for (const u of updates) { const { error } = await supabase.rpc('inv_guests_update', { p_event: id, p_ids: [u.id], p_patch: u.row }); if (error) return fail(error); }
   return { added: adds.length, updated: updates.length };
 }
 
-export async function updateGuest(gid, patch) {
+export async function updateGuest(gid, patch, id = EVENT) {
   if (!supabase) { const d = demo(), g = d.guests.find(x => x.id === gid); if (g) Object.assign(g, patch); saveDemo(d); return ''; }
-  const { error } = await supabase.from('inv_guests').update(patch).eq('id', gid);
+  const { error } = await supabase.rpc('inv_guests_update', { p_event: id, p_ids: [gid], p_patch: patch });
   return error ? clean(error) : '';
 }
-export async function removeGuest(gid) {
+export async function removeGuest(gid, id = EVENT) {
   if (!supabase) { const d = demo(); d.guests = d.guests.filter(x => x.id !== gid); d.tickets = d.tickets.filter(t => t.guest_id !== gid); d.scans = d.scans.filter(s => s.guest_id !== gid); saveDemo(d); return ''; }
-  const { error } = await supabase.from('inv_guests').delete().eq('id', gid);
+  const { error } = await supabase.rpc('inv_guest_remove', { p_event: id, p_id: gid });
   return error ? clean(error) : '';
 }
 
 // Emails go out by mail merge (no email service): staff mark them here. status: 'sent' | 'bounced' | 'none'.
-export async function markEmails(ids, status) {
+export async function markEmails(ids, status, id = EVENT) {
   const patch = { email_status: status, email_at: status === 'none' ? null : new Date().toISOString() };
   if (!supabase) { const d = demo(); d.guests.forEach(g => { if (ids.includes(g.id)) Object.assign(g, patch); }); saveDemo(d); return ''; }
-  for (let i = 0; i < ids.length; i += 200) { const { error } = await supabase.from('inv_guests').update(patch).in('id', ids.slice(i, i + 200)); if (error) return clean(error); }
+  for (let i = 0; i < ids.length; i += 200) { const { error } = await supabase.rpc('inv_guests_update', { p_event: id, p_ids: ids.slice(i, i + 200), p_patch: { email_status: status } }); if (error) return clean(error); }
   return '';
 }
 export async function addEmailBatch(sent, note = '', id = EVENT) {
   const n = Math.max(0, Math.round(+sent || 0));
   if (!supabase) { const d = demo(); d.batches.push({ id: d.batches.length + 1, event_id: id, sent: n, note, at: new Date().toISOString() }); saveDemo(d); return ''; }
-  const { error } = await supabase.from('inv_email_batches').insert({ event_id: id, sent: n, note });
+  const { error } = await supabase.rpc('inv_email_batch_add', { p_event: id, p_sent: n, p_note: note });
   return error ? clean(error) : '';
 }
 
@@ -197,10 +198,11 @@ export async function listTickets(id = EVENT) {
   if (!supabase) { const d = demo(); return d.tickets.map(t => { const g = d.guests.find(x => x.id === t.guest_id) || {}; return { code: t.code, kind: t.kind, guest_id: t.guest_id, full_name: g.full_name, title: g.title, branch: g.branch, category: g.category, rsvp: g.rsvp }; }); }
   const out = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabase.from('inv_tickets').select('code, kind, guest_id, inv_guests(full_name, title, branch, category, rsvp)').eq('event_id', id).order('id').range(from, from + 999);
+    const { data, error } = await supabase.rpc('inv_tickets_list', { p_event: id, p_offset: from, p_limit: 1000 });
     if (error) return fail(error);
-    out.push(...data.map(t => Object.assign({ code: t.code, kind: t.kind, guest_id: t.guest_id }, t.inv_guests || {})));
-    if (data.length < 1000) return out;
+    const rows = data || [];
+    out.push(...rows.map(t => ({ code: t.code, kind: t.kind, guest_id: t.guest_id, full_name: t.full_name, title: t.title, branch: t.branch, category: t.category, rsvp: t.rsvp })));
+    if (rows.length < 1000) return out;
   }
 }
 
@@ -229,9 +231,9 @@ export async function listScans(id = EVENT) {
   if (!supabase) return demo().scans.slice();
   const out = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabase.from('inv_scans').select('*').eq('event_id', id).order('scanned_at').range(from, from + 999);
+    const { data, error } = await supabase.rpc('inv_scans_list', { p_event: id, p_offset: from, p_limit: 1000 });
     if (error) return fail(error);
-    out.push(...data); if (data.length < 1000) return out;
+    const rows = data || []; out.push(...rows); if (rows.length < 1000) return out;
   }
 }
 export async function clearScans(id = EVENT) {
