@@ -39,6 +39,7 @@ export default function App() {
   const go = scan => {
     const base = location.pathname.replace(/\/scan\/?$/, '');
     if (/^\/tms\/events/.test(location.pathname)) history.pushState(null, '', scan ? '/tms/events/scan' : '/tms/events');
+    else if (/^\/crdb-bmc-2026\//.test(location.pathname)) history.pushState(null, '', scan ? '/crdb-bmc-2026/scan' : '/crdb-bmc-2026/control');
     else history.pushState(null, '', base + (scan ? '#scan' : ''));
     setScanView(scan);
   };

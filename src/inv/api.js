@@ -13,8 +13,9 @@ const fail = e => ({ error: offline(e) ? 'No connection · check the internet an
 export const digits = v => String(v || '').replace(/\D/g, '');
 // The same number written as 07…, 7… or +255 7… is one person: compare the last 9 digits.
 export const phoneKey = v => digits(v).slice(-9);
-// The guest's personal link (the secret token is the whole path).
-export const inviteUrl = token => (typeof location !== 'undefined' ? location.origin : '') + '/i/' + token;
+// The guest's personal link: the event's short name, then the secret token (old /i/ links keep working).
+export const INVITE_PATH = '/bmc26/';
+export const inviteUrl = token => (typeof location !== 'undefined' ? location.origin : '') + INVITE_PATH + token;
 export const passQr = code => QR_PREFIX + code;
 export const tzDay = (d = new Date()) => new Date(d.getTime() + 3 * 36e5).toISOString().slice(0, 10);
 
@@ -29,7 +30,7 @@ export const DEMO_EVENT = {
     { kind: 'conference', label: 'Branch Managers Conference', sub: 'Main Hall · Mt. Meru Conference Centre', venue: 'Mt. Meru Hotel, Arusha', days: ['2026-12-11', '2026-12-12'], time: '' },
     { kind: 'cocktail', label: 'Cocktail Party', sub: 'The Hub', venue: 'The Hub, Arusha', days: ['2026-12-12'], time: '' }
   ],
-  sms_text: 'CRDB Bank invites {name} to the Branch Managers Conference, 11-12 Dec 2026, Arusha. Confirm here: {link}'
+  sms_text: 'CRDB Bank invites {name} to the Branch Managers Conference, 11-12 Dec 2026, Arusha. Confirm: {link}'
 };
 const blank = () => ({ event: DEMO_EVENT, guests: [], tickets: [], scans: [], batches: [], portal: [{ username: 'crdb', password: 'crdb-demo-2026', name: 'CRDB Bank' }], sessions: {} });
 export function demo() { try { return JSON.parse(localStorage.getItem(LK)) || blank(); } catch (e) { return blank(); } }

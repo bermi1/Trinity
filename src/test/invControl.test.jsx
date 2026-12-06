@@ -101,7 +101,7 @@ describe('SMS', () => {
     const g = await seed(4);
     const text = (await getEvent()).sms_text;
     const msg = fillSms(text, g[0]);
-    expect(msg).toContain('Dear Guest A,');
+    expect(msg).toContain('CRDB Bank invites Guest A to');
     expect(msg).toContain(inviteUrl(g[0].token));
     expect(msg).not.toMatch(/\{name\}|\{link\}/);
     // One without a usable phone, one failed, one sent and answered.

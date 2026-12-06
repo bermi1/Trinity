@@ -49,13 +49,13 @@ export function Backdrop({ kind = 'savanna', children, className = '' }) {
   return <div className={'inv-page inv-bg-' + kind + ' ' + className}>{children}</div>;
 }
 
-// Bermitex: the technology partner, credited in one small line under Trinity Mark (Trinity stays first).
-export const BERMITEX_URL = 'https://bermitex.com';
+// Bermi Techs: the technology partner, credited in one small line under Trinity Mark (Trinity stays first).
+export const BERMI_URL = 'https://bermitechs.com';
 export function TrinityCredit({ light = false }) {
   return (
     <div className={'inv-credit' + (light ? ' is-light' : '')}>
       <p>Event experience by <b>Trinity Mark Solutions</b></p>
-      <p className="inv-credit-tech">Technology partner · <a href={BERMITEX_URL} target="_blank" rel="noopener">Bermitex</a></p>
+      <p className="inv-credit-tech">Technology partner · <a href={BERMI_URL} target="_blank" rel="noopener">Bermi Techs</a></p>
     </div>
   );
 }
