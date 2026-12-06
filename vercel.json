@@ -28,6 +28,26 @@
   ],
   "rewrites": [
     {
+      "source": "/i/:token([a-zA-Z0-9]+)",
+      "destination": "/invite.html"
+    },
+    {
+      "source": "/crdb",
+      "destination": "/crdb.html"
+    },
+    {
+      "source": "/crdb/:rest*",
+      "destination": "/crdb.html"
+    },
+    {
+      "source": "/tms/events",
+      "destination": "/control.html"
+    },
+    {
+      "source": "/tms/events/:rest*",
+      "destination": "/control.html"
+    },
+    {
       "source": "/register",
       "destination": "/register.html"
     },

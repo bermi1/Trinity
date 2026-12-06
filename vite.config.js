@@ -29,7 +29,7 @@ export default defineConfig(({ command }) => ({
   build: {
     rollupOptions: {
       // Two pages: the office system, and the public event registration page (with its own link-preview tags).
-      input: { main: resolve(__dirname, 'index.html'), register: resolve(__dirname, 'register.html'), card: resolve(__dirname, 'card.html') },
+      input: { main: resolve(__dirname, 'index.html'), register: resolve(__dirname, 'register.html'), card: resolve(__dirname, 'card.html'), invite: resolve(__dirname, 'invite.html'), crdb: resolve(__dirname, 'crdb.html'), control: resolve(__dirname, 'control.html') },
       output: {
         // Libraries change rarely, so they get their own long-cached files.
         manualChunks(id) {
