@@ -309,7 +309,7 @@ begin
 end $$;
 
 -- Changes guests of the event (one or many: edits, email marks, answers by phone). Only the listed fields change.
--- A staff-entered "yes" also makes the guest's passes, like the guest's own answer.
+-- A staff-entered "yes", or a pass added to a confirmed guest, makes the passes at once.
 create or replace function public.inv_guests_update(p_event text, p_ids uuid[], p_patch jsonb) returns integer
 language plpgsql security definer set search_path = '' as $$
 declare n integer; gid uuid;
@@ -334,8 +334,9 @@ begin
     sms_error = case when p_patch ? 'sms_error' then coalesce(p_patch->>'sms_error', '') else sms_error end
   where event_id = p_event and id = any(p_ids);
   get diagnostics n = row_count;
-  if p_patch->>'rsvp' = 'yes' then
-    foreach gid in array p_ids loop perform inv.make_tickets(gid); end loop;
+  -- Confirmed guests get their passes at once (also when staff add a pass to someone already confirmed).
+  if p_patch->>'rsvp' = 'yes' or jsonb_typeof(p_patch->'passes') = 'array' then
+    for gid in select id from inv.guests where event_id = p_event and id = any(p_ids) and rsvp = 'yes' loop perform inv.make_tickets(gid); end loop;
   end if;
   return n;
 end $$;
@@ -357,7 +358,7 @@ language plpgsql stable security definer set search_path = '' as $$
 begin
   perform inv.need_staff();
   return coalesce((select json_agg(x order by x.id) from (
-    select t.id, t.code, t.kind, t.guest_id, g.full_name, g.title, g.branch, g.category, g.rsvp
+    select t.id, t.code, t.kind, t.guest_id, g.full_name, g.title, g.branch, g.category, g.rsvp, g.phone
     from inv.tickets t join inv.guests g on g.id = t.guest_id where t.event_id = p_event
     order by t.id offset greatest(p_offset, 0) limit least(greatest(p_limit, 1), 1000)) x), '[]'::json);
 end $$;

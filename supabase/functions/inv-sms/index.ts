@@ -58,7 +58,8 @@ Deno.serve(async (req) => {
   guests.forEach(g => {
     const n = local(g.phone || "");
     if (!valid(n)) { bad.push(g.id); return; }
-    const name = [g.title, g.full_name].filter(Boolean).join(" ").trim() || "Guest";
+    // {name} is the full name (no title), exactly as TMS Event Control previews and counts it.
+    const name = String(g.full_name || "").trim() || "Guest";
     out.push({ id: g.id, receiver: n, content: gsm(text.replaceAll("{name}", name).replaceAll("{link}", base + "/i/" + g.token)) });
   });
   if (input.dry) return json({ ok: true, dry: true, would_send: out.length, invalid: bad.length, sample: out[0] && out[0].content });

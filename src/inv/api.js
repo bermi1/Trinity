@@ -195,13 +195,13 @@ export async function stats(id = EVENT) {
 
 // Every pass with its guest, for the scanner to work offline (loaded before the doors open).
 export async function listTickets(id = EVENT) {
-  if (!supabase) { const d = demo(); return d.tickets.map(t => { const g = d.guests.find(x => x.id === t.guest_id) || {}; return { code: t.code, kind: t.kind, guest_id: t.guest_id, full_name: g.full_name, title: g.title, branch: g.branch, category: g.category, rsvp: g.rsvp }; }); }
+  if (!supabase) { const d = demo(); return d.tickets.map(t => { const g = d.guests.find(x => x.id === t.guest_id) || {}; return { code: t.code, kind: t.kind, guest_id: t.guest_id, full_name: g.full_name, title: g.title, branch: g.branch, category: g.category, rsvp: g.rsvp, phone: g.phone || '' }; }); }
   const out = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await supabase.rpc('inv_tickets_list', { p_event: id, p_offset: from, p_limit: 1000 });
     if (error) return fail(error);
     const rows = data || [];
-    out.push(...rows.map(t => ({ code: t.code, kind: t.kind, guest_id: t.guest_id, full_name: t.full_name, title: t.title, branch: t.branch, category: t.category, rsvp: t.rsvp })));
+    out.push(...rows.map(t => ({ code: t.code, kind: t.kind, guest_id: t.guest_id, full_name: t.full_name, title: t.title, branch: t.branch, category: t.category, rsvp: t.rsvp, phone: t.phone || '' })));
     if (rows.length < 1000) return out;
   }
 }
