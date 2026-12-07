@@ -5,9 +5,9 @@ import { passQr } from '../api';
 import { Sign } from '../brand';
 import { daysText, guestName, roleLine, codeGroups, passesOf, placeLines } from './format';
 import { icsText } from './calendar';
-import { archUrl, sceneUrl, QR_BOX } from './arch';
+import { QR_BOX } from './passArt.geo';
 
-const ARCH = archUrl(), SCENE = 'url("' + sceneUrl() + '")', pct = (v, of) => (100 * v / of) + '%';
+const pct = (v, of) => (100 * v / of) + '%';
 import { useHeading } from './useHeading';
 import { Welcome } from './Invitation';
 import DeclineForm from './DeclineForm';
@@ -34,7 +34,7 @@ function Pass({ event, guest, item, index }) {
       <div className="g-pass-head">
         <Sign width={250} swing={false} className="g-pass-sign" />
       </div>
-      <div className="g-pass-plank inv-wood">
+      <div className="g-pass-plank g-wood">
         <span className="g-pass-kicker">Pass · <span lang="sw">Pasi ya kuingia</span></span>
         <h3 className="g-pass-label inv-display">{pass.label}</h3>
       </div>
@@ -47,15 +47,15 @@ function Pass({ event, guest, item, index }) {
           <div><dt>Venue · <span lang="sw">Ukumbi</span></dt><dd>{place[0] || event.venue}{place[1] && <small>{place[1]}</small>}</dd></div>
         </dl>
       </div>
-      <div className="g-pass-qr" style={{ '--scene': SCENE }}>
+      <div className="g-pass-qr">
         <p className="g-qr-kicker">Scan at the entrance · <span lang="sw">Onyesha mlangoni</span></p>
         <div className="g-qr-stage">
-          <img className="g-arch" src={ARCH} alt="" aria-hidden="true" />
+          <img className="g-arch" src="/inv/crdb/arch.webp" alt="" aria-hidden="true" />
           <div className="g-qr-frame" style={{ left: pct(QR_BOX.x, QR_BOX.w), top: pct(QR_BOX.y, QR_BOX.h), width: pct(QR_BOX.s, QR_BOX.w) }}><Qr code={code} label={pass.label} /></div>
         </div>
         <p className="g-code">Pass no. <span>{codeGroups(code)}</span></p>
       </div>
-      <div className="g-pass-foot inv-wood">One Team · One Ambition · One Future</div>
+      <div className="g-pass-foot g-wood">One Team · One Ambition · One Future</div>
       <div className="g-pass-credit">
         <small>Event experience by</small>
         <img src="/brand/trinity-logo-full.png" alt="Trinity Mark Solutions" width="48" height="13" />

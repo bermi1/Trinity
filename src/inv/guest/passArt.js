@@ -4,10 +4,10 @@
 import QRCode from 'qrcode';
 import { passQr } from '../api';
 import { ART } from '../brand';
-import { archUrl, sceneUrl, QR_BOX } from './arch';
+import { QR_BOX, ARCH_SCALE } from './passArt.geo';
 import { daysText, guestName, roleLine, codeGroups, placeLines, slug } from './format';
 
-const W = 1080, H = 2120, M = 40; // canvas and the margin around the card
+const W = 1080, H = 2260, M = 40; // canvas and the margin around the card
 const FOREST = '#0E3B22', GREEN = '#14843C', DEEP = '#0B4F24', INK = '#13261A', MUTED = '#5C6B60', CREAM = '#FFF8EC', GOLD = '#E3C46A';
 const DISPLAY = "Fredoka, Montserrat, 'Segoe UI', Arial, sans-serif", BODY = "Montserrat, 'Segoe UI', Arial, sans-serif";
 const font = (w, px, fam = BODY) => `${w} ${px}px ${fam}`;
@@ -30,7 +30,11 @@ function fit(c, text, weight, px, min, max, fam) { let s = px; c.font = font(wei
 function spaced(c, text, x, y, spacing) { c.letterSpacing = spacing + 'px'; c.fillText(text, x, y); c.letterSpacing = '0px'; }
 
 // A wooden plank, like the sign: warm gradient, grain lines and two nails.
-function plank(c, x, y, w, h) {
+function plank(c, x, y, w, h, wood) {
+  if (wood) { // real wood, cut from the CRDB NI MIMI sign
+    cover(c, wood, x, y, w, h); const d = c.createLinearGradient(0, y, 0, y + h); d.addColorStop(0, 'rgba(0,0,0,.1)'); d.addColorStop(1, 'rgba(0,0,0,.3)'); c.fillStyle = d; c.fillRect(x, y, w, h);
+    c.fillStyle = 'rgba(255,255,255,.15)'; c.fillRect(x, y, w, 2); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(x, y + h - 3, w, 3); return;
+  }
   const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#94613A'); g.addColorStop(0.55, '#7A4E2D'); g.addColorStop(1, '#4A2E19');
   c.fillStyle = g; c.fillRect(x, y, w, h);
   c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.lineWidth = 2;
@@ -56,7 +60,7 @@ function qr(c, text, x, y, size) {
 
 export async function drawPass({ event, guest, pass, code }) {
   try { await Promise.all([document.fonts.load(font(600, 60, 'Fredoka')), document.fonts.load(font(700, 28, 'Montserrat')), document.fonts.load(font(500, 28, 'Montserrat'))]); } catch (e) { /* system fonts then */ }
-  const [hero, sign, pattern, logo, arch, scene] = await Promise.all([load(ART.heroSm), load(ART.sign), load(ART.pattern), load('/brand/trinity-logo-full.png'), load(archUrl()), load(sceneUrl())]);
+  const [hero, sign, pattern, logo, arch, forest, wood] = await Promise.all([load(ART.heroSm), load(ART.sign), load(ART.pattern), load('/brand/trinity-logo-full.png'), load('/inv/crdb/arch.webp'), load('/inv/crdb/forest.webp'), load('/inv/crdb/wood.webp')]);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const c = cv.getContext('2d');
   const green = () => { if (pattern) cover(c, pattern, 0, 0, W, H); else { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#3DAE49'); g.addColorStop(1, DEEP); c.fillStyle = g; c.fillRect(0, 0, W, H); } };
@@ -77,7 +81,7 @@ export async function drawPass({ event, guest, pass, code }) {
 
   // The plank with the pass name.
   const py = cy + hh, ph = 122;
-  plank(c, cx, py, cw, ph);
+  plank(c, cx, py, cw, ph, wood);
   c.textAlign = 'center'; c.fillStyle = GOLD; c.font = font(700, 20); spaced(c, 'PASS  ·  PASI YA KUINGIA', W / 2, py + 42, 7);
   c.fillStyle = CREAM; c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowOffsetY = 2; const ls = fit(c, pass.label || '', 600, 52, 32, cw - 140, DISPLAY);
   c.font = font(600, ls, DISPLAY); c.fillText(pass.label || '', W / 2, py + 96); c.shadowColor = 'transparent'; c.shadowOffsetY = 0;
@@ -112,23 +116,29 @@ export async function drawPass({ event, guest, pass, code }) {
   // The QR panel: CRDB green pattern, the QR on a white card with gold corner marks, the pass number in a pill.
   const cardB = cy + ch, creditY = cardB - 44, footY = creditY - 88;
   const ty = Math.max(end + 40, y + 186);
-  c.save(); c.beginPath(); c.rect(cx, ty, cw, footY - ty); c.clip(); green();
-  const vg = c.createLinearGradient(0, ty, 0, footY); vg.addColorStop(0, 'rgba(11,79,36,.35)'); vg.addColorStop(1, 'rgba(11,79,36,.62)'); c.fillStyle = vg; c.fillRect(cx, ty, cw, footY - ty); c.restore();
-  c.textAlign = 'center'; c.fillStyle = GOLD; c.font = font(700, 22); spaced(c, 'SCAN AT THE ENTRANCE  ·  ONYESHA MLANGONI', W / 2, ty + 60, 5);
-  // The wooden entry arch from the artwork, with the QR in its opening.
-  const sy = ty + 84, sh = footY - sy - 96, sw = sh * QR_BOX.w / QR_BOX.h, sx = (W - sw) / 2, k = sw / QR_BOX.w;
-  if (scene) { const zh = cw * 320 / 1000; c.drawImage(scene, cx, sy + sh - zh + 10, cw, zh); }
-  if (arch) { c.save(); c.shadowColor = 'rgba(0,20,8,.45)'; c.shadowBlur = 24; c.shadowOffsetY = 10; c.drawImage(arch, sx, sy, sw, sh); c.restore(); }
+  // The real rainforest from the artwork, darker at the top and bottom so the words stay readable.
+  c.save(); c.beginPath(); c.rect(cx, ty, cw, footY - ty); c.clip();
+  if (forest) cover(c, forest, cx, ty, cw, footY - ty, 0.5, 0.4); else green();
+  const vg = c.createLinearGradient(0, ty, 0, footY); vg.addColorStop(0, 'rgba(4,40,20,.6)'); vg.addColorStop(0.3, 'rgba(4,40,20,.1)'); vg.addColorStop(0.75, 'rgba(4,40,20,.15)'); vg.addColorStop(1, 'rgba(4,40,20,.6)'); c.fillStyle = vg; c.fillRect(cx, ty, cw, footY - ty);
+  c.restore();
+
+  c.textAlign = 'center'; c.fillStyle = GOLD; c.font = font(700, 22); c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 6;
+  spaced(c, 'SCAN AT THE ENTRANCE  ·  ONYESHA MLANGONI', W / 2, ty + 58, 5); c.shadowColor = 'transparent'; c.shadowBlur = 0;
+
+  // The real entry arch (with the CRDB badge), wider than the pass so the doorway and the QR stay large.
+  const sw = cw * ARCH_SCALE, sh = sw * QR_BOX.h / QR_BOX.w, sx = (W - sw) / 2, sy = ty + 84, k = sw / QR_BOX.w;
+  if (arch) { c.save(); c.beginPath(); c.rect(cx, ty, cw, footY - ty); c.clip(); c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 28; c.shadowOffsetY = 12; c.drawImage(arch, sx, sy, sw, sh); c.restore(); }
   const qs = QR_BOX.s * k, qy = sy + QR_BOX.y * k, bx = sx + QR_BOX.x * k, by = qy, bw = qs;
   c.save(); c.shadowColor = 'rgba(0,20,8,.55)'; c.shadowBlur = 26; c.shadowOffsetY = 10; rr(c, bx + 4, by + 4, bw - 8, bw - 8, 18); c.fillStyle = '#fff'; c.fill(); c.restore();
   qr(c, passQr(code), (W - qs) / 2, qy, qs);
+  c.textAlign = 'center';
   const label = 'PASS NO.  ' + codeGroups(code); c.font = font(700, 24);
   c.letterSpacing = '3px'; const tw = c.measureText(label).width; c.letterSpacing = '0px';
   const pyy = sy + sh + 22; rr(c, (W - tw) / 2 - 28, pyy, tw + 56, 52, 26); c.fillStyle = CREAM; c.fill();
   c.fillStyle = DEEP; spaced(c, label, W / 2, pyy + 35, 3);
 
   // The wooden plank with the tagline, then the Trinity Mark credit on cream at the very bottom.
-  plank(c, cx, footY, cw, 88);
+  plank(c, cx, footY, cw, 88, wood);
   c.fillStyle = CREAM; c.font = font(700, 20); c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowOffsetY = 2;
   spaced(c, 'ONE TEAM  ·  ONE AMBITION  ·  ONE FUTURE', W / 2, footY + 53, 5); c.shadowColor = 'transparent'; c.shadowOffsetY = 0;
   c.fillStyle = CREAM; c.fillRect(cx, creditY, cw, cardB - creditY);
