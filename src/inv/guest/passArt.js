@@ -88,8 +88,12 @@ export async function drawPass({ event, guest, pass, code }) {
 
   // Who: name, title and branch.
   let y = py + ph + 64;
-  c.fillStyle = GREEN; c.font = font(700, 20); spaced(c, 'GUEST  ·  MGENI', W / 2, y, 6);
-  const name = guestName(guest), max = cw - 120;
+  // Above the name: the guest's job title from the guest list, or "Guest · Mgeni" when there is none.
+  const max = cw - 120, job = String(guest.category || '').trim().toUpperCase();
+  c.fillStyle = GREEN; c.font = font(700, 20);
+  if (job) { c.letterSpacing = '3px'; const jl = wrap(c, job, max).slice(0, 2); c.letterSpacing = '0px'; jl.forEach((l, i) => spaced(c, l, W / 2, y + i * 28, 3)); y += (jl.length - 1) * 28; }
+  else spaced(c, 'GUEST  ·  MGENI', W / 2, y, 6);
+  const name = guestName(guest);
   const ns = fit(c, name, 600, 64, 44, max, DISPLAY); c.font = font(600, ns, DISPLAY); c.fillStyle = INK;
   wrap(c, name, max).slice(0, 2).forEach((l, i) => c.fillText(l, W / 2, y + 70 + i * (ns + 6)));
   y += 70 + (Math.min(2, wrap(c, name, max).length) - 1) * (ns + 6);
