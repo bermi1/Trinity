@@ -6,7 +6,7 @@ import { passQr } from '../api';
 import { ART } from '../brand';
 import { daysText, guestName, roleLine, codeGroups, placeLines, slug } from './format';
 
-const W = 1080, H = 1600, M = 40; // canvas and the margin around the card
+const W = 1080, H = 1800, M = 40; // canvas and the margin around the card
 const FOREST = '#0E3B22', GREEN = '#14843C', DEEP = '#0B4F24', INK = '#13261A', MUTED = '#5C6B60', CREAM = '#FFF8EC', GOLD = '#E3C46A';
 const DISPLAY = "Fredoka, Montserrat, 'Segoe UI', Arial, sans-serif", BODY = "Montserrat, 'Segoe UI', Arial, sans-serif";
 const font = (w, px, fam = BODY) => `${w} ${px}px ${fam}`;
@@ -55,7 +55,7 @@ function qr(c, text, x, y, size) {
 
 export async function drawPass({ event, guest, pass, code }) {
   try { await Promise.all([document.fonts.load(font(600, 60, 'Fredoka')), document.fonts.load(font(700, 28, 'Montserrat')), document.fonts.load(font(500, 28, 'Montserrat'))]); } catch (e) { /* system fonts then */ }
-  const [hero, sign, pattern] = await Promise.all([load(ART.heroSm), load(ART.sign), load(ART.pattern)]);
+  const [hero, sign, pattern, logo] = await Promise.all([load(ART.heroSm), load(ART.sign), load(ART.pattern), load('/brand/trinity-logo-full.png')]);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const c = cv.getContext('2d');
   const green = () => { if (pattern) cover(c, pattern, 0, 0, W, H); else { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#3DAE49'); g.addColorStop(1, DEEP); c.fillStyle = g; c.fillRect(0, 0, W, H); } };
@@ -65,9 +65,10 @@ export async function drawPass({ event, guest, pass, code }) {
   const cx = M, cy = M, cw = W - 2 * M, ch = H - 2 * M - 24;
   c.save(); c.shadowColor = 'rgba(0,30,10,.45)'; c.shadowBlur = 40; c.shadowOffsetY = 14; rr(c, cx, cy, cw, ch, 36); c.fillStyle = '#fff'; c.fill(); c.restore();
   c.save(); rr(c, cx, cy, cw, ch, 36); c.clip();
+  green(); c.fillStyle = 'rgba(250,246,236,.94)'; c.fillRect(cx, cy, cw, ch); // cream with a faint CRDB pattern
 
   // Savanna photo with the sign hanging from the top edge.
-  const hh = 390;
+  const hh = 360;
   if (hero) cover(c, hero, cx, cy, cw, hh, 0.62, 0.7); else { c.fillStyle = '#E9DFC8'; c.fillRect(cx, cy, cw, hh); }
   const g = c.createLinearGradient(0, cy, 0, cy + hh); g.addColorStop(0, 'rgba(255,255,255,.7)'); g.addColorStop(0.5, 'rgba(255,255,255,.15)'); g.addColorStop(1, 'rgba(255,255,255,0)');
   c.fillStyle = g; c.fillRect(cx, cy, cw, hh);
@@ -92,6 +93,8 @@ export async function drawPass({ event, guest, pass, code }) {
 
   // When and where, in two columns.
   c.textAlign = 'left'; y += 64;
+  const chip = (x, w) => { c.save(); c.shadowColor = 'rgba(11,79,36,.18)'; c.shadowBlur = 18; c.shadowOffsetY = 6; rr(c, x - 22, y - 38, w + 44, 190, 22); c.fillStyle = '#fff'; c.fill(); c.restore(); c.fillStyle = GOLD; c.fillRect(x - 2, y - 38, w + 4, 0); rr(c, x - 22, y - 38, w + 44, 6, 3); c.fill(); };
+  chip(cx + 64, 396); chip(cx + 520, cw - 520 - 56);
   const col = (x, label, main, sub, w) => {
     c.fillStyle = GREEN; c.font = font(700, 18); spaced(c, label, x, y, 4);
     c.fillStyle = INK; c.font = font(700, 27); let yy = y + 40;
@@ -105,23 +108,42 @@ export async function drawPass({ event, guest, pass, code }) {
     col(cx + 520, 'VENUE  ·  UKUMBI', place[0] || event.venue || '', place[1] || '', cw - 520 - 56)
   );
 
-  // Tear line with two notches, then the QR.
-  const ty = Math.max(end + 14, y + 150), foot = cy + ch - 118;
-  c.strokeStyle = 'rgba(19,38,26,.22)'; c.setLineDash([14, 12]); c.lineWidth = 3; c.beginPath(); c.moveTo(cx + 48, ty); c.lineTo(cx + cw - 48, ty); c.stroke(); c.setLineDash([]);
-  const qs = Math.min(440, foot - ty - 124);
-  const real = qr(c, passQr(code), (W - qs) / 2, ty + 28, qs);
-  const qb = ty + 28 + (qs + real) / 2;
-  c.textAlign = 'center'; c.fillStyle = MUTED; c.font = font(600, 22); spaced(c, 'PASS NO.  ' + codeGroups(code), W / 2, qb + 36, 2);
-  c.fillStyle = GREEN; c.font = font(700, 22); c.fillText('Show at the entrance  ·  Onyesha mlangoni', W / 2, qb + 70);
+  // The QR panel: CRDB green pattern, the QR on a white card with gold corner marks, the pass number in a pill.
+  const cardB = cy + ch, creditY = cardB - 44, footY = creditY - 88;
+  const ty = Math.max(end + 40, y + 186);
+  c.save(); c.beginPath(); c.rect(cx, ty, cw, footY - ty); c.clip(); green();
+  const vg = c.createLinearGradient(0, ty, 0, footY); vg.addColorStop(0, 'rgba(11,79,36,.35)'); vg.addColorStop(1, 'rgba(11,79,36,.62)'); c.fillStyle = vg; c.fillRect(cx, ty, cw, footY - ty); c.restore();
+  c.textAlign = 'center'; c.fillStyle = GOLD; c.font = font(700, 22); spaced(c, 'SCAN AT THE ENTRANCE  ·  ONYESHA MLANGONI', W / 2, ty + 60, 5);
+  const qy = ty + 96, qs = Math.min(560, footY - qy - 112);
+  const bx = (W - qs) / 2, by = qy, bw = qs;
+  c.save(); c.shadowColor = 'rgba(0,20,8,.5)'; c.shadowBlur = 34; c.shadowOffsetY = 12; rr(c, bx + 4, by + 4, bw - 8, bw - 8, 18); c.fillStyle = '#fff'; c.fill(); c.restore();
+  c.strokeStyle = GOLD; c.lineWidth = 8; c.lineCap = 'round';
+  const o = 18, L = 64;
+  [[bx - o, by - o, 1, 1], [bx + bw + o, by - o, -1, 1], [bx - o, by + bw + o, 1, -1], [bx + bw + o, by + bw + o, -1, -1]].forEach(([x0, y0, dx, dy]) => {
+    c.beginPath(); c.moveTo(x0 + dx * L, y0); c.lineTo(x0, y0); c.lineTo(x0, y0 + dy * L); c.stroke();
+  });
+  c.lineCap = 'butt';
+  qr(c, passQr(code), (W - qs) / 2, qy, qs);
+  const label = 'PASS NO.  ' + codeGroups(code); c.font = font(700, 24);
+  c.letterSpacing = '3px'; const tw = c.measureText(label).width; c.letterSpacing = '0px';
+  const pyy = by + bw + 38; rr(c, (W - tw) / 2 - 28, pyy, tw + 56, 52, 26); c.fillStyle = CREAM; c.fill();
+  c.fillStyle = DEEP; spaced(c, label, W / 2, pyy + 35, 3);
 
-  // Footer: CRDB green with the tagline (no flags).
-  const fg = c.createLinearGradient(0, foot, 0, cy + ch); fg.addColorStop(0, GREEN); fg.addColorStop(1, DEEP); c.fillStyle = fg; c.fillRect(cx, foot, cw, cy + ch - foot);
-  c.fillStyle = CREAM; c.font = font(700, 19); spaced(c, 'ONE TEAM  ·  ONE AMBITION  ·  ONE FUTURE', W / 2, foot + 66, 5);
+  // The wooden plank with the tagline, then the Trinity Mark credit on cream at the very bottom.
+  plank(c, cx, footY, cw, 88);
+  c.fillStyle = CREAM; c.font = font(700, 20); c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowOffsetY = 2;
+  spaced(c, 'ONE TEAM  ·  ONE AMBITION  ·  ONE FUTURE', W / 2, footY + 53, 5); c.shadowColor = 'transparent'; c.shadowOffsetY = 0;
+  c.fillStyle = CREAM; c.fillRect(cx, creditY, cw, cardB - creditY);
+  c.fillStyle = MUTED; c.font = font(600, 12); c.textAlign = 'right'; spaced(c, 'EVENT EXPERIENCE BY', W / 2 - 8, creditY + 27, 2);
+  if (logo) { const lh = 22, lw = lh * logo.width / logo.height; c.globalAlpha = .85; c.drawImage(logo, W / 2 + 4, creditY + 11, lw, lh); c.globalAlpha = 1; }
+  else { c.textAlign = 'left'; c.fillStyle = INK; c.font = font(700, 13); c.fillText('Trinity Mark Solutions', W / 2 + 4, creditY + 27); }
+  c.textAlign = 'center';
   c.restore();
 
-  // Notches cut into the card at the tear line (the green pattern shows through).
+  c.save(); rr(c, cx, cy, cw, ch, 36); c.strokeStyle = 'rgba(255,248,236,.9)'; c.lineWidth = 5; c.stroke(); c.restore();
+  // Notches cut into the card where the green panel starts (the outer pattern shows through).
   c.save(); c.beginPath(); c.arc(cx, ty, 24, 0, Math.PI * 2); c.arc(cx + cw, ty, 24, 0, Math.PI * 2); c.clip(); green(); c.restore();
-  c.fillStyle = 'rgba(255,255,255,.75)'; c.font = font(600, 17); c.textAlign = 'center'; c.fillText('Event experience by Trinity Mark Solutions', W / 2, H - 22); c.textAlign = 'left';
+  c.fillStyle = 'rgba(255,255,255,.8)'; c.font = font(600, 17); c.textAlign = 'center'; c.fillText('Technology partner · Bermi Techs', W / 2, H - 22); c.textAlign = 'left';
   return cv;
 }
 

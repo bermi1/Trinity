@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { passQr } from '../api';
-import { Sign, Flags } from '../brand';
+import { Sign } from '../brand';
 import { daysText, guestName, roleLine, codeGroups, passesOf, placeLines } from './format';
 import { icsText } from './calendar';
 import { useHeading } from './useHeading';
@@ -44,14 +44,15 @@ function Pass({ event, guest, item, index }) {
           <div><dt>Venue · <span lang="sw">Ukumbi</span></dt><dd>{place[0] || event.venue}{place[1] && <small>{place[1]}</small>}</dd></div>
         </dl>
       </div>
-      <div className="g-perf" aria-hidden="true" />
       <div className="g-pass-qr">
-        <Qr code={code} label={pass.label} />
+        <p className="g-qr-kicker">Scan at the entrance · <span lang="sw">Onyesha mlangoni</span></p>
+        <div className="g-qr-frame"><Qr code={code} label={pass.label} /></div>
         <p className="g-code">Pass no. <span>{codeGroups(code)}</span></p>
       </div>
-      <div className="g-pass-foot">
-        <Flags size={26} />
-        <span>One Team · One Ambition · One Future</span>
+      <div className="g-pass-foot inv-wood">One Team · One Ambition · One Future</div>
+      <div className="g-pass-credit">
+        <small>Event experience by</small>
+        <img src="/brand/trinity-logo-full.png" alt="Trinity Mark Solutions" width="48" height="13" />
       </div>
     </article>
   );
