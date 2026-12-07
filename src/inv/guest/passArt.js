@@ -4,9 +4,10 @@
 import QRCode from 'qrcode';
 import { passQr } from '../api';
 import { ART } from '../brand';
+import { archUrl, sceneUrl, QR_BOX } from './arch';
 import { daysText, guestName, roleLine, codeGroups, placeLines, slug } from './format';
 
-const W = 1080, H = 1800, M = 40; // canvas and the margin around the card
+const W = 1080, H = 2120, M = 40; // canvas and the margin around the card
 const FOREST = '#0E3B22', GREEN = '#14843C', DEEP = '#0B4F24', INK = '#13261A', MUTED = '#5C6B60', CREAM = '#FFF8EC', GOLD = '#E3C46A';
 const DISPLAY = "Fredoka, Montserrat, 'Segoe UI', Arial, sans-serif", BODY = "Montserrat, 'Segoe UI', Arial, sans-serif";
 const font = (w, px, fam = BODY) => `${w} ${px}px ${fam}`;
@@ -55,7 +56,7 @@ function qr(c, text, x, y, size) {
 
 export async function drawPass({ event, guest, pass, code }) {
   try { await Promise.all([document.fonts.load(font(600, 60, 'Fredoka')), document.fonts.load(font(700, 28, 'Montserrat')), document.fonts.load(font(500, 28, 'Montserrat'))]); } catch (e) { /* system fonts then */ }
-  const [hero, sign, pattern, logo] = await Promise.all([load(ART.heroSm), load(ART.sign), load(ART.pattern), load('/brand/trinity-logo-full.png')]);
+  const [hero, sign, pattern, logo, arch, scene] = await Promise.all([load(ART.heroSm), load(ART.sign), load(ART.pattern), load('/brand/trinity-logo-full.png'), load(archUrl()), load(sceneUrl())]);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const c = cv.getContext('2d');
   const green = () => { if (pattern) cover(c, pattern, 0, 0, W, H); else { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#3DAE49'); g.addColorStop(1, DEEP); c.fillStyle = g; c.fillRect(0, 0, W, H); } };
@@ -114,19 +115,16 @@ export async function drawPass({ event, guest, pass, code }) {
   c.save(); c.beginPath(); c.rect(cx, ty, cw, footY - ty); c.clip(); green();
   const vg = c.createLinearGradient(0, ty, 0, footY); vg.addColorStop(0, 'rgba(11,79,36,.35)'); vg.addColorStop(1, 'rgba(11,79,36,.62)'); c.fillStyle = vg; c.fillRect(cx, ty, cw, footY - ty); c.restore();
   c.textAlign = 'center'; c.fillStyle = GOLD; c.font = font(700, 22); spaced(c, 'SCAN AT THE ENTRANCE  ·  ONYESHA MLANGONI', W / 2, ty + 60, 5);
-  const qy = ty + 96, qs = Math.min(560, footY - qy - 112);
-  const bx = (W - qs) / 2, by = qy, bw = qs;
-  c.save(); c.shadowColor = 'rgba(0,20,8,.5)'; c.shadowBlur = 34; c.shadowOffsetY = 12; rr(c, bx + 4, by + 4, bw - 8, bw - 8, 18); c.fillStyle = '#fff'; c.fill(); c.restore();
-  c.strokeStyle = GOLD; c.lineWidth = 8; c.lineCap = 'round';
-  const o = 18, L = 64;
-  [[bx - o, by - o, 1, 1], [bx + bw + o, by - o, -1, 1], [bx - o, by + bw + o, 1, -1], [bx + bw + o, by + bw + o, -1, -1]].forEach(([x0, y0, dx, dy]) => {
-    c.beginPath(); c.moveTo(x0 + dx * L, y0); c.lineTo(x0, y0); c.lineTo(x0, y0 + dy * L); c.stroke();
-  });
-  c.lineCap = 'butt';
+  // The wooden entry arch from the artwork, with the QR in its opening.
+  const sy = ty + 84, sh = footY - sy - 96, sw = sh * QR_BOX.w / QR_BOX.h, sx = (W - sw) / 2, k = sw / QR_BOX.w;
+  if (scene) { const zh = cw * 320 / 1000; c.drawImage(scene, cx, sy + sh - zh + 10, cw, zh); }
+  if (arch) { c.save(); c.shadowColor = 'rgba(0,20,8,.45)'; c.shadowBlur = 24; c.shadowOffsetY = 10; c.drawImage(arch, sx, sy, sw, sh); c.restore(); }
+  const qs = QR_BOX.s * k, qy = sy + QR_BOX.y * k, bx = sx + QR_BOX.x * k, by = qy, bw = qs;
+  c.save(); c.shadowColor = 'rgba(0,20,8,.55)'; c.shadowBlur = 26; c.shadowOffsetY = 10; rr(c, bx + 4, by + 4, bw - 8, bw - 8, 18); c.fillStyle = '#fff'; c.fill(); c.restore();
   qr(c, passQr(code), (W - qs) / 2, qy, qs);
   const label = 'PASS NO.  ' + codeGroups(code); c.font = font(700, 24);
   c.letterSpacing = '3px'; const tw = c.measureText(label).width; c.letterSpacing = '0px';
-  const pyy = by + bw + 38; rr(c, (W - tw) / 2 - 28, pyy, tw + 56, 52, 26); c.fillStyle = CREAM; c.fill();
+  const pyy = sy + sh + 22; rr(c, (W - tw) / 2 - 28, pyy, tw + 56, 52, 26); c.fillStyle = CREAM; c.fill();
   c.fillStyle = DEEP; spaced(c, label, W / 2, pyy + 35, 3);
 
   // The wooden plank with the tagline, then the Trinity Mark credit on cream at the very bottom.
