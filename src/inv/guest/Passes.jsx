@@ -39,7 +39,7 @@ function Pass({ event, guest, item, index }) {
         <h3 className="g-pass-label inv-display">{pass.label}</h3>
       </div>
       <div className="g-pass-body">
-        <p className="inv-eyebrow">Guest · <span lang="sw">Mgeni</span></p>
+        <p className="inv-eyebrow g-pass-job">{String(guest.category || '').trim() || <>Guest · <span lang="sw">Mgeni</span></>}</p>
         <p className="g-pass-name inv-display">{guestName(guest)}</p>
         {role && <p className="g-pass-role">{role}</p>}
         <dl className="g-facts">

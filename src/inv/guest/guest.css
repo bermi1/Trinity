@@ -169,3 +169,4 @@
 .g-pass-credit img { display: block; height: 13px; width: auto; opacity: .85; }
 /* Real wood (cut from the CRDB NI MIMI sign) for the pass planks. */
 .g-wood { color: #FFF8EC; background: linear-gradient(180deg, rgba(0, 0, 0, .12), rgba(0, 0, 0, .28)), url('/inv/crdb/wood.webp') center / cover, #6B4326; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15), inset 0 -2px 0 rgba(0, 0, 0, .3); text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
+.g-pass-job { max-width: 30ch; margin-left: auto; margin-right: auto; line-height: 1.45; }
