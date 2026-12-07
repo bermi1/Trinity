@@ -15,20 +15,21 @@ TPL = open(SP + '/eml_body.html').read().replace(', as a member of the organisin
 SMALL = {'and', 'of', '&', 'the'}
 def tc(s):
     s = (s or '').strip()
-    if not s: return 'Guest'
+    if not s: return ''
     out = []
     for i, w in enumerate(re.split(r'\s+', s.lower())):
         u = w.upper()
         if u in ('HR','ICT','IT','CEO','MD','GM','ZM','ZBM','ZQA','HRBP','HOD','SME','DRC','KCBL','QA','BI','AML','PR','CRDB','II','III','HQ','ATM','SACCO','SACCOS','ZBMS','HODS','ZMS','HRBPS','ZQAS','ESG','MIS','FX','RM'): out.append(u if not u.endswith('S') or u in ('SACCOS',) else u[:-1]+'s')
         elif w in SMALL and i: out.append(w)
         else: out.append(w.capitalize())
-    return ' '.join(out)
+    r = re.sub(r',\s*(\w)', lambda m: ', ' + m.group(1).upper(), ' '.join(out).replace(';', ',')).replace(' Ai ', ' AI ')
+    return re.sub(r'/(\w)', lambda m: '/' + m.group(1).upper(), r)
 def subj(n): return f'{n}, you are invited: CRDB Branch Managers Conference 2026 · 10–11 December, Mt Meru Hotel'
 def build(name, title, email, token, path, s, role=''):
     link = BASE + token
     m = EmailMessage(); m['To'] = f'{name} <{email}>'; m['Subject'] = s; m['X-Unsent'] = '1'
     m.set_content(f'Dear {name},\n\nCRDB Bank is delighted to invite you to the Branch Managers Conference 2026, 10-11 December 2026, Mt Meru Hotel, Arusha.\nConfirm your attendance: {link}\n\nWarm regards,\nCRDB Bank · Events Team')
-    h = TPL.replace('{{NAME}}', html.escape(name)).replace('{{TITLE}}', html.escape(title)).replace('{{ROLE}}', role).replace('{{LINK}}', link).replace('{{LINKTXT}}', link.replace('https://', ''))
+    h = TPL.replace('{{NAME}}', html.escape(name)).replace('{{TITLE}}', html.escape(title)).replace('<p style="margin:0 0 14px;font-size:13px;color:#1a7a3c"></p>', '<p style="margin:0 0 14px"></p>').replace('{{ROLE}}', role).replace('{{LINK}}', link).replace('{{LINKTXT}}', link.replace('https://', ''))
     m.add_alternative(h, subtype='html'); p = m.get_payload()[1]
     p.add_related(gif, 'image', 'gif', cid='<sign@bmc26>', filename='crdb-ni-mimi.gif')
     p.add_related(jpg, 'image', 'jpeg', cid='<pass@bmc26>', filename='your-pass.jpg')
@@ -47,7 +48,7 @@ for gi, grp in enumerate(ORDER, 1):
         e = norm(x['email'])
         if e in seen: continue
         seen.add(e); t, dbname = tok[e]
-        name = dbname; title = tc(x.get('job'))
+        name = re.sub(r"'([A-Z])", lambda m: "'" + m.group(1).lower(), dbname); title = tc(x.get('job'))
         fn = f"{i:03d}-{re.sub(r'[^A-Za-z]+', '-', name).strip('-')}.eml"
         build(name, title, e, t, OUT + folder + '/' + fn, subj(name), ', as a member of the organising committee' if grp == 'COMMITTEE' else '')
         rows.append([grp, name, title, x.get('branch') or '', e, BASE + t, folder + '/' + fn])

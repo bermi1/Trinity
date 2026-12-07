@@ -156,7 +156,7 @@ The zip also holds `CRDB-BMC-2026-Email-Checklist.xlsx` (one sheet per folder, w
 - `X-Unsent: 1`, so classic Outlook opens it ready to send.
 - Body:
   - The swinging-sign GIF (480 px, 10 frames, 237 KB).
-  - "Dear {name}" and the job title from the Excel.
+  - "Dear {name}" and, right under it, the **job title from the Excel** (tidied: "Branch Manager", "Manager, AI Governance & Model Risk"). 555 of 556 have one; Godfrey Joel Ng'urah has none in the Excel.
   - The details table and a green CONFIRM button with the personal link.
   - "Your pass will look like this" preview (480 px JPG).
 - **Only the Committee emails** say "as a member of the organising committee".
