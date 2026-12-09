@@ -207,7 +207,7 @@ export async function listTickets(id = EVENT) {
     const { data, error } = await supabase.rpc('inv_tickets_list', { p_event: id, p_offset: from, p_limit: 1000 });
     if (error) return fail(error);
     const rows = data || [];
-    out.push(...rows.map(t => ({ code: t.code, kind: t.kind, guest_id: t.guest_id, full_name: t.full_name, title: t.title, branch: t.branch, category: t.category, rsvp: t.rsvp, phone: t.phone || '' })));
+    out.push(...rows.map(t => ({ code: t.code, kind: t.kind, guest_id: t.guest_id, full_name: t.full_name, title: t.title, branch: t.branch, category: t.category, rsvp: t.rsvp, phone: t.phone || '', demo: !!t.demo })));
     if (rows.length < 1000) return out;
   }
 }

@@ -38,6 +38,8 @@ export function localDecide(code, door, at, cache) {
   const t = cache && cache.tickets.find(x => x.code === code);
   if (!t) return { result: 'unknown' };
   const base = { full_name: t.full_name, title: t.title, kind: t.kind, branch: t.branch };
+  // Demo pass: welcomed every time (at its own door), any day, and not remembered as checked in.
+  if (t.demo && (!door || t.kind === door)) return Object.assign({ result: 'ok', demo: true, at, category: t.category }, base);
   if (t.rsvp !== 'yes') return Object.assign({ result: 'not_confirmed' }, base);
   if (door && t.kind !== door) return Object.assign({ result: 'wrong_pass' }, base);
   const day = tzDay(new Date(at)), p = (cache.event.passes || []).find(x => x.kind === t.kind);
