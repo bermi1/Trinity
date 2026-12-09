@@ -44,7 +44,7 @@ html, body { margin: 0; background: var(--inv-cream); }
 
 .lv-zones { display: flex; flex-direction: column; gap: 1.2vh; min-height: 0; }
 .lv-zones h2 { margin: 0; font-family: var(--inv-display); font-weight: 600; font-size: 1.6em; color: var(--inv-deep); }
-.lv-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1vw; flex: 1; min-height: 0; }
+.lv-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1vw; flex: 1; min-height: 0; }
 .lv-zone { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: .4em; padding: 1.4vh 1vw; border-radius: var(--inv-radius); background: var(--lv-card); box-shadow: var(--inv-shadow); border: 2px solid transparent; transition: transform .4s, box-shadow .4s, border-color .4s; }
 .lv-zone h3 { margin: 0; font-size: 1.05em; font-weight: 800; padding-right: 2em; color: var(--inv-ink); }
 .lv-zone p { margin: 0; color: var(--inv-muted); font-size: .82em; } .lv-zone p b { color: var(--inv-green); }
@@ -58,6 +58,11 @@ html, body { margin: 0; background: var(--inv-cream); }
 .lv-zone.is-lead { border-color: var(--inv-gold); } .lv-zone.is-lead .lv-rank { background: var(--inv-gold); color: var(--inv-ink); text-shadow: none; }
 .lv-zone.is-bump { transform: scale(1.03); border-color: var(--inv-bright); box-shadow: 0 0 0 4px rgba(61, 174, 73, .3), var(--inv-shadow); }
 @keyframes lv-pop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.15); } 100% { transform: scale(1); opacity: 1; } }
+
+.lv-flag { position: absolute; top: 1vh; right: .8vw; width: 2.2em; height: 1.5em; border-radius: 4px; overflow: hidden; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
+.lv-flag svg { display: block; width: 100%; height: 100%; }
+.lv-country { background: linear-gradient(180deg, #fff, var(--inv-cream)); }
+.lv-zone h3 { padding-right: 2.6em; }
 
 /* The wood strip, as on the sign. */
 .lv-ticker { display: flex; align-items: center; gap: 1.4vw; padding: 1.2vh 1.4vw; border-radius: 14px; overflow: hidden; color: #FFF8EC; text-shadow: 0 1px 2px rgba(0, 0, 0, .7);

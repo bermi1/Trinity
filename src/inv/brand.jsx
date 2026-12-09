@@ -62,3 +62,6 @@ export function TrinityCredit({ light = false }) {
     </div>
   );
 }
+
+// Country flags for the live attendance screen.
+export { Burundi as FlagBurundi, Congo as FlagCongo };
