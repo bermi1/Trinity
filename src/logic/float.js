@@ -615,9 +615,9 @@ export function payVals(s) {
   return { id: r.id, who: this.av(r.who).n, first: this.av(r.who).first, what: this.reqWhat(r), where: this.projLabel(r.p), asked: r.amt, askedT: this.fmtT(r.amt),
     payTo: r.pay ? [r.pay.by, r.pay.bank, r.pay.name, r.pay.no].filter(Boolean).join(' · ') : '', method, methods: METHODS, today: this.fToday(), minDay: this.floatMinDay(),
     floatLeft: this.fl().grants.length ? this.floatBalance() : null,
-    pay: x => { const m = this.payReq(r, x.amt, x.fee, { method: x.method, date: x.at }); if (!m) this.setState({ paySheet: null }); return m; },
+    pay: x => { const m = this.payReq(r, x.amt, x.fee, { method: x.method, date: x.at , why: x.why }); if (!m) this.setState({ paySheet: null }); return m; },
     book: this.canFloat() && r.st === 'approved' ? this.bookChoices(r) : [], manualOk: this.manualOk(r) || !!r.paidOutside, manualDays: dayLabel(MANUAL_FIRST, false) + ' – ' + dayLabel(MANUAL_LAST, false),
-    paidOutside: x => { const m = this.payReq(r, x.amt, x.fee, { method: x.method, date: x.at, outside: true }); if (!m) this.setState({ paySheet: null }); return m; },
+    paidOutside: x => { const m = this.payReq(r, x.amt, x.fee, { method: x.method, date: x.at, outside: true , why: x.why }); if (!m) this.setState({ paySheet: null }); return m; },
     payFromBook: id => { const m = this.payFromBook(r, id); if (!m) this.setState({ paySheet: null }); return m; },
     close: () => this.setState({ paySheet: null }),
     // A paid request: the sheet edits the payment instead.

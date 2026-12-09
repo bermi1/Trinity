@@ -55,7 +55,7 @@ export default function PaySheet({ P }) {
 }
 
 function PaySheetNew({ P }) {
-  const [f, setF] = useState(() => ({ amt: String(P.asked), method: P.method, fee: '', at: P.today }));
+  const [f, setF] = useState(() => ({ amt: String(P.asked), method: P.method, fee: '', at: P.today, why: '' }));
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const set = (k, v) => { setErr(''); setF(x => Object.assign({}, x, { [k]: v })); };
   const amt = +f.amt || 0, fee = +f.fee || 0;
@@ -64,7 +64,8 @@ function PaySheetNew({ P }) {
   const left = P.floatLeft == null || inBook ? null : P.floatLeft - amt - fee;
   const book = P.book || [], chosen = book.find(e => e.id === pick);
   const manual = inBook && !pick;
-  const go = () => { if (manual && !P.manualOk) { setErr('Choose the cash book record'); return; } setBusy(true); const m = inBook ? (pick ? P.payFromBook(pick) : P.paidOutside(f)) : P.pay(f); setBusy(false); if (m) setErr(m); };
+  const short = !chosen && amt > 0 && amt < P.asked;
+  const go = () => { if (manual && !P.manualOk) { setErr('Choose the cash book record'); return; } if (short && !String(f.why || '').trim()) { setErr('Say why less than ' + P.askedT + ' is paid'); return; } setBusy(true); const m = inBook ? (pick ? P.payFromBook(pick) : P.paidOutside(f)) : P.pay(f); setBusy(false); if (m) setErr(m); };
   return (
     <div className="fm-back" onClick={P.close}>
       <div className="fm fl-sheet" role="dialog" aria-label="Confirm payment" onClick={e => e.stopPropagation()}>
@@ -88,6 +89,7 @@ function PaySheetNew({ P }) {
           {P.payTo && !inBook ? <p className="mr-pay"><b>Pay to</b> {P.payTo}</p> : null}
           <label className="fh-amt fl-money"><span>TZS</span><input inputMode="numeric" value={f.amt ? n(f.amt) : ''} onChange={e => set('amt', digits(e.target.value))} placeholder="0" aria-label="Amount paid" /></label>
           <small className="k-sub">Asked {P.askedT}{amt && amt < P.asked ? ' · paying part of it' : ''}</small>
+          {short ? <input className="ff-search" value={f.why} onChange={e => set('why', e.target.value)} placeholder={'Why less than ' + P.askedT + '? (required · ' + P.first + ' sees this)'} aria-label="Why less is paid" /> : null}
           <div className="ff" data-field="Paid by"><span className="ff-l">Paid by</span>
             <div className="ff-chips" role="radiogroup" aria-label="Paid by">{P.methods.map(m => <button key={m} type="button" role="radio" aria-checked={f.method === m} className={f.method === m ? 'is-on' : ''} onClick={() => set('method', m)}>{m}</button>)}</div>
           </div>
