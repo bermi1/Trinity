@@ -17,6 +17,7 @@ import { Note } from './ui';
 import './control.css';
 
 const TABS = [['overview', 'Overview'], ['guests', 'Guests'], ['sms', 'SMS'], ['broadcast', 'WhatsApp & Voice'], ['email', 'Email'], ['downloads', 'Downloads']];
+export const isUsher = u => /^usher\d*@/i.test(String((u && u.email) || ''));
 const isScanPath = () => /\/scan\/?$/.test(location.pathname) || location.hash === '#scan';
 const tabFromHash = () => { const h = location.hash.slice(1); return TABS.some(t => t[0] === h) ? h : 'overview'; };
 
@@ -51,6 +52,8 @@ export default function App() {
   // wait in its queue until someone signs in again.
   if (!user && scanView && readCache() && !wantSignIn) return <Scanner signedOut onSignIn={() => setWantSignIn(true)} onExit={() => setWantSignIn(true)} />;
   if (!user) return <SignIn onIn={u => { setWantSignIn(false); setUser(u); }} scan={scanView} />;
+  // Usher accounts (usher@, usher2@ …) only scan at the doors: no guest list, SMS or settings. Leaving signs out.
+  if (isUsher(user)) return <Scanner onExit={signOut} />;
   if (scanView) return <Scanner onExit={() => go(false)} />;
   return <Control onScanner={() => go(true)} onSignOut={signOut} user={user} />;
 }
