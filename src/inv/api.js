@@ -224,7 +224,7 @@ export async function scan(code, kind, at = null, device = '') {
     if (kind && t.kind !== kind) return Object.assign({ result: 'wrong_pass' }, base);
     const when = at ? new Date(at) : new Date(), day = tzDay(when), p = (d.event.passes || []).find(x => x.kind === t.kind);
     if (!d.event.rehearsal && p && p.days && p.days.length && !p.days.includes(day)) return Object.assign({ result: 'wrong_day', day }, base);
-    const old = d.scans.find(s => s.ticket_code === c && s.day === day);
+    const old = d.scans.find(s => s.ticket_code === c); // one-time check-in: any day
     if (old) return Object.assign({ result: 'already', at: old.scanned_at }, base);
     const s = { ticket_code: c, guest_id: g.id, kind: t.kind, day, scanned_at: when.toISOString(), device };
     d.scans.push(s); saveDemo(d);
