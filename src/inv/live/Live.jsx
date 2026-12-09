@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { EVENT } from '../api';
+import { Sign } from '../brand';
 import { board, bumps, ago, pct, hourLabel } from './model';
 
 const EVERY = 5000;
@@ -57,8 +58,8 @@ export default function Live() {
     return () => { stop = true; clearTimeout(timer); };
   }, [key, kind]);
 
-  if (err) return <main className="inv-page lv lv-msg"><img src="/inv/crdb/logo-white.png" alt="CRDB Bank" /><p>{err}</p></main>;
-  if (!data) return <main className="inv-page lv lv-msg"><img src="/inv/crdb/logo-white.png" alt="CRDB Bank" /><p>Loading the live count…</p></main>;
+  if (err) return <main className="inv-page lv lv-msg"><Sign width={300} /><p>{err}</p></main>;
+  if (!data) return <main className="inv-page lv lv-msg"><Sign width={300} /><p>Loading the live count…</p></main>;
 
   const { zones } = board(data), P = pct(data.in, data.confirmed);
   const hours = data.hours || [], maxH = Math.max(1, ...hours.map(h => h.n));
@@ -66,7 +67,7 @@ export default function Live() {
   return (
     <main className="inv-page lv">
       <header className="lv-head">
-        <img className="lv-logo" src="/inv/crdb/logo-white.png" alt="CRDB Bank" />
+        <Sign width={300} className="lv-sign" />
         <div className="lv-title"><h1>{data.title}</h1><p>{data.kind === 'conference' ? 'Main Hall' : data.kind.charAt(0).toUpperCase() + data.kind.slice(1)} · {data.venue}</p></div>
         <div className="lv-live"><span className={'lv-dot' + (stale ? ' is-stale' : '')} />{stale ? 'Reconnecting' : 'Live'}<Clock /></div>
       </header>
