@@ -36,6 +36,10 @@
       "destination": "/control.html"
     },
     {
+      "source": "/crdb-bmc-2026/live",
+      "destination": "/live.html"
+    },
+    {
       "source": "/crdb-bmc-2026/scan",
       "destination": "/control.html"
     },
