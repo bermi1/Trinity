@@ -7,11 +7,11 @@ const D = { groups: [
 ] };
 
 describe('live attendance screen', () => {
-  it('ranks zones by share arrived and keeps Head Office and Subsidiaries apart', () => {
+  it('ranks the regional zones by share arrived and shows nothing else', () => {
     const b = board(D);
     expect(b.zones.map(z => z.name)).toEqual(['Northern', 'Lake', 'Southern']);
     expect(b.zones[0]).toMatchObject({ in: 9, confirmed: 10, p: 90, bmIn: 8 });
-    expect(b.other.map(z => z.name)).toEqual(['Head Office', 'Subsidiaries']);
+    expect(b.other).toBeUndefined();
   });
   it('shows which groups went up since the last refresh', () => {
     const next = { groups: D.groups.map(g => g.grp === 'Lake' ? { ...g, in: 7 } : g) };
