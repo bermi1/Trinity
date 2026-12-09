@@ -249,6 +249,20 @@ export const reqFlowMethods = {
     return '';
   },
   // Nobody has approved it yet: only the creation time and skipped steps are in its log.
+  // The requester deletes their own request while nobody has approved it yet (e.g. sent by mistake).
+  // Once any approver has acted it can only be corrected, not deleted, so the approval trail is kept.
+  deleteReq(id) {
+    const r = (this.state.reqs || []).find(x => x.id === id); if (!r) return 'Request not found';
+    if (r.who !== this.me().k) return 'Only the person who asked for the money can delete it';
+    if (r.st !== 'pending' || !this.reqUntouched(r)) return 'This request has already been approved by someone · it can no longer be deleted';
+    if (!this.confirm('Delete request ' + r.id + ' (' + this.fmtT(r.amt) + ')? It will be removed completely.')) return 'Not deleted';
+    const to = this.approverAt(r, r.step);
+    this.setState(x => ({ reqs: x.reqs.filter(q => q.id !== id), reqSel: x.reqSel === id ? null : x.reqSel, reqFocus: x.reqFocus === id ? null : x.reqFocus }));
+    if (to && to !== this.me().k) this.remind(to, r.id + ' was deleted by ' + this.me().n, 'requests', 'x', this.fmtT(r.amt) + ' · ' + this.reqWhat(r));
+    this.log('x', 'red', 'Request deleted · ' + r.id, this.fmtT(r.amt));
+    this.toast(r.id + ' deleted');
+    return '';
+  },
   reqUntouched(r) { return (r.log || []).slice(1).every(x => x === 'Not needed'); },
   answerReq(id, text) {
     const t = String(text || '').trim(); if (!t) return 'Write your answer';
