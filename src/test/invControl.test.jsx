@@ -282,3 +282,12 @@ describe('WhatsApp and voice broadcast', () => {
     expect(VOICE_EN.length).toBeLessThanOrEqual(500); expect(VOICE_SW.length).toBeLessThanOrEqual(500);
   });
 });
+
+describe('Demo pass (offline scanner)', () => {
+  it('is welcomed on every scan, any day, and never remembered as checked in', () => {
+    const cache = { event: { rehearsal: false, passes: [{ kind: 'conference', days: ['2026-12-10'] }] }, tickets: [{ code: 'DEMO1', kind: 'conference', full_name: 'Bernard', rsvp: 'pending', demo: true }] };
+    for (const at of ['2026-12-09T08:00:00Z', '2026-12-09T08:01:00Z', '2026-12-12T08:00:00Z']) expect(localDecide('DEMO1', 'conference', at, cache)).toMatchObject({ result: 'ok', demo: true });
+    expect(Object.values(readSeen()).some(d => d && d.DEMO1)).toBe(false);
+    expect(localDecide('DEMO1', 'cocktail', '2026-12-09T08:00:00Z', cache).result).not.toBe('ok');
+  });
+});

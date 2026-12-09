@@ -31,6 +31,7 @@ export default function FixRequest({ R }) {
       </div>
       {msg ? <div role="status" className={'fx-msg' + (ok ? ' is-ok' : '')}>{msg}</div> : null}
       <button type="button" className="fx-go" onClick={send}>{rej ? 'Correct and resubmit' : R.canEdit ? 'Save changes' : 'Send update'}</button>
+      {R.canEdit && R.del ? <button type="button" className="fx-del" onClick={() => { const m = R.del(); if (m && m !== 'Not deleted') { setOk(false); setMsg(m); } }} style={{ marginLeft: 8, background: 'none', border: '1px solid #c0392b', color: '#c0392b', borderRadius: 8, padding: '8px 14px', cursor: 'pointer' }}>Delete request</button> : null}
     </section>
   );
 }

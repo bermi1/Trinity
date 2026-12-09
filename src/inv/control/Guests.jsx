@@ -3,8 +3,9 @@
 import { useMemo, useState } from 'react';
 import { updateGuest, removeGuest, importGuests, inviteUrl } from '../api';
 import { Modal, Note, useConfirm, copyText } from './ui';
-import { contactFlags, fmtPhone, normPhone, emailOk, passLabels, RSVP, SMS_WORD, EMAIL_WORD, fmtWhen } from './logic';
+import { contactFlags, fmtPhone, normPhone, emailOk, passLabels, RSVP, SMS_WORD, EMAIL_WORD, fmtWhen, statusRows } from './logic';
 import ImportGuests from './ImportGuests';
+import { downloadXlsx, stamp } from './files';
 
 const FILTERS = {
   rsvp: [['', 'Any answer'], ['yes', 'Confirmed'], ['no', 'Declined'], ['pending', 'No answer']],
@@ -54,6 +55,7 @@ export default function Guests({ event, guests, scans, reload, selected, setSele
           <div className="ec-actions">
             <button type="button" className="ec-btn" onClick={() => setEdit({})}>Add a guest</button>
             <button type="button" className="ec-btn is-primary" onClick={() => setImporting(true)}>Import Excel / CSV</button>
+            <button type="button" className="ec-btn" disabled={!list.length} onClick={() => downloadXlsx(statusRows(list, scans, event), 'guests-' + event.id + (list.length === guests.length ? '' : '-selection') + '-' + stamp() + '.xlsx', 'Guests')}>Download Excel{list.length === guests.length ? '' : ' (' + list.length + ')'}</button>
           </div>
         </div>
         {msg ? <Note tone={msg.tone}>{msg.t}</Note> : null}

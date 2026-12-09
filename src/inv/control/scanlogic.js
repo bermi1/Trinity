@@ -38,11 +38,14 @@ export function localDecide(code, door, at, cache) {
   const t = cache && cache.tickets.find(x => x.code === code);
   if (!t) return { result: 'unknown' };
   const base = { full_name: t.full_name, title: t.title, kind: t.kind, branch: t.branch };
+  // Demo pass: welcomed every time (at its own door), any day, and not remembered as checked in.
+  if (t.demo && (!door || t.kind === door)) return Object.assign({ result: 'ok', demo: true, at, category: t.category }, base);
   if (t.rsvp !== 'yes') return Object.assign({ result: 'not_confirmed' }, base);
   if (door && t.kind !== door) return Object.assign({ result: 'wrong_pass' }, base);
   const day = tzDay(new Date(at)), p = (cache.event.passes || []).find(x => x.kind === t.kind);
   if (!cache.event.rehearsal && p && p.days && p.days.length && !p.days.includes(day)) return Object.assign({ result: 'wrong_day', day }, base);
-  const seen = readSeen(), first = seen[day] && seen[day][code];
+  // One-time check-in: a pass seen on any day counts as already in.
+  const seen = readSeen(), first = Object.keys(seen).map(k => seen[k] && seen[k][code]).find(Boolean);
   if (first) return Object.assign({ result: 'already', at: first }, base);
   writeSeen(markSeen(seen, code, day, at));
   return Object.assign({ result: 'ok', at, category: t.category }, base);
