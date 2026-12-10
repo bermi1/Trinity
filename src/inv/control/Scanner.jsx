@@ -7,7 +7,7 @@ import { getEvent, listTickets, listScans, listGuests, scan, stats, tzDay, phone
 import { Sign } from '../brand';
 import Camera from './Camera';
 import { checkIn, syncQueue, readQueue, readCache, cacheTickets, cacheEvent, readSeen, resultView, makeRepeatGuard, deviceId, SK } from './scanlogic';
-import { fmtTime } from './logic';
+import { fmtTime, fmtPhone } from './logic';
 
 // ——— Sound and buzz ———
 let audio = null;
@@ -50,7 +50,7 @@ export default function Scanner({ onExit, signedOut = false, onSignIn }) {
   const [event, setEvent] = useState(cached ? Object.assign({ title: '', passes: cached.event.passes }, cached.event) : null);
   const [door, setDoorState] = useState(readDoor), [result, setResult] = useState(null), [busy, setBusy] = useState(false);
   const [online, setOnline] = useState(typeof navigator === 'undefined' || navigator.onLine !== false), [queue, setQueue] = useState(() => readQueue().length);
-  const [cache, setCache] = useState(cached), [st, setSt] = useState(null), [bump, setBump] = useState(0), [msg, setMsg] = useState('');
+  const [cache, setCache] = useState(cached), [st, setSt] = useState(null), [bump, setBump] = useState(0), [searching, setSearching] = useState(false), [msg, setMsg] = useState('');
   const guard = useRef(makeRepeatGuard(3000)), timer = useRef(0), busyRef = useRef(false);
   const doors = doorsOf(event), d = doors.find(x => x.kind === door);
   const setDoor = k => { unlockAudio(); setDoorState(k); try { if (k) localStorage.setItem(SK.door, k); else localStorage.removeItem(SK.door); } catch (e) { /* this session only */ } };
@@ -140,23 +140,58 @@ export default function Scanner({ onExit, signedOut = false, onSignIn }) {
       {event && event.rehearsal ? <div className="ec-rehearsal is-scan"><b>Rehearsal</b>: scans accepted on any day · turn off before the doors open</div> : null}
       {signedOut ? <div className="sc-warn">Signed out · scanning from the downloaded passes. <button type="button" className="sc-linkbtn" onClick={onSignIn}>Sign in</button> to send {queue} waiting scans.</div> : null}
       <div className="sc-counter"><span>Checked in today</span><b>{inToday}</b><span>of {ofN} confirmed for this pass</span></div>
-      <Camera onCode={handle} paused={busy} />
+      <Camera onCode={handle} paused={busy || searching} />
       <footer className="sc-bottom">
+        <button type="button" className="sc-search-btn" onClick={() => { unlockAudio(); setSearching(true); }}>Search name or phone</button>
         <p className="sc-muted">
           {cache ? 'Offline copy: ' + cache.tickets.length + ' passes · ' + fmtTime(cache.at) : 'Passes not downloaded yet'}
           {' · '}<button type="button" className="sc-linkbtn" onClick={() => download(true)}>Download now</button>
         </p>
         {msg ? <p className="sc-muted" role="status">{msg}</p> : null}
       </footer>
+      {searching ? <Search cache={cache} door={door} doors={doors} onClose={() => setSearching(false)} onPick={code => { setSearching(false); handle(code, true); }} /> : null}
       {result ? <ScanResult r={result} event={event} ms={result.result === 'ok' ? 1000 : 3000} onNext={() => { clearTimeout(timer.current); setResult(null); }} /> : null}
     </div>
   );
 }
 
-// Finding a pass by name or phone in the downloaded passes (kept for the control room; the door screen no longer offers it).
+// For a guest without their phone: find them by name or phone in the downloaded passes and check them in.
 export function searchTickets(tickets, q, door) {
   const t = q.trim().toLowerCase(), qd = t.replace(/\D/g, '');
   if (t.length < 2) return [];
   return tickets.filter(x => (qd.length >= 3 && String(x.phone || '').replace(/\D/g, '').includes(qd.length >= 9 ? phoneKey(qd) : qd)) || [x.title, x.full_name, x.branch].join(' ').toLowerCase().includes(t))
     .sort((a, b) => (a.kind === door ? 0 : 1) - (b.kind === door ? 0 : 1) || String(a.full_name).localeCompare(String(b.full_name))).slice(0, 30);
+}
+function Search({ cache, door, doors, onClose, onPick }) {
+  const [q, setQ] = useState(''), [pick, setPick] = useState(null);
+  const list = useMemo(() => searchTickets(cache ? cache.tickets : [], q, door), [cache, q, door]);
+  const label = k => (doors.find(x => x.kind === k) || {}).label || k;
+  return (
+    <div className="sc-sheet" role="dialog" aria-label="Search guest">
+      <div className="sc-sheet-top">
+        <input autoFocus type="search" value={q} onChange={e => { setQ(e.target.value); setPick(null); }} placeholder="Name or phone number" aria-label="Name or phone number" />
+        <button type="button" className="sc-close" onClick={onClose}>Close</button>
+      </div>
+      {!cache ? <p className="sc-muted">Passes not downloaded on this phone yet · tap “Download now”.</p> : null}
+      {pick ? (
+        <div className="sc-confirm">
+          <p>Check in</p>
+          <b>{[pick.title, pick.full_name].filter(Boolean).join(' ')}</b>
+          <span>{[pick.branch, label(pick.kind) + ' pass', pick.rsvp === 'yes' ? '' : 'not confirmed'].filter(Boolean).join(' · ')}</span>
+          <button type="button" className="sc-big is-ok" onClick={() => onPick(pick.code)}>Check in now</button>
+          <button type="button" className="sc-linkbtn" onClick={() => setPick(null)}>Back to the list</button>
+        </div>
+      ) : (
+        <ul className="sc-results">
+          {list.map(x => (
+            <li key={x.code}><button type="button" onClick={() => setPick(x)}>
+              <b>{[x.title, x.full_name].filter(Boolean).join(' ')}</b>
+              <span>{[x.branch, x.phone ? fmtPhone(x.phone) : '', label(x.kind)].filter(Boolean).join(' · ')}{x.rsvp !== 'yes' ? ' · not confirmed' : ''}</span>
+            </button></li>
+          ))}
+          {q.trim().length >= 2 && !list.length ? <li className="sc-muted">No pass found. Guests who have not confirmed have no pass: send them to the desk.</li> : null}
+        </ul>
+      )}
+    </div>
+  );
 }
