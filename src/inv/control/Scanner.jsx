@@ -43,18 +43,20 @@ export function ScanResult({ r, event, onNext, ms = 2000 }) {
 }
 
 export const CHECK = 'check';
-export const doorsOf = event => { const d = ((event && event.passes) || []).map(p => ({ kind: p.kind, label: p.label, door: p.label + ' entrance', sub: p.sub || p.venue || '' })); return d.length ? d.concat([{ kind: CHECK, label: 'Re-entry', door: 'Re-entry check', sub: 'Scan only · shows if the guest is already in · checks nobody in' }]) : d; };
+// The re-entry check has its own link (/crdb-bmc-2026/recheck) and its own colour; it is not one of the doors.
+const RECHECK = { kind: CHECK, label: 'Re-entry', door: 'RE-ENTRY CHECK', sub: 'Scan only · checks nobody in' };
+export const doorsOf = event => ((event && event.passes) || []).map(p => ({ kind: p.kind, label: p.label, door: p.label + ' entrance', sub: p.sub || p.venue || '' }));
 const readDoor = () => { try { return localStorage.getItem(SK.door) || ''; } catch (e) { return ''; } };
 
-export default function Scanner({ onExit, signedOut = false, onSignIn }) {
+export default function Scanner({ onExit, signedOut = false, onSignIn, recheck = false }) {
   const cached = readCache();
   const [event, setEvent] = useState(cached ? Object.assign({ title: '', passes: cached.event.passes }, cached.event) : null);
-  const [door, setDoorState] = useState(readDoor), [result, setResult] = useState(null), [busy, setBusy] = useState(false);
+  const [door, setDoorState] = useState(() => recheck ? CHECK : (readDoor() === CHECK ? '' : readDoor())), [result, setResult] = useState(null), [busy, setBusy] = useState(false);
   const [online, setOnline] = useState(typeof navigator === 'undefined' || navigator.onLine !== false), [queue, setQueue] = useState(() => readQueue().length);
   const [cache, setCache] = useState(cached), [st, setSt] = useState(null), [bump, setBump] = useState(0), [searching, setSearching] = useState(false), [msg, setMsg] = useState('');
   const guard = useRef(makeRepeatGuard(3000)), timer = useRef(0), busyRef = useRef(false);
-  const doors = doorsOf(event), d = doors.find(x => x.kind === door);
-  const setDoor = k => { unlockAudio(); setDoorState(k); try { if (k) localStorage.setItem(SK.door, k); else localStorage.removeItem(SK.door); } catch (e) { /* this session only */ } };
+  const doors = doorsOf(event), d = door === CHECK ? RECHECK : doors.find(x => x.kind === door);
+  const setDoor = k => { if (recheck) return; unlockAudio(); setDoorState(k); try { if (k) localStorage.setItem(SK.door, k); else localStorage.removeItem(SK.door); } catch (e) { /* this session only */ } };
 
   // Passes for offline use: downloaded on open and every 5 minutes while online.
   const download = useCallback(async (say) => {
@@ -144,10 +146,10 @@ export default function Scanner({ onExit, signedOut = false, onSignIn }) {
     );
   }
   return (
-    <div className="sc-page">
+    <div className={'sc-page' + (door === CHECK ? ' is-recheck' : '')}>
       <header className="sc-top">
         <button type="button" className="sc-back" onClick={onExit} aria-label="Back to Event Control">‹</button>
-        <button type="button" className="sc-doorname" onClick={() => setDoor('')}><b>{d.door}</b><small>tap to change door</small></button>
+        {recheck ? <div className="sc-doorname"><b>{d.door}</b><small>Scan only · shows who is inside · checks nobody in</small></div> : <button type="button" className="sc-doorname" onClick={() => setDoor('')}><b>{d.door}</b><small>tap to change door</small></button>}
         <span className={'sc-net' + (online ? ' is-on' : ' is-off')}>{online ? 'Online' : 'Offline'}</span>
       </header>
       {!online || queue ? <div className={'sc-sync' + (online ? '' : ' is-off')} role="status">{online ? 'Online · sending ' + queue + ' waiting scans…' : 'Offline · ' + queue + ' waiting to sync'}</div> : null}

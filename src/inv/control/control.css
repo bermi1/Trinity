@@ -336,3 +336,8 @@ body { margin: 0; background: #F3F5F1; }
 .sc-sync.is-off { background: #F2B13C; color: #3A2500; }
 .ec-demo { white-space: nowrap; }
 @media (max-width: 700px) { .ec-demo { font-size: 11px; padding: 3px 8px; } .ec-top-actions { gap: 6px; } .ec-top-side .inv-flags { --flag: 20px !important; } }
+
+/* Re-entry check: its own colour so it is never mistaken for a check-in door. */
+.sc-page.is-recheck .sc-top { background: linear-gradient(180deg, #2B4C9B, #172B5E); }
+.sc-page.is-recheck .sc-counter { background: #13234D; }
+.sc-page.is-recheck .sc-bottom { background: #0E1A3A; }

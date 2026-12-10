@@ -63,10 +63,11 @@ it('re-entry check: shows who is inside without checking anyone in', async () =>
   const { listTickets, scan } = await import('../inv/api');
   const t = await listTickets(), code = (n, k) => t.find(x => x.full_name === n && x.kind === k).code;
   expect((await scan(code('Amina Said', 'conference'), 'conference')).result).toBe('ok');
-  localStorage.setItem(SK.door, 'check');
-  render(<Scanner onExit={() => {}} />);
+  render(<Scanner recheck onExit={() => {}} />);
   await waitFor(() => expect(screen.getByText(/Offline copy: \d+ passes/)).toBeTruthy());
-  expect(document.body.textContent).toMatch(/Re-entry check/);
+  expect(document.body.textContent).toMatch(/RE-ENTRY CHECK/);
+  expect(document.querySelector('.sc-page.is-recheck')).toBeTruthy();
+  expect(screen.queryByText(/tap to change door/)).toBeNull();
   window.__ecScan(code('Amina Said', 'cocktail'));
   await waitFor(() => expect(document.body.textContent).toMatch(/INSIDE/));
   fireEvent.click(screen.getByRole('button', { name: /Tap for the next guest/ }));
