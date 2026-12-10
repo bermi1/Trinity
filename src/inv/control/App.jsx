@@ -12,6 +12,7 @@ import Broadcast from './Broadcast';
 import Email from './Email';
 import Downloads from './Downloads';
 import Scanner from './Scanner';
+import Recheck from './Recheck';
 import { readCache } from './scanlogic';
 import { Note } from './ui';
 import './control.css';
@@ -48,6 +49,9 @@ export default function App() {
   };
   const signOut = async () => { if (supabase) await supabase.auth.signOut().catch(() => {}); setUser(null); };
 
+  // Re-entry link with its key: ushers check without signing in.
+  const rk = isRecheck() ? new URLSearchParams(location.search).get('k') : '';
+  if (rk) return <Recheck k={rk} />;
   if (user === undefined) return <div className="ec-page ec-center"><p className="ec-muted">Loading…</p></div>;
   // A door phone whose sign-in ran out without internet keeps scanning from its downloaded passes; the scans
   // wait in its queue until someone signs in again.

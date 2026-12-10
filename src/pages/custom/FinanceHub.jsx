@@ -71,6 +71,8 @@ function InvoiceRow({ i }) {
             {i.canSign ? <Btn kind="dark" onClick={i.sign}>Sign &amp; stamp</Btn> : null}
             {i.st === 'draft' && i.signed ? <Btn kind="dark" onClick={i.send}>Mark as sent</Btn> : null}
             {i.needsSign && !i.canSign ? <span className="k-sub">Edited or new · waiting for signature</span> : null}
+            {i.canRemind ? <Btn kind="dark" onClick={() => { const m = i.remind(false); setErr(m || ''); }}>Remind {i.signerName} to sign</Btn> : null}
+            {i.canRemind ? <Btn kind="ghost" onClick={() => { const m = i.remind(true); setErr(m || ''); }}>WhatsApp</Btn> : null}
             {i.canEdit ? <Btn kind="ghost" onClick={i.edit}>Edit</Btn> : null}
             {i.canPay && !paying ? <Btn kind="dark" onClick={() => setPaying(true)}>Record payment</Btn> : null}
             {i.canCancel && !cancelling ? <Btn kind="ghost" onClick={() => { if (i.cancelBlock) setErr(i.cancelBlock); else { setPaying(false); setCancelling(true); } }}>Cancel invoice</Btn> : null}
@@ -78,7 +80,7 @@ function InvoiceRow({ i }) {
           </div>
           {err ? <div className="fm-err" role="alert">{err}</div> : null}
           {cancelling ? <CancelForm i={i} onDone={() => setCancelling(false)} /> : null}
-          {i.needsSign ? <p className="k-sub">Waiting for the {i.signer} to sign. The signature and company stamp appear on the PDF only after signing.</p> : null}
+          {i.needsSign ? <p className="k-sub">Waiting for the {i.signer} to sign. The signature and company stamp appear on the PDF only after signing.{i.remindedLine ? ' ' + i.remindedLine + '.' : ''}</p> : null}
           {paying ? <PayForm i={i} onDone={() => setPaying(false)} /> : null}
           {i.payments.length ? (
             <ol className="fh-pays">
@@ -96,6 +98,25 @@ function InvoiceRow({ i }) {
   );
 }
 
+// Type to find: shows up to 8 matches as you type (or all of a short list when showAll), never a long list.
+function SearchPick({ value, label, items, placeholder, aria, onPick, onClear, showAll, empty }) {
+  const [q, setQ] = useState(''), [open, setOpen] = useState(false);
+  if (value) return <div className="sp-picked"><b>{label || value}</b><button type="button" className="me-cancel" onClick={() => { setQ(''); onClear(); }}>Change</button></div>;
+  const t = q.trim().toLowerCase();
+  const list = (t ? items.filter(x => (x.l + ' ' + (x.s || '')).toLowerCase().includes(t)) : showAll && items.length <= 8 ? items : []).slice(0, 8);
+  return (
+    <div className="sp">
+      <input type="search" value={q} onChange={e => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} placeholder={placeholder} aria-label={aria} autoComplete="off" />
+      {open && (t || showAll) ? (
+        <ul className="sp-list" role="listbox" aria-label={aria + ' matches'}>
+          {list.map(x => <li key={x.v}><button type="button" role="option" aria-selected="false" onClick={() => { setOpen(false); setQ(''); onPick(x.v); }}><b>{x.l}</b>{x.s ? <small>{x.s}</small> : null}</button></li>)}
+          {!list.length ? <li className="sp-none">{t ? (empty || 'Nothing found') + (t ? ' · “' + q.trim() + '”' : '') : empty}</li> : null}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 const EMPTY_LINE = { item: '', n: '1', rate: '', days: '1', events: '1' };
 
 // Invoice editor: the CRDB invoice's content, laid out for a phone.
@@ -108,6 +129,7 @@ function Editor({ F }) {
   const setLine = (i, k, v) => setF(x => Object.assign({}, x, { lines: x.lines.map((l, j) => (j === i ? Object.assign({}, l, { [k]: v }) : l)) }));
   const T = F.totals({ lines: f.lines.map(l => ({ n: +l.n || 0, rate: +l.rate || 0, days: +l.days || 1, events: +l.events || 1 })), admin: f.admin, adminMode: f.adminMode, adminAmt: f.adminAmt, vat: 18 });
   const admMode = f.adminMode === 'amt' ? 'amt' : [0, 10, 15].includes(+f.admin) && !f.adminCustom ? 'preset' : 'pct';
+  const proj = F.projects.find(x => x.v === f.p);
   const pickClient = c => { const cu = F.customers.find(x => x.v === c); setF(x => Object.assign({}, x, { c, tin: cu ? cu.tin : x.tin, vrn: cu ? cu.vrn : x.vrn })); };
   return (
     <div className="fm-back" onClick={F.closeEdit}>
@@ -116,17 +138,34 @@ function Editor({ F }) {
         <div className="fm-body">
           <label className="ff"><span className="ff-l">Invoice number</span><input value={f.no || ''} onChange={e => set('no', e.target.value)} placeholder={d ? d.id : F.nextNo} aria-label="Invoice number" /><small className="k-sub">Leave empty to use {d ? d.id : F.nextNo}. Use your own numbering if you need to (e.g. TMS/2026/045).</small></label>
           <div className="ff" data-field="Client"><span className="ff-l">Client<em>*</em></span>
-            <div className="ff-chips">{F.customers.map(c => <button key={c.v} type="button" className={f.c === c.v ? 'is-on' : ''} onClick={() => pickClient(c.v)}>{c.l}</button>)}</div>
+            <SearchPick value={f.c} label={f.c} items={F.customers.map(c => ({ v: c.v, l: c.l }))} placeholder="Type the client's name" aria="Client"
+              onPick={v => { pickClient(v); const pr = F.projects.find(x => x.v === f.p); if (pr && pr.c !== v) setF(x => Object.assign({}, x, { p: '', poNos: [] })); }} onClear={() => setF(x => Object.assign({}, x, { c: '', p: '', poNos: [] }))} />
           </div>
           <div className="fh-two">
             <label className="ff"><span className="ff-l">Client TIN</span><input value={f.tin} onChange={e => set('tin', e.target.value)} placeholder="100-000-000" /></label>
             <label className="ff"><span className="ff-l">Client VRN</span><input value={f.vrn} onChange={e => set('vrn', e.target.value)} placeholder="10-000000-X" /></label>
           </div>
-          <div className="ff" data-field="Project"><span className="ff-l">Project</span>
-            <div className="ff-chips">{F.projects.filter(p => !f.c || p.c === f.c).map(p => <button key={p.v} type="button" className={f.p === p.v ? 'is-on' : ''} onClick={() => set('p', f.p === p.v ? '' : p.v)}>{p.l}</button>)}</div>
+          <div className="ff" data-field="Project"><span className="ff-l">Project <small className="k-sub">· ongoing projects only</small></span>
+            <SearchPick value={f.p} label={proj ? proj.l + ' · ' + proj.c : ''} items={F.projects.filter(p => !f.c || p.c === f.c).map(p => ({ v: p.v, l: p.l, s: p.c + (p.pos.length ? ' · ' + p.pos.length + ' PO' + (p.pos.length > 1 ? 's' : '') : ' · no PO yet') }))}
+              placeholder={f.c ? 'Type the project name' : 'Type the project or client name'} aria="Project" showAll={!!f.c}
+              empty={f.c ? 'No ongoing project for ' + f.c + '. Only projects in Ongoing can be invoiced.' : 'No ongoing project found'}
+              onPick={v => { const pr = F.projects.find(x => x.v === v); setF(x => Object.assign({}, x, { p: v, poNos: pr && pr.pos.length === 1 ? [pr.pos[0].no] : [] }, pr && !x.c ? (() => { const cu = F.customers.find(c => c.v === pr.c); return { c: pr.c, tin: cu ? cu.tin : x.tin, vrn: cu ? cu.vrn : x.vrn }; })() : {})); }}
+              onClear={() => setF(x => Object.assign({}, x, { p: '', poNos: [] }))} />
           </div>
           <label className="ff"><span className="ff-l">Event / title</span><input value={f.title} onChange={e => set('title', e.target.value)} placeholder="e.g. Brand Launch Gala · Serena Hotel" /></label>
-          {F.poFor(f.p) ? <p className="k-sub">Purchase order on the project: <b>{F.poFor(f.p)}</b> · it prints under the client details.</p> : f.p ? <p className="bi-ret">No purchase order recorded on this project yet. Management or the PA adds it on the project.</p> : null}
+          {proj && proj.pos.length ? (
+            <div className="ff" data-field="Purchase order"><span className="ff-l">{proj.pos.length > 1 ? 'Which purchase order is this invoice for?' : 'Purchase order'}{proj.pos.length > 1 ? <em>*</em> : null}</span>
+              <div className="fh-pos">
+                {proj.pos.map(x => { const on = (f.poNos || []).includes(x.no); return (
+                  <button key={x.no} type="button" role="checkbox" aria-checked={on} className={'fh-po' + (on ? ' is-on' : '')} disabled={proj.pos.length === 1}
+                    onClick={() => setF(y => Object.assign({}, y, { poNos: on ? (y.poNos || []).filter(n => n !== x.no) : [...(y.poNos || []), x.no] }))}>
+                    <span className="fh-po-tick" aria-hidden="true">{on ? '✓' : ''}</span>
+                    <span><small>PO number</small><b>{x.no}</b></span><span><small>PO date</small><b>{x.date || '—'}</b></span><span><small>Vendor number</small><b>{x.vendor || '—'}</b></span>
+                  </button>); })}
+              </div>
+              <small className="k-sub">{proj.pos.length > 1 ? 'Tick one or more. Only the ticked POs print on the invoice.' : 'This PO prints under the client details.'}</small>
+            </div>
+          ) : f.p ? <p className="bi-ret">No purchase order recorded on this project yet. Management or the PA adds it on the project.</p> : null}
 
           <div className="ff"><span className="ff-l">Items</span>
             <div className="fh-lines">

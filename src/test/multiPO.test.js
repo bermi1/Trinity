@@ -40,3 +40,22 @@ describe('several purchase orders on one project', () => {
     expect(a.renderVals().PV.po.list.map(x => x.no)).toEqual(['OLD-1']);
   });
 });
+
+describe('invoice form: ongoing projects only, and the PO it is for', () => {
+  it('lists only ongoing projects, needs a PO choice when the project has 2, and keeps only the chosen PO', async () => {
+    const a = app('ceo');
+    a.setState({ customers: [{ n: 'C', tin: '1', vrn: '2' }], invoices: [], projects: [
+      { id: 'P1', name: 'Gala', client: 'C', flow: 'execution', st: 'on', notes: [], team: [] },
+      { id: 'P2', name: 'Old', client: 'C', flow: 'closed', st: 'done', notes: [], team: [] },
+      { id: 'P3', name: 'Pitch', client: 'C', flow: 'proposal', st: 'on', notes: [], team: [] }] });
+    await a.recordPO('P1', { no: 'PO-A', date: '2026-12-01', vendor: 'V1' });
+    await a.recordPO('P1', { no: 'PO-B', date: '2026-12-03', vendor: 'V1' }, 1);
+    const F = a.renderVals().FH;
+    expect(F.projects.map(p => p.v)).toEqual(['P1']);
+    expect(F.projects[0].pos.map(x => x.no)).toEqual(['PO-A', 'PO-B']);
+    const d = { c: 'C', p: 'P1', lines: [{ item: 'Stage', n: 1, rate: 1000, days: 1, events: 1 }] };
+    expect(a.saveInvoice(Object.assign({}, d, { poNos: [] }))).toMatch(/Choose which purchase order/);
+    expect(a.saveInvoice(Object.assign({}, d, { poNos: ['PO-B'] }))).toBe('');
+    expect(a.state.invoices[0].poNos).toEqual(['PO-B']);
+  });
+});

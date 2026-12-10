@@ -135,7 +135,7 @@ export const financeMethods = {
     return '';
   },
   allocName(to) { return to.indexOf('PRJ') === 0 ? this.proj(to).client + ' · ' + this.proj(to).name : to.replace(/^office:/, 'Office · '); },
-  floatTotal() { return this.fl().grants.reduce((a, g) => a + g.amt, 0); },
+  floatTotal() { return this.fl().grants.filter(g => !g.void).reduce((a, g) => a + g.amt, 0); },
   floatLeft() { return this.floatTotal() - this.fl().allocs.reduce((a, b) => a + b.amt, 0); },
   // Money requested against an allocation: project requests for that project, office requests for office purposes.
   allocUse(a) {
@@ -154,7 +154,7 @@ export const financeMethods = {
     const s = this.state, f = this.fl(), L = [], name = k => (k ? this.av(k).n : '');
     if (!f.grants.length) return L;
     // Lists are stored newest first; the book reads them oldest first (ties keep that order).
-    f.grants.slice().reverse().forEach(g => L.push({ id: g.id, at: g.at, time: g.time || '', dir: 'in', amt: g.amt, kind: 'float', p: '', cat: 'Float received from Management', who: this.grantFrom(g), method: g.method || '', ref: g.note || '', by: g.by, src: 'grant' }));
+    f.grants.slice().reverse().forEach(g => L.push({ id: g.id, at: g.at, time: g.time || '', dir: 'in', amt: g.amt, kind: 'float', p: '', cat: 'Float received from Management', who: this.grantFrom(g), method: g.method || '', ref: g.note || '', by: g.by, src: 'grant', void: !!g.void, need: !g.void && !g.ok && g.need ? g.need : '', okBy: g.ok ? g.ok.by : '', voidWhy: g.void ? g.void.reason : '' }));
     (s.reqs || []).forEach(r => {
       // Already recorded in the cash book (marked so when paid): that record is the entry, not this request.
       if (r.st !== 'paid' || !r.paidOn || r.paidOutside) return;
@@ -193,7 +193,10 @@ export const financeMethods = {
     if (!d.lines || !d.lines.some(l => l.item && +l.rate > 0)) return 'Add at least one item with a rate';
     const lines = d.lines.filter(l => l.item && +l.rate > 0).map(l => ({ item: l.item.trim(), n: +l.n || 1, rate: Math.round(+l.rate), days: +l.days || 1, events: +l.events || 1 }));
     const cust = (this.state.customers || []).find(c => c.n === d.c) || {};
-    const base = { c: d.c, tin: d.tin || cust.tin || '', vrn: d.vrn || cust.vrn || '', addr: [cust.box, cust.address, cust.city].filter(Boolean).join(', '), p: d.p || '', title: (d.title || '').trim(), lines, admin: d.admin == null ? 15 : Math.max(0, Math.min(100, +d.admin || 0)), adminMode: d.adminMode === 'amt' ? 'amt' : 'pct', adminAmt: d.adminMode === 'amt' ? Math.max(0, Math.round(+d.adminAmt || 0)) : 0, vat: 18, signer: d.signer || 'ED', due: d.due || '30 days', by: this.me().k };
+    const projPOs = this.posOf(this.state.projects.find(p => p.id === d.p)).map(x => x.no);
+    const poNos = (d.poNos || []).filter(x => projPOs.includes(x));
+    if (projPOs.length > 1 && !poNos.length) return 'Choose which purchase order this invoice is for';
+    const base = { poNos: projPOs.length > 1 ? poNos : projPOs, c: d.c, tin: d.tin || cust.tin || '', vrn: d.vrn || cust.vrn || '', addr: [cust.box, cust.address, cust.city].filter(Boolean).join(', '), p: d.p || '', title: (d.title || '').trim(), lines, admin: d.admin == null ? 15 : Math.max(0, Math.min(100, +d.admin || 0)), adminMode: d.adminMode === 'amt' ? 'amt' : 'pct', adminAmt: d.adminMode === 'amt' ? Math.max(0, Math.round(+d.adminAmt || 0)) : 0, vat: 18, signer: d.signer || 'ED', due: d.due || '30 days', by: this.me().k };
     base.v = invTotals(base).total / 1e6;
     if (d.id) {
       if (no) base.no = no;
@@ -216,6 +219,23 @@ export const financeMethods = {
     this.setState(x => ({ invoices: x.invoices.map(y => (y.id === id ? Object.assign({}, y, { signed: { by: this.me().k, name: this.me().n, at: dayKey(0) } }) : y)) }));
     this.toast(invNo(i) + ' signed and stamped');
     if (i.by && i.by !== this.me().k) this.remind(i.by, 'Invoice signed · ' + id, 'finance', 'fileText', 'Ready to send to ' + i.c);
+  },
+  // Whoever made the invoice (or Finance, the GM, Management) can remind the signer: an in-app notice that
+  // opens Finance, an SMS, and WhatsApp when asked. Noted on the invoice; once an hour at most per invoice.
+  invSigner(i) { return this.ROLES[SIGNERS[i.signer || 'ED'].role] && this.ROLES[SIGNERS[i.signer || 'ED'].role].k; },
+  canRemindSign(i) { const k = i && this.invSigner(i); return !!i && !!i.lines && !i.signed && !isCancelled(i) && this.canInvoice() && !!k && k !== this.me().k; },
+  remindSign(id, viaWa) {
+    const i = (this.state.invoices || []).find(x => x.id === id); if (!i || !this.canRemindSign(i)) return 'Nothing to remind';
+    const k = this.invSigner(i), a = this.av(k), last = (i.reminders || []).slice(-1)[0];
+    const now = this.nowDate ? this.nowDate() : new Date(), stamp = dayKey(0) + ' ' + this.now();
+    if (!viaWa && last && last.ts && now.getTime() - last.ts < 36e5) return 'Already reminded at ' + last.at.slice(11) + ' · try again in an hour, or use WhatsApp';
+    const what = invNo(i) + ' · ' + i.c + ' · ' + this.fmtT(invTotals(i).total);
+    this.notify({ to: k, ic: 'fileText', t: 'Reminder: invoice ' + invNo(i) + ' is waiting for your signature', s: what + ' · from ' + this.me().n, go: 'finance' });
+    if (!viaWa) this.smsTo(k, 'Please sign invoice ' + invNo(i) + ' for ' + i.c + ' (' + this.fmtT(invTotals(i).total) + '). Open the system to sign. - ' + this.me().n);
+    else this.waOpen(k, 'Habari ' + a.first + ', a reminder: invoice ' + invNo(i) + ' for ' + i.c + ' (' + this.fmtT(invTotals(i).total) + ') is waiting for your signature in Trinity Mark 360.');
+    this.setState(x => ({ invoices: x.invoices.map(y => (y.id === id ? Object.assign({}, y, { reminders: [...(y.reminders || []), { by: this.me().k, to: k, at: stamp, ts: now.getTime(), via: viaWa ? 'whatsapp' : 'sms' }] }) : y)) }));
+    this.toast('Reminder sent to ' + a.first + (viaWa ? ' on WhatsApp' : ' · in the app and by SMS'));
+    return '';
   },
   sendInvoice(id) {
     const i = this.state.invoices.find(x => x.id === id); if (!i) return;
@@ -294,7 +314,8 @@ export const financeMethods = {
     const i = this.state.invoices.find(x => x.id === id); if (!i) return;
     const T = invTotals(i), n = v => Math.round(v).toLocaleString('en-US'), P = this.proj(i.p), S = SIGNERS[i.signer || 'ED'];
     // The purchase order comes from the project (recorded by Management or the PA); older invoices kept their own.
-    const POS = this.posOf(P).length ? this.posOf(P) : i.po ? [{ no: i.po, date: i.poDate || '', vendor: i.vendor || '' }] : [];
+    const ALL = this.posOf(P).length ? this.posOf(P) : i.po ? [{ no: i.po, date: i.poDate || '', vendor: i.vendor || '' }] : [];
+    const POS = i.poNos && i.poNos.length ? ALL.filter(x => i.poNos.includes(x.no)) : ALL;
     const SIG = (((this.state.company || {}).signatures || {})[i.signer || 'ED'] || {}).url || '';
     const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const origin = location.origin;
@@ -351,7 +372,9 @@ export function financeVals(s) {
       canCancel: !cx && this.canInvoice(), cancelBlock: cx ? '' : this.cancelBlock(i), doCancel: r => this.cancelInvoice(i.id, r),
       canRestore: cx && role === 'ceo', restore: () => this.restoreInvoice(i.id), canEdit: !cx && i.st !== 'paid' && this.canInvoice(), id: i.id, no: invNo(i), c: i.c, proj: this.proj(i.p).name || '', st: i.st, total: T.total, totalT: this.fmtT(T.total), paid, paidT: this.fmtT(paid), due: T.total - paid, dueT: this.fmtT(T.total - paid), dueOn: i.due, at: i.at || '',
       pct: T.total ? Math.round(paid / T.total * 100) : 0, signer: SIGNERS[i.signer || 'ED'].t, signed: !!i.signed || !i.lines, needsSign: !cx && !!i.lines && !i.signed,
-      canSign: !!i.lines && this.canSign(i), sign: () => this.signInvoice(i.id), send: () => this.sendInvoice(i.id), print: () => this.printInvoice(i.id),
+      canSign: !!i.lines && this.canSign(i), sign: () => this.signInvoice(i.id),
+      canRemind: this.canRemindSign(i), remind: wa => this.remindSign(i.id, wa), signerName: this.invSigner(i) ? this.av(this.invSigner(i)).first : '',
+      remindedLine: (i.reminders || []).length ? 'Reminded ' + i.reminders.length + '× · last ' + i.reminders[i.reminders.length - 1].at + ' by ' + this.av(i.reminders[i.reminders.length - 1].by).first : '', send: () => this.sendInvoice(i.id), print: () => this.printInvoice(i.id),
       canPay: moneyTop && !cx && i.st !== 'paid' && i.st !== 'draft', pay: (a, r) => this.recordPayment(i.id, a, r),
       payments: (i.payments || []).map(p => ({ id: p.id, amt: this.fmtT(p.amt), at: p.at, ref: p.ref, rec: this.av(p.rec).n, ok: !!p.ok, okBy: p.ok ? this.av(p.ok).n : '', canOk: !cx && !p.ok && role === 'ceo', confirm: () => this.confirmPayment(i.id, p.id) })),
       waitOk: wait.length, edit: () => this.setState({ invEdit: i.id }), open: () => this.setState({ invSel: s.invSel === i.id ? null : i.id }), sel: s.invSel === i.id };
@@ -382,7 +405,9 @@ export function financeVals(s) {
     save: d => { const e = this.saveInvoice(d); if (!e) { this.setState({ invEdit: null }); if (s.page !== 'invoices') this.finGo('invoices'); } return e; },
     customers: (s.customers || []).map(c => ({ v: c.n, l: c.n, tin: c.tin || '', vrn: c.vrn || '' })),
     poFor: pid => { const P = s.projects.find(p => p.id === pid); return this.posOf(P).map(x => x.no + ' · ' + x.date + (x.vendor ? ' · vendor ' + x.vendor : '')).join('  |  '); },
-    projects: s.projects.filter(p => p.st !== 'done').map(p => ({ v: p.id, l: p.client + ' · ' + p.name, c: p.client })),
+    // Only ongoing projects (in execution) can be invoiced; an invoice being edited keeps its own project.
+    projects: s.projects.filter(p => p.st !== 'done' && this.flowOf(p) === 'execution' || (s.invEdit && s.invEdit !== 'new' && (s.invoices.find(x => x.id === s.invEdit) || {}).p === p.id))
+      .map(p => ({ v: p.id, l: p.name, c: p.client, pos: this.posOf(p).map(x => ({ no: x.no, date: x.date || '', vendor: x.vendor || '' })) })),
     totals: invTotals
   };
   return { FH: F };
@@ -445,7 +470,7 @@ export const reportMethods = {
   // day. The shortfall is put on the newest grants (the ones most likely forgotten). It never counts twice.
   bossFloatMissing(upTo) {
     const s = this.state, end = upTo || '9999-12-31';
-    const grants = ((s.float || {}).grants || []).filter(g => (g.at || '') <= end && +g.amt > 0);
+    const grants = ((s.float || {}).grants || []).filter(g => !g.void && (g.at || '') <= end && +g.amt > 0);
     const fromBoss = l => l.dir === 'in' && (/boss|management/i.test((l.party || '') + ' ' + (l.ref || '') + ' ' + (l.cat || '')) || (l.cat === 'Other income' && !String(l.party || '').trim()));
     const entered = (s.ledger || []).filter(l => (l.at || '') <= end && fromBoss(l)).reduce((a, l) => a + (+l.amt || 0), 0);
     let gap = grants.reduce((a, g) => a + (+g.amt || 0), 0) - entered;
