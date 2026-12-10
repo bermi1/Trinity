@@ -1,18 +1,21 @@
 // Door scanner: an usher finds a guest by name, checks them in, and a second try says "already in".
 import { it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { importGuests, listGuests, answer, saveEvent, listScans, resetDemo } from '../inv/api';
-import { SK } from '../inv/control/scanlogic';
+import { importGuests, listGuests, answer, saveEvent, listScans, resetDemo, demo, saveDemo } from '../inv/api';
+import { SK, readCache } from '../inv/control/scanlogic';
 
 vi.mock('../inv/control/Camera', () => ({ default: () => null }));
 import Scanner from '../inv/control/Scanner';
 
-it('finds a confirmed guest by name and checks them in from the search', async () => {
+it('finds guests by name and checks them in, confirming at the door if needed', async () => {
   localStorage.clear(); resetDemo();
   await importGuests([{ full_name: 'Neema Mushi', title: 'Ms', phone: '0712345678', branch: 'Arusha', passes: ['conference', 'cocktail'] },
     { full_name: 'Juma Kassim', title: 'Mr', phone: '0754000000', branch: 'Moshi', passes: ['conference', 'cocktail'] }]);
   const g = await listGuests();
   await answer(g.find(x => x.full_name === 'Neema Mushi').token, true);
+  // As in the live list, a guest who never answered already has passes.
+  await answer(g.find(x => x.full_name === 'Juma Kassim').token, true);
+  const d = demo(); d.guests.find(x => x.full_name === 'Juma Kassim').rsvp = 'pending'; saveDemo(d);
   await saveEvent({ rehearsal: true });
   localStorage.setItem(SK.door, 'conference');
 
@@ -36,8 +39,16 @@ it('finds a confirmed guest by name and checks them in from the search', async (
   await waitFor(() => expect(document.body.textContent).toMatch(/already/i));
   expect((await listScans()).length).toBe(1);
 
-  // A guest who has not confirmed shows as not confirmed.
+  // A guest who never confirmed: found by name, confirmed at the door and checked in.
+  await new Promise(r => setTimeout(r, 3200));
   fireEvent.click(screen.getByRole('button', { name: 'Search name or phone' }));
   fireEvent.change(screen.getByLabelText('Name or phone number'), { target: { value: 'juma' } });
-  await waitFor(() => expect(document.body.textContent).toMatch(/not confirmed|No pass found/));
-});
+  const juma = await screen.findAllByRole('button', { name: /Juma Kassim/ });
+  expect(juma[0].textContent).toMatch(/not confirmed/);
+  fireEvent.click(juma.find(x => /Conference/.test(x.textContent)) || juma[0]);
+  expect(screen.queryByRole('button', { name: 'Check in now' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm and check in' }));
+  await waitFor(async () => expect((await listScans()).length).toBe(2));
+  expect((await listGuests()).find(x => x.full_name === 'Juma Kassim').rsvp).toBe('yes');
+  expect(readCache().tickets.filter(x => x.full_name === 'Juma Kassim').every(x => x.rsvp === 'yes')).toBe(true);
+}, 20000);

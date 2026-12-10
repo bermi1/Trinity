@@ -233,6 +233,19 @@ export async function scan(code, kind, at = null, device = '') {
   try { const { data, error } = await supabase.rpc('inv_scan', { p_code: c, p_kind: kind || null, p_at: at, p_device: device || '' }); if (error) throw error; return data; } catch (e) { return fail(e); }
 }
 
+// At the door: confirm a guest who never answered (staff only) and check them in at once.
+export async function doorConfirm(code, kind, device = '') {
+  const c = String(code || '').trim().replace(/^TMS1:/, '');
+  if (!supabase) {
+    const d = demo(), t = d.tickets.find(x => x.code === c);
+    if (!t) return { result: 'unknown' };
+    const g = d.guests.find(x => x.id === t.guest_id);
+    if (g.rsvp !== 'yes') { g.rsvp = 'yes'; g.rsvp_at = new Date().toISOString(); g.rsvp_note = ((g.rsvp_note || '') + ' Confirmed at the door.').trim(); saveDemo(d); }
+    return scan(c, kind, null, device);
+  }
+  try { const { data, error } = await supabase.rpc('inv_door_confirm', { p_code: c, p_kind: kind || null, p_device: device || '' }); if (error) throw error; return data; } catch (e) { return fail(e); }
+}
+
 export async function listScans(id = EVENT) {
   if (!supabase) return demo().scans.slice();
   const out = [];
