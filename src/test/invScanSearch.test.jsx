@@ -52,3 +52,25 @@ it('finds guests by name and checks them in, confirming at the door if needed', 
   expect((await listGuests()).find(x => x.full_name === 'Juma Kassim').rsvp).toBe('yes');
   expect(readCache().tickets.filter(x => x.full_name === 'Juma Kassim').every(x => x.rsvp === 'yes')).toBe(true);
 }, 20000);
+
+it('re-entry check: shows who is inside without checking anyone in', async () => {
+  localStorage.clear(); resetDemo();
+  await importGuests([{ full_name: 'Amina Said', title: 'Ms', phone: '0713000001', branch: 'Mwanza', passes: ['conference', 'cocktail'] },
+    { full_name: 'Peter Lyimo', title: 'Mr', phone: '0713000002', branch: 'Tanga', passes: ['conference', 'cocktail'] }]);
+  const g = await listGuests();
+  for (const x of g) await answer(x.token, true);
+  await saveEvent({ rehearsal: true });
+  const { listTickets, scan } = await import('../inv/api');
+  const t = await listTickets(), code = (n, k) => t.find(x => x.full_name === n && x.kind === k).code;
+  expect((await scan(code('Amina Said', 'conference'), 'conference')).result).toBe('ok');
+  localStorage.setItem(SK.door, 'check');
+  render(<Scanner onExit={() => {}} />);
+  await waitFor(() => expect(screen.getByText(/Offline copy: \d+ passes/)).toBeTruthy());
+  expect(document.body.textContent).toMatch(/Re-entry check/);
+  window.__ecScan(code('Amina Said', 'cocktail'));
+  await waitFor(() => expect(document.body.textContent).toMatch(/INSIDE/));
+  fireEvent.click(screen.getByRole('button', { name: /Tap for the next guest/ }));
+  window.__ecScan(code('Peter Lyimo', 'conference'));
+  await waitFor(() => expect(document.body.textContent).toMatch(/NOT CHECKED IN/));
+  expect((await listScans()).length).toBe(1);
+}, 20000);

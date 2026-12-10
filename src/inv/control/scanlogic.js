@@ -106,6 +106,8 @@ export function resultView(r, event) {
     case 'wrong_pass': return { tone: 'bad', head: 'WRONG ENTRANCE', name: who, sub: 'This is a ' + (pass.label || r.kind) + ' pass', note: pass.sub ? 'Send the guest to ' + pass.sub : '' };
     case 'wrong_day': return { tone: 'warn', head: 'NOT TODAY', name: who, sub: 'This pass is for ' + (pass.days || []).map(fmtDay).join(' · '), note: (pass.label || '') };
     case 'not_confirmed': return { tone: 'bad', head: 'NOT CONFIRMED', name: who, sub: 'This guest declined or has not confirmed', note: 'Ask the guest to confirm with their link, or call the desk' };
+    case 'inside': return { tone: 'ok', head: 'INSIDE', name: who, sub: 'Checked in at ' + fmtTime(r.at) + (r.offline ? ' · from this phone' : ''), note: 'Let them in' };
+    case 'not_in': return { tone: 'bad', head: 'NOT CHECKED IN', name: who, sub: r.rsvp && r.rsvp !== 'yes' ? 'Has not confirmed' : 'This guest has not been checked in', note: 'Send them to the entrance to check in' };
     case 'unknown': return { tone: 'bad', head: 'UNKNOWN PASS', name: '', sub: 'This QR is not a pass for this event', note: '' };
     default: return { tone: 'bad', head: 'COULD NOT CHECK', name: '', sub: (r && r.error) || 'Try again', note: '' };
   }
@@ -122,4 +124,14 @@ export function deviceId(door) {
   let id = read(SK.device, '');
   if (!id) { id = Math.random().toString(36).slice(2, 6); write(SK.device, id); }
   return (door || 'door') + ' · ' + id;
+}
+
+// Re-entry check without the internet: the downloaded passes and the check-ins this phone knows about.
+export function localInside(code, cache) {
+  const t = cache && cache.tickets.find(x => x.code === code);
+  if (!t) return { result: 'unknown' };
+  const mine = cache.tickets.filter(x => x.guest_id === t.guest_id).map(x => x.code);
+  const seen = readSeen(), at = Object.keys(seen).sort().map(k => mine.map(c => seen[k] && seen[k][c]).find(Boolean)).find(Boolean);
+  const base = { full_name: t.full_name, title: t.title, branch: t.branch, kind: t.kind, offline: true };
+  return at ? Object.assign({ result: 'inside', at }, base) : Object.assign({ result: 'not_in', rsvp: t.rsvp }, base);
 }
