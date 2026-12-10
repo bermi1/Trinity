@@ -264,3 +264,11 @@ b, strong { font-weight: var(--fw-bold); }
 button.tm-h9 { background: var(--brand) !important; }
 .app main button[style*="font-weight: 700"], .m-screen button[style*="font-weight: 700"], .m-sheet-root button[style*="font-weight: 700"] { font-weight: 600 !important; }
 .app main button[style*="height: 42px"], .app main button[style*="height: 44px"], .app main button[style*="height: 46px"], .app main button[style*="height: 48px"] { height: 40px !important; }
+
+/* Float to confirm (10 Dec safeguards) */
+.fl-what .fl-pend { color: #8A6414; font-weight: 600; }
+.fl-what .fl-okd { color: #2E7D4F; }
+.fl-conf { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.fl-conf li { border: 1px solid var(--line, #E6E1EA); border-radius: 12px; padding: 12px; display: grid; gap: 10px; }
+.fl-conf li > div:first-child { display: grid; gap: 2px; }
+.fl-conf small { color: var(--muted, #6B6475); }

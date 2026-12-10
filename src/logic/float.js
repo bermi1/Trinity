@@ -75,16 +75,59 @@ export const floatMethods = {
   // Money from the boss: only Management gives it, and that IS the float's "Float received" — Finance does
   // not record it again (the same money would count twice). Finance and the GM are told. Finance asks for
   // float instead (askFloat).
+  // Safeguards (10 Dec): one record, two sides. The boss gives float, or Finance records money the boss gave
+  // and forgot to enter; either way it counts at once, and the other side confirms it with one tap (or
+  // rejects it with a reason: it is then void, struck through, never deleted). The same amount entered within a
+  // day asks "new money or the same transfer?". Entered between midnight and 05:00, it asks which day it was for.
   receiveFloat(f) {
-    if ((this.state.role || 'ceo') !== 'ceo') return (this.state.role || 'ceo') === 'finance' ? 'Only Management gives float · ask the boss for float instead' : 'Only Management gives float';
+    const role = this.state.role || 'ceo';
+    if (role !== 'ceo' && role !== 'finance') return 'Only Management gives float';
     const amt = num(f.amt); if (amt <= 0) return 'Enter the amount';
-    const d = this.floatDate(f.at); if (d.error) return d.error;
+    if (role === 'finance' && String(f.note || '').trim().length < 3) return 'Say how the boss gave it (e.g. Bank transfer 9 Dec, M-Pesa)';
+    let d = this.floatDate(f.at); if (d.error) return d.error;
+    const today = this.fToday(), yday = shiftDay(today, -1);
+    if (d.at === today && tzHour(this.nowDate()) < 5 && this.confirm('It is after midnight. Was this money given yesterday (' + dayLabel(yday) + ')?\n\nOK = record it on ' + dayLabel(yday) + '\nCancel = record it today')) d = { at: yday };
     const me = this.me(), fl = this.fl();
-    const g = { id: 'FG' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + me.k, amt, note: String(f.note || '').trim(), method: METHODS.includes(f.method) ? f.method : 'Cash', from: 'Management', by: me.k, at: d.at, time: tzTime(this.nowDate()) };
+    const same = fl.grants.find(x => !x.void && +x.amt === amt && Math.abs(daysBetween(x.at, d.at)) <= 1);
+    if (same && !this.confirm(this.fmtT(amt) + ' from the boss is already recorded on ' + dayLabel(same.at) + (same.time ? ' at ' + same.time : '') + ' by ' + this.av(same.by).n + '.\n\nIs this NEW money (a separate transfer)?\n\nOK = yes, new money · Cancel = no, it is the same one')) return 'Not saved · it is already recorded';
+    const other = role === 'ceo' ? this.ROLES.finance && this.ROLES.finance.k : this.ROLES.ceo && this.ROLES.ceo.k;
+    const g = { id: 'FG' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + me.k, amt, note: String(f.note || '').trim(), method: METHODS.includes(f.method) ? f.method : 'Cash', from: 'Management', by: me.k, at: d.at, time: tzTime(this.nowDate()), need: role === 'ceo' ? 'finance' : 'ceo' };
     this.setFloat({ grants: [g, ...fl.grants], asks: fl.asks.map(a => (a.st === 'open' ? Object.assign({}, a, { st: 'given' }) : a)) });
-    [this.ROLES.finance && this.ROLES.finance.k, this.ROLES.gm && this.ROLES.gm.k].filter(k => k && k !== me.k).forEach(k => this.remind(k, 'Float received · ' + this.fmtT(amt) + ' from ' + me.n, 'float', 'wallet', (g.note ? g.note + ' · ' : '') + 'Balance ' + this.fmtT(this.floatBalance())));
-    if (d.at !== this.fToday()) this.floatRevised(d.at, 'Float received ' + this.fmtT(amt) + ' added');
-    this.toast('Float given to Finance · ' + this.fmtT(amt) + ' · balance ' + this.fmtT(this.floatBalance()));
+    if (role === 'ceo') [this.ROLES.finance && this.ROLES.finance.k, this.ROLES.gm && this.ROLES.gm.k].filter(k => k && k !== me.k).forEach(k => this.remind(k, 'Float received · ' + this.fmtT(amt) + ' from ' + me.n + (k === other ? ' · confirm you received it' : ''), 'float', 'wallet', (g.note ? g.note + ' · ' : '') + 'Balance ' + this.fmtT(this.floatBalance())));
+    else if (other) this.notify({ to: other, ic: 'wallet', t: 'Confirm float · Finance recorded ' + this.fmtT(amt) + ' from you on ' + dayLabel(d.at), s: (g.note ? g.note + ' · ' : '') + 'by ' + me.n + ' · confirm or reject in Float', go: 'float' });
+    if (d.at !== today) this.floatRevised(d.at, 'Float received ' + this.fmtT(amt) + ' added');
+    this.toast((role === 'ceo' ? 'Float given to Finance · ' : 'Float from the boss recorded · waiting for the boss to confirm · ') + this.fmtT(amt) + ' · balance ' + this.fmtT(this.floatBalance()));
+    return '';
+  },
+  // Float entries waiting for my confirmation (entries made before these safeguards need none).
+  grantsToConfirm() {
+    const role = this.state.role || 'ceo';
+    return this.fl().grants.filter(g => !g.void && !g.ok && g.need && g.need === role);
+  },
+  confirmGrant(id) {
+    const g = this.fl().grants.find(x => x.id === id); if (!g) return 'Not found';
+    if (g.void) return 'This float entry was rejected';
+    if (g.ok) return '';
+    if (g.need !== (this.state.role || 'ceo')) return g.need === 'ceo' ? 'Only the boss confirms this' : 'Only Finance confirms this';
+    const me = this.me();
+    this.setFloat({ grants: this.fl().grants.map(x => (x.id === id ? Object.assign({}, x, { ok: { by: me.k, at: this.fToday() + ' ' + tzTime(this.nowDate()) } }) : x)) });
+    if (g.by && g.by !== me.k) this.notify({ to: g.by, ic: 'check', t: 'Float confirmed · ' + this.fmtT(g.amt) + ' · ' + dayLabel(g.at), s: 'by ' + me.n, go: 'float' });
+    this.toast('Confirmed · ' + this.fmtT(g.amt) + ' on ' + dayLabel(g.at));
+    return '';
+  },
+  // The other side says it is wrong (not given, or the same money twice), or the boss cancels any float entry:
+  // it stays in the book, struck through with the reason, and stops counting.
+  rejectGrant(id, reason) {
+    const g = this.fl().grants.find(x => x.id === id); if (!g) return 'Not found';
+    if (g.void) return '';
+    const role = this.state.role || 'ceo';
+    if (role !== 'ceo' && g.need !== role) return 'Only the boss can cancel this float entry';
+    const why = String(reason || '').trim(); if (why.length < 3) return 'Give the reason';
+    const me = this.me();
+    this.setFloat({ grants: this.fl().grants.map(x => (x.id === id ? Object.assign({}, x, { void: { by: me.k, at: this.fToday() + ' ' + tzTime(this.nowDate()), reason: why } }) : x)) });
+    [g.by, this.ROLES.ceo && this.ROLES.ceo.k, this.ROLES.finance && this.ROLES.finance.k].filter((k, i, a) => k && k !== me.k && a.indexOf(k) === i).forEach(k => this.notify({ to: k, ic: 'x', t: 'Float entry cancelled · ' + this.fmtT(g.amt) + ' · ' + dayLabel(g.at), s: why + ' · by ' + me.n, go: 'float' }));
+    this.floatRevised(g.at, 'Float ' + this.fmtT(g.amt) + ' cancelled · ' + why);
+    this.toast('Cancelled · ' + this.fmtT(g.amt) + ' no longer counts');
     return '';
   },
 
@@ -550,7 +593,11 @@ export function floatVals(s) {
       what: l.kind === 'float' ? 'Float received from Management' : l.kind === 'request' ? (l.cat || 'Request') + ' · ' + l.ref : l.kind === 'charge' ? 'Charges · ' + l.ref : l.kind === 'returned' ? 'Change returned · ' + l.ref : l.cat + (l.what ? ' · ' + l.what : ''),
       where: l.kind === 'float' ? (l.ref || '') : this.projLabel(l.p), who: l.who || '', method: l.method || '', ref: l.ref || '', by: l.by ? this.av(l.by).n : '', p: l.p || '',
       photo: e && e.photo ? () => this.openDoc({ n: e.photo.name, url: e.photo.url, path: e.photo.path }) : null,
-      voidInfo: e && e.void ? 'Void · ' + e.void.reason + ' · ' + this.av(e.void.by).n + ' ' + e.void.at : '',
+      voidInfo: e && e.void ? 'Void · ' + e.void.reason + ' · ' + this.av(e.void.by).n + ' ' + e.void.at : l.kind === 'float' && l.void ? 'Cancelled · ' + l.voidWhy : '',
+      // Float from the boss: who still has to confirm it, and the buttons for that side.
+      status: l.kind !== 'float' || l.void ? '' : l.need ? (l.need === 'ceo' ? 'Recorded by Finance · waiting for the boss to confirm' : 'Waiting for Finance to confirm it was received') : l.okBy ? 'Confirmed by ' + this.av(l.okBy).n : '',
+      canConfirm: l.kind === 'float' && !!l.need && l.need === role, confirm: () => this.confirmGrant(l.id),
+      canReject: l.kind === 'float' && !l.void && (role === 'ceo' || (!!l.need && l.need === role)), reject: why => this.rejectGrant(l.id, why),
       edits: e && e.edits ? e.edits.map(x => x.at + ' · ' + this.av(x.by).first + ' · ' + x.reason + (x.was && x.was.fee != null && x.was.amt === e.amt ? ' (charges were ' + f(x.was.fee) + ')' : ' (was ' + f(x.was.amt) + ')')) : [],
       expense: e ? { amt: String(e.amt), cat: e.cat, note: e.what || '', p: e.p || '', who: e.who || '', method: e.method || 'Cash', fee: e.fee ? String(e.fee) : '', at: e.at } : null,
       canEdit: canEdit && !!e && !e.void && e.at === today, canVoid: canEdit && !!e && !e.void,
@@ -570,7 +617,9 @@ export function floatVals(s) {
     return { rows: rows.map(r => ({ p: r.p, name: r.name, requests: f(r.requests), expenses: f(r.expenses), charges: f(r.charges), chargesN: r.charges, total: f(r.total), returned: r.returned ? f(r.returned) : '', returnedN: r.returned })),
       total: { requests: f(t('requests')), expenses: f(t('expenses')), charges: f(t('charges')), returned: f(t('returned')), returnedN: t('returned'), total: f(t('total')) } }; };
   const report = D => { const R = this.dailyFloat(D); return Object.assign({}, R, { text: this.floatSummaryText(R), sentLine: R.sent ? 'Sent to Management ' + R.sent.sentAt + ' · ' + this.av(R.sent.by).n : '' }); };
-  const nudge = role === 'finance' && this.fl().grants.length && tzHour(this.nowDate()) >= 18 && !this.floatSent(today)
+  const pend = this.grantsToConfirm();
+  const nudge = pend.length ? { t: 'Confirm float · ' + pend.length + ' waiting · ' + f(pend.reduce((a, g) => a + g.amt, 0)), s: role === 'ceo' ? 'Finance recorded money from you · confirm it or say it is wrong' : 'Money the boss gave · confirm you received it', go: () => this.go('float', { floatSheet: 'confirm', flView: 'day' }) }
+    : role === 'finance' && this.fl().grants.length && tzHour(this.nowDate()) >= 18 && !this.floatSent(today)
     ? { t: 'Send today’s float report', s: 'Closing balance ' + sg(td.close) + ' · it goes to Management with the PDF', go: () => this.go('float', { flView: 'report', flDay: today }) } : null;
   // Approved requests waiting for payment: each opens the payment confirm sheet.
   const waitList = reqs.filter(r => r.st === 'approved').map(r => ({ id: r.id, who: this.av(r.who).n, what: this.reqWhat(r), where: this.projLabel(r.p), amtT: f(r.amt), via: r.pay && r.pay.by ? r.pay.by : '', pay: () => this.setState({ floatSheet: null, paySheet: r.id }) }));
@@ -599,7 +648,9 @@ export function floatVals(s) {
       staffReqs: k => this.floatStaffReqs(k),
       book: (a, b) => this.pettyBook(a, b).map(r => Object.assign({}, r, { amtT: r.bf || r.cd ? '' : (r.dir === 'in' ? '+' : '−') + n0(r.amt), balT: (r.bal < 0 ? '−' : '') + n0(Math.abs(r.bal)), neg: r.bal < 0, dayT: dayLabel(r.at, false) })),
       exportBook: (a, b) => this.exportPettyBook(a, b), monthStart,
-      addExpense: x => this.addExpense(x), receive: x => this.receiveFloat(x), canGive: role === 'ceo', canAsk: role === 'finance',
+      addExpense: x => this.addExpense(x), receive: x => this.receiveFloat(x), canGive: role === 'ceo' || role === 'finance', giveLabel: role === 'ceo' ? 'Give float to Finance' : 'Record float from the boss', canAsk: role === 'finance',
+      toConfirm: this.grantsToConfirm().map(g => ({ id: g.id, at: g.at, day: dayLabel(g.at), time: g.time || '', amtT: f(g.amt), method: g.method || '', note: g.note || '', by: this.av(g.by).n,
+        confirm: () => this.confirmGrant(g.id), reject: why => this.rejectGrant(g.id, why) })),
       ask: x => this.askFloat(num(x.amt), x.note), shortfall: Math.max(0, W.total - td.close), asked: this.fl().asks.find(a => a.st === 'open') || null,
       print: D => this.saveDailyFloatPdf(D), pdf: D => this.floatPdfFile(D), send: (D, o) => this.sendDailyFloat(D, o), shareUrl: typeof location !== 'undefined' ? location.origin + '/?go=float' : ''
     }

@@ -117,12 +117,12 @@ function GrantSheet({ F, onClose }) {
   const [err, setErr] = useState('');
   const set = (k, v) => { setErr(''); setF(x => Object.assign({}, x, { [k]: v })); };
   return (
-    <Sheet title="Give float to Finance" sub="It shows on the Float as “Float received” · Finance and the GM are told" onClose={onClose} label="Give float to Finance"
-      foot={<Btn kind="dark" onClick={() => { const m = F.receive(f); if (m) setErr(m); else onClose(true); }}>Give float</Btn>}>
+    <Sheet title={F.giveLabel} sub={F.isFinGive ? 'For money the boss gave but did not enter · it counts now and the boss is asked to confirm it' : 'It shows on the Float as “Float received” · Finance confirms it was received'} onClose={onClose} label={F.giveLabel}
+      foot={<Btn kind="dark" onClick={() => { const m = F.receive(f); if (m) setErr(m); else onClose(true); }}>{F.isFinGive ? 'Record float' : 'Give float'}</Btn>}>
       <Money value={f.amt} set={v => set('amt', v)} label="Float amount" autoFocus />
       <div className="ff-quick">{QUICK.map(v => <button key={v} type="button" onClick={() => set('amt', String(v))}>{v / 1e6}M</button>)}</div>
       <div className="ff"><span className="ff-l">Received by</span><Chips opts={F.methods} v={f.method} set={v => set('method', v)} label="Float method" /></div>
-      <input className="ff-search" value={f.note} onChange={e => set('note', e.target.value)} placeholder="Note (e.g. Float for the week)" aria-label="Float note" />
+      <input className="ff-search" value={f.note} onChange={e => set('note', e.target.value)} placeholder={F.isFinGive ? 'How the boss gave it (e.g. Bank transfer, M-Pesa at 10:00)' : 'Note (e.g. Float for the week)'} aria-label="Float note" />
       <label className="fl-date"><span>Date</span><input type="date" value={f.at} min={F.minDay} max={F.today} onChange={e => set('at', e.target.value || F.today)} aria-label="Float date" /></label>
       {err ? <div className="fm-err" role="alert">{err}</div> : null}
     </Sheet>
@@ -146,6 +146,24 @@ function AskSheet({ F, onClose }) {
   );
 }
 
+// Float entries the other side has to confirm: the boss confirms what Finance recorded, Finance confirms
+// what the boss gave. "Not right" cancels it with a reason (it stays in the book, struck through).
+function ConfirmSheet({ F, onClose }) {
+  const [no, setNo] = useState(''); const [why, setWhy] = useState(''); const [err, setErr] = useState('');
+  const act = m => { if (m) setErr(m); else { setNo(''); setWhy(''); setErr(''); if (F.toConfirm.length <= 1) onClose(true); } };
+  return (
+    <Sheet title="Confirm float" sub={F.role === 'ceo' ? 'Finance recorded these as money from you' : 'The boss recorded giving you these'} onClose={onClose} label="Confirm float">
+      {F.toConfirm.length ? <ul className="fl-conf">{F.toConfirm.map(g => (
+        <li key={g.id}>
+          <div><b>{g.amtT}</b><small>{g.day}{g.time ? ' · ' + g.time : ''}{g.method ? ' · ' + g.method : ''} · by {g.by}{g.note ? ' · ' + g.note : ''}</small></div>
+          {no === g.id ? <div className="fh-row"><input className="ff-search" autoFocus value={why} onChange={e => setWhy(e.target.value)} placeholder="What is wrong? (e.g. not given, same as another entry)" aria-label="Why it is not right" /><Btn kind="dark" onClick={() => act(g.reject(why))}>Cancel it</Btn></div>
+            : <div className="fh-row"><Btn kind="dark" onClick={() => act(g.confirm())}>{F.role === 'ceo' ? 'Yes, I gave it' : 'Yes, received'}</Btn><Btn kind="ghost" onClick={() => { setErr(''); setWhy(''); setNo(g.id); }}>Not right</Btn></div>}
+        </li>))}</ul> : <Empty>Nothing to confirm.</Empty>}
+      {err ? <div className="fm-err" role="alert">{err}</div> : null}
+    </Sheet>
+  );
+}
+
 function LineSheet({ l, F, onClose, onEdit }) {
   const [why, setWhy] = useState(''); const [voiding, setVoiding] = useState(false); const [err, setErr] = useState(''); const [del, setDel] = useState(false);
   const rows = [['Time', l.time], ['Amount', l.amt], ['What for', l.what], ['Project', l.where], ['Paid to / from', l.who], ['Method', l.method], ['Reference', l.ref], ['Recorded by', l.by]].filter(r => r[1]);
@@ -154,10 +172,14 @@ function LineSheet({ l, F, onClose, onEdit }) {
       foot={<>{l.openReq ? <Btn kind="ghost" onClick={l.openReq}>Open the request</Btn> : null}{l.canEdit ? <Btn kind="ghost" onClick={onEdit}>Change</Btn> : null}{l.canVoid && !voiding && !del ? <Btn kind="ghost" onClick={() => setVoiding(true)}>Void</Btn> : null}{l.canDelete && !voiding && !del ? <Btn kind="ghost" onClick={() => setDel(true)}>Delete</Btn> : null}</>}>
       <dl className="fl-dl">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd className={l.void && k === 'Amount' ? 'is-void' : ''}>{v}</dd></div>)}</dl>
       {l.setFee || l.feeN ? <div className="fl-charges"><ChargesEdit fee={l.feeN} save={l.canFee ? v => l.setFee(v) : null} /></div> : null}
+      {l.status ? <p className="k-sub">{l.status}</p> : null}
+      {l.canConfirm ? <Btn kind="dark" onClick={() => { const m = l.confirm(); if (m) setErr(m); else onClose(true); }}>{F.role === 'ceo' ? 'Confirm · I gave it' : 'Confirm · received'}</Btn> : null}
+      {l.canReject && !voiding ? <Btn kind="ghost" onClick={() => setVoiding('float')}>{F.role === 'ceo' ? 'Cancel this float entry' : 'Not right'}</Btn> : null}
+      {voiding === 'float' ? <div className="fh-row"><input className="ff-search" autoFocus value={why} onChange={e => setWhy(e.target.value)} placeholder="Why? (required)" aria-label="Reason for cancelling" /><Btn kind="dark" onClick={() => { const m = l.reject(why); if (m) setErr(m); else onClose(true); }}>Cancel it</Btn></div> : null}
       {l.photo ? <Btn kind="ghost" onClick={l.photo}>View receipt photo</Btn> : null}
       {l.edits.length ? <ul className="fl-edits">{l.edits.map((e, i) => <li key={i}>{e}</li>)}</ul> : null}
       {l.openReq && !l.canEdit ? <p className="k-sub">Request payments are changed on the request, not here.</p> : null}
-      {voiding ? <div className="fh-row"><input className="ff-search" autoFocus value={why} onChange={e => setWhy(e.target.value)} placeholder="Why is it void? (required)" aria-label="Reason for voiding" /><Btn kind="dark" onClick={() => { const m = l.doVoid(why); if (m) setErr(m); else onClose(true); }}>Void it</Btn></div> : null}
+      {voiding === true ? <div className="fh-row"><input className="ff-search" autoFocus value={why} onChange={e => setWhy(e.target.value)} placeholder="Why is it void? (required)" aria-label="Reason for voiding" /><Btn kind="dark" onClick={() => { const m = l.doVoid(why); if (m) setErr(m); else onClose(true); }}>Void it</Btn></div> : null}
       {l.fromBook ? <p className="k-sub">{l.fromBook} · counted once, as this request’s payment.</p> : null}
       {del ? <div className="fl-del" role="alert"><p><b>Delete {l.ref || 'this record'} for good?</b> It is removed from the cash book and the float goes back up by {l.amt.replace(/^−/, '')}{l.feeN ? ' plus its charges' : ''}. To keep it visible, use Void instead.</p>
         <div className="fh-row"><Btn kind="ghost" onClick={() => setDel(false)}>Keep it</Btn><Btn kind="dark" onClick={() => { const m = l.doDelete(); if (m) setErr(m); else onClose(true); }}>Delete</Btn></div></div> : null}
@@ -188,7 +210,7 @@ function DayList({ F, D, open }) {
         <ul className="fl-lines">{d.lines.map(l => (
           <li key={l.id}><button type="button" className={'fl-line' + (l.void ? ' is-void' : '')} onClick={() => open(l)}>
             <time>{l.time || '—'}</time><i className={'fl-ic is-' + l.kind}><Icon d={F.ic[l.ic]} size={16} /></i>
-            <span className="fl-what"><b>{l.what}</b><small>{[l.where, l.who, l.kind === 'expense' ? l.ref : ''].filter(Boolean).join(' · ')}</small></span>
+            <span className="fl-what"><b>{l.what}</b><small>{[l.where, l.who, l.kind === 'expense' ? l.ref : ''].filter(Boolean).join(' · ')}</small>{l.status ? <small className={l.canConfirm || /waiting/i.test(l.status) ? 'fl-pend' : 'fl-okd'}>{l.status}</small> : null}</span>
             <em className={l.dir === 'in' ? 'is-green' : ''}>{l.amt}</em>
           </button></li>
         ))}</ul>
@@ -405,7 +427,7 @@ export default function FloatPage({ v }) {
   const F = v.FL;
   if (!F) return null;
   const D = F.day, phone = v.phone || (typeof window !== 'undefined' && window.innerWidth < 700);
-  const Fx = Object.assign({}, F, { ic: v.ic || {}, sentToday: !!F.dayView(F.today).sent, canPay: !!F.canEdit });
+  const Fx = Object.assign({}, F, { isFinGive: F.role === 'finance', ic: v.ic || {}, sentToday: !!F.dayView(F.today).sent, canPay: !!F.canEdit });
   const sheet = F.sheet, close = force => F.closeSheet(force === true);
   const openLine = l => F.setSheet({ line: l.id, at: l.at || D });
   const lineOf = x => (x ? F.dayView(x.at).lines.find(l => l.id === x.line || l.id === x.edit) : null);
@@ -422,12 +444,13 @@ export default function FloatPage({ v }) {
         <small><span>Opened today {F.todayLine.open}</span> · <span>In +{F.todayLine.in}</span> · <span>Out −{F.todayLine.out}</span></small>
       </section>
       <div className={'fl-acts' + (F.canEdit ? '' : ' is-view')}>
-        {F.canGive ? <button type="button" onClick={() => F.setSheet('grant')}><Icon d={Fx.ic.wallet} size={22} /><b>Give float to Finance</b></button> : null}
+        {F.canGive ? <button type="button" onClick={() => F.setSheet('grant')}><Icon d={Fx.ic.wallet} size={22} /><b>{F.giveLabel}</b></button> : null}
         {F.canAsk ? <button type="button" onClick={() => F.setSheet('ask')}><Icon d={Fx.ic.wallet} size={22} /><b>Ask the boss for float</b></button> : null}
         {F.canEdit ? <button type="button" onClick={() => F.setSheet('expense')}><Icon d={Fx.ic.receipt} size={22} /><b>Daily expense</b></button> : null}
         <button type="button" className={F.view === 'report' ? 'is-on' : ''} aria-pressed={F.view === 'report'} onClick={() => F.setView('report')}><Icon d={Fx.ic.fileText} size={22} /><b>Daily report</b></button>
       </div>
       <div className="fl-chips">
+        {F.toConfirm.length ? <button type="button" className="fl-chip is-gold" onClick={() => F.setSheet('confirm')}>Float to confirm · <b>{F.toConfirm.length}</b></button> : null}
         <button type="button" className="fl-chip" onClick={() => F.setSheet('waiting')}>Waiting to be paid · <b>{F.waiting.n}</b> · {F.waiting.total}</button>
         {F.toCheck.length ? (ownReceipts ? <button type="button" className="fl-chip is-gold" onClick={F.goReceipts}>Receipts to check · <b>{F.toCheck.length}</b></button> : <a href="#fl-check" className="fl-chip is-gold">Receipts to check · <b>{F.toCheck.length}</b></a>) : null}
         {F.overdueN ? (ownReceipts ? <button type="button" className="fl-chip is-red" onClick={F.goReceipts}>Not accounted for after {F.accountDays} days · <b>{F.overdueN}</b></button> : <a href="#fl-adv" className="fl-chip is-red">Not accounted for after {F.accountDays} days · <b>{F.overdueN}</b></a>) : null}
@@ -439,6 +462,7 @@ export default function FloatPage({ v }) {
       {sheet === 'expense' ? <ExpenseSheet F={Fx} day={D >= F.minDay && D <= F.today ? D : F.today} onClose={close} /> : null}
       {sheet === 'grant' && F.canGive ? <GrantSheet F={Fx} onClose={close} /> : null}
       {sheet === 'ask' && F.canAsk ? <AskSheet F={Fx} onClose={close} /> : null}
+      {sheet === 'confirm' ? <ConfirmSheet F={Fx} onClose={close} /> : null}
       {sheet === 'waiting' ? <WaitingSheet F={Fx} onClose={close} /> : null}
       {lineSheet ? <LineSheet l={lineSheet} F={Fx} onClose={close} onEdit={() => F.setSheet({ edit: lineSheet.id, at: sheet.at })} /> : null}
       {editSheet ? <ExpenseSheet F={Fx} edit={editSheet} onClose={close} /> : null}

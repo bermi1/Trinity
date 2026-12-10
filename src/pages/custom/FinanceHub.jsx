@@ -71,6 +71,8 @@ function InvoiceRow({ i }) {
             {i.canSign ? <Btn kind="dark" onClick={i.sign}>Sign &amp; stamp</Btn> : null}
             {i.st === 'draft' && i.signed ? <Btn kind="dark" onClick={i.send}>Mark as sent</Btn> : null}
             {i.needsSign && !i.canSign ? <span className="k-sub">Edited or new · waiting for signature</span> : null}
+            {i.canRemind ? <Btn kind="dark" onClick={() => { const m = i.remind(false); setErr(m || ''); }}>Remind {i.signerName} to sign</Btn> : null}
+            {i.canRemind ? <Btn kind="ghost" onClick={() => { const m = i.remind(true); setErr(m || ''); }}>WhatsApp</Btn> : null}
             {i.canEdit ? <Btn kind="ghost" onClick={i.edit}>Edit</Btn> : null}
             {i.canPay && !paying ? <Btn kind="dark" onClick={() => setPaying(true)}>Record payment</Btn> : null}
             {i.canCancel && !cancelling ? <Btn kind="ghost" onClick={() => { if (i.cancelBlock) setErr(i.cancelBlock); else { setPaying(false); setCancelling(true); } }}>Cancel invoice</Btn> : null}
@@ -78,7 +80,7 @@ function InvoiceRow({ i }) {
           </div>
           {err ? <div className="fm-err" role="alert">{err}</div> : null}
           {cancelling ? <CancelForm i={i} onDone={() => setCancelling(false)} /> : null}
-          {i.needsSign ? <p className="k-sub">Waiting for the {i.signer} to sign. The signature and company stamp appear on the PDF only after signing.</p> : null}
+          {i.needsSign ? <p className="k-sub">Waiting for the {i.signer} to sign. The signature and company stamp appear on the PDF only after signing.{i.remindedLine ? ' ' + i.remindedLine + '.' : ''}</p> : null}
           {paying ? <PayForm i={i} onDone={() => setPaying(false)} /> : null}
           {i.payments.length ? (
             <ol className="fh-pays">

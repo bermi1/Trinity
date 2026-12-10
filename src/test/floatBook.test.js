@@ -79,10 +79,9 @@ describe('the float book', () => {
 
   it('only Management gives float; it is the float received, and Finance and the GM are told', () => {
     expect(app('gm').receiveFloat({ amt: '1000000' })).toMatch(/Only Management/);
-    // Finance cannot add a grant (the same money would count twice): it asks the boss instead.
+    // Finance may record money the boss forgot, but must say how it came (the boss then confirms it).
     const fin = app();
-    expect(fin.giveFloat(1000000, 'More float')).toMatch(/Only Management/);
-    expect(fin.receiveFloat({ amt: '1000000' })).toMatch(/ask the boss/);
+    expect(fin.receiveFloat({ amt: '1000000' })).toMatch(/how the boss gave it/);
     expect(fin.fl().grants.length).toBe(3);
     const a = app('ceo');
     expect(a.giveFloat('2,000,000', 'Extra for transport', { method: 'M-Pesa' })).toBe('');
@@ -90,7 +89,7 @@ describe('the float book', () => {
     const line = a.floatBook().find(l => l.id === a.fl().grants[0].id);
     expect(line).toMatchObject({ kind: 'float', dir: 'in', amt: 2e6, cat: 'Float received from Management', who: 'Daniel K.' });
     expect(a.dailyFloat(D).grants.some(g => g.amt === 2e6 && g.from === 'Daniel K.')).toBe(true);
-    expect(a.state.notes.some(n => n.to === 'RT' && n.t === 'Float received · TZS 2,000,000 from Daniel K.')).toBe(true);
+    expect(a.state.notes.some(n => n.to === 'RT' && n.t.startsWith('Float received · TZS 2,000,000 from Daniel K. · confirm you received it'))).toBe(true);
     expect(a.state.notes.some(n => n.to === 'GN' && n.t === 'Float received · TZS 2,000,000 from Daniel K.')).toBe(true);
     expect(a.receiveFloat({ amt: '1000', at: '2026-11-10' })).toMatch(/7 days/);
   });

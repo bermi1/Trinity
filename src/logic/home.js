@@ -33,7 +33,7 @@ export function homeVals(s) {
     // Card details: who holds the float, the last money from the boss, this month's use, money not yet accounted for.
     const grants = this.fl().grants.slice().sort((x, y) => String(y.at + (y.time || '')).localeCompare(String(x.at + (x.time || '')))), last = grants[0];
     const month = today.slice(0, 7), mStart = month + '-01';
-    const gotMonth = grants.filter(g => (g.at || '').slice(0, 7) === month).reduce((x, g) => x + g.amt, 0);
+    const gotMonth = grants.filter(g => !g.void && (g.at || '').slice(0, 7) === month).reduce((x, g) => x + g.amt, 0);
     const byP = this.floatByProject(mStart, today, true), spentMonth = byP.reduce((x, r) => x + r.total, 0);
     const adv = this.floatAdvances(today), advT = adv.reduce((x, r) => x + r.paid, 0);
     const top = this.floatByProject(today, today, true).filter(r => r.total > 0).sort((x, y) => y.total - x.total).slice(0, 3).map(r => ({ name: r.name, t: this.fmtT(r.total) }));
