@@ -1,4 +1,4 @@
--- Live attendance screen ("who is in the house") for the venue screens: regional zones and branches only.
+-- Live attendance screen ("who is in the house") for the venue screens: regional zones, Burundi and DR Congo, and branches only.
 -- Public link, but it needs the event's secret screen key, and it returns counts only: no names, phones or tokens.
 alter table inv.events add column if not exists live_key text;
 update inv.events set live_key = inv.rand(24) where live_key is null;
@@ -13,13 +13,15 @@ begin
   return (
     with g as (
       select x.id, x.rsvp,
-        case when x.zone ilike 'dar%' then 'Dar es Salaam'
+        case when x.org ~* 'burundi' or x.branch ~* 'burundi' or x.zone ~* 'burundi' then 'Burundi'
+             when x.org ~* '\m(drc|congo)\M' or x.branch ~* '\mdrc\M' or x.zone ~* '\m(drc|congo)\M' then 'DR Congo'
+             when x.zone ilike 'dar%' then 'Dar es Salaam'
              when x.zone ~* '^(central|coastal|highland|lake|northern|southern|western) zone$' then initcap(split_part(x.zone, ' ', 1))
              when x.zone in ('', 'Head Office', 'Tanzania Head Office') then 'Head Office'
              else 'Subsidiaries' end as grp,
         (x.category ilike '%branch manager%') as bm,
         lower(trim(coalesce(x.branch, ''))) as br,
-        (x.zone ~* '^(dar|central|coastal|highland|lake|northern|southern|western)') as zone
+        (x.zone ~* '^(dar|central|coastal|highland|lake|northern|southern|western)' or (x.org || ' ' || x.branch || ' ' || x.zone) ~* 'burundi|\m(drc|congo)\M') as zone
       from inv.guests x where x.event_id = p_event and not coalesce(x.demo, false)
     ), s as (
       select guest_id, min(scanned_at) at from inv.scans where event_id = p_event and kind = k and day = d group by guest_id

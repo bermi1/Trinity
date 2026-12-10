@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { EVENT } from '../api';
-import { board, bumps, ago, pct, hourLabel } from './model';
+import { Sign, FlagBurundi, FlagCongo } from '../brand';
+import { board, bumps, ago, pct, hourLabel, label } from './model';
+
+const FLAG = { Burundi: FlagBurundi, 'DR Congo': FlagCongo };
 
 const EVERY = 5000;
 const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
@@ -57,16 +60,16 @@ export default function Live() {
     return () => { stop = true; clearTimeout(timer); };
   }, [key, kind]);
 
-  if (err) return <main className="inv-page lv lv-msg"><img src="/inv/crdb/logo-white.png" alt="CRDB Bank" /><p>{err}</p></main>;
-  if (!data) return <main className="inv-page lv lv-msg"><img src="/inv/crdb/logo-white.png" alt="CRDB Bank" /><p>Loading the live count…</p></main>;
+  if (err) return <main className="inv-page lv lv-msg"><Sign width={300} /><p>{err}</p></main>;
+  if (!data) return <main className="inv-page lv lv-msg"><Sign width={300} /><p>Loading the live count…</p></main>;
 
-  const { zones } = board(data), P = pct(data.in, data.confirmed);
+  const { zones, countries } = board(data), P = pct(data.in, data.confirmed);
   const hours = data.hours || [], maxH = Math.max(1, ...hours.map(h => h.n));
   const total = (data.bm && data.bm.confirmed) || 0;
   return (
     <main className="inv-page lv">
       <header className="lv-head">
-        <img className="lv-logo" src="/inv/crdb/logo-white.png" alt="CRDB Bank" />
+        <Sign width={300} className="lv-sign" />
         <div className="lv-title"><h1>{data.title}</h1><p>{data.kind === 'conference' ? 'Main Hall' : data.kind.charAt(0).toUpperCase() + data.kind.slice(1)} · {data.venue}</p></div>
         <div className="lv-live"><span className={'lv-dot' + (stale ? ' is-stale' : '')} />{stale ? 'Reconnecting' : 'Live'}<Clock /></div>
       </header>
@@ -89,24 +92,24 @@ export default function Live() {
         </div>
 
         <div className="lv-zones">
-          <h2>Zones in the house</h2>
+          <h2>Zones and countries in the house</h2>
           <div className="lv-grid">
-            {zones.map((z, i) => (
-              <div key={z.name} className={'lv-zone' + (pulse[z.name] ? ' is-bump' : '') + (i === 0 && z.in ? ' is-lead' : '')}>
-                <span className="lv-rank">{i + 1}</span>
-                <h3>{z.name}{z.name === 'Dar es Salaam' ? '' : ' Zone'}</h3>
+            {[...zones, ...countries].map((z, i) => { const F = FLAG[z.name]; return (
+              <div key={z.name} className={'lv-zone' + (F ? ' lv-country' : '') + (pulse[z.name] ? ' is-bump' : '') + (i === 0 && z.in ? ' is-lead' : '')}>
+                {F ? <span className="lv-flag"><F /></span> : <span className="lv-rank">{i + 1}</span>}
+                <h3>{label(z.name)}</h3>
                 <div className="lv-zn"><b><Count n={z.in} /></b><small>/ {z.confirmed}</small>{pulse[z.name] ? <em className="lv-plus">+{pulse[z.name]}</em> : null}</div>
                 <div className="lv-bar-h"><i style={{ width: z.p + '%' }} /></div>
                 <p><b>{z.p}%</b> arrived · branch managers {z.bmIn}/{z.bmConfirmed}</p>
               </div>
-            ))}
+            ); })}
           </div>
         </div>
       </section>
 
       <footer className="lv-ticker">
         <span className="lv-cap">Just arrived</span>
-        <div className="lv-feed">{(data.recent || []).length ? data.recent.slice(0, 8).map((r, i) => <span key={r.at + i}>+1 <b>{r.grp}{r.grp === 'Dar es Salaam' ? '' : ' Zone'}</b> · {ago(r.at)}</span>) : <span>Doors open soon · the count starts with the first check-in</span>}</div>
+        <div className="lv-feed">{(data.recent || []).length ? data.recent.slice(0, 8).map((r, i) => <span key={r.at + i}>+1 <b>{label(r.grp)}</b> · {ago(r.at)}</span>) : <span>Doors open soon · the count starts with the first check-in</span>}</div>
         <span className="lv-brand">CRDB NI MIMI · One Team · One Ambition · One Future</span>
       </footer>
     </main>
