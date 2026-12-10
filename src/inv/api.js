@@ -233,6 +233,19 @@ export async function scan(code, kind, at = null, device = '') {
   try { const { data, error } = await supabase.rpc('inv_scan', { p_code: c, p_kind: kind || null, p_at: at, p_device: device || '' }); if (error) throw error; return data; } catch (e) { return fail(e); }
 }
 
+// Re-entry check: is this pass's guest already in? Records no check-in.
+export async function checkInside(code, device = '') {
+  const c = String(code || '').trim().replace(/^TMS1:/, '');
+  if (!supabase) {
+    const d = demo(), t = d.tickets.find(x => x.code === c);
+    if (!t) return { result: 'unknown' };
+    const g = d.guests.find(x => x.id === t.guest_id), s = d.scans.filter(x => x.guest_id === g.id).sort((x, y) => String(x.scanned_at).localeCompare(String(y.scanned_at)))[0];
+    const base = { full_name: g.full_name, title: g.title, branch: g.branch, kind: t.kind };
+    return s ? Object.assign({ result: 'inside', at: s.scanned_at }, base) : Object.assign({ result: 'not_in', rsvp: g.rsvp }, base);
+  }
+  try { const { data, error } = await supabase.rpc('inv_scan_check', { p_code: c, p_device: device || '' }); if (error) throw error; return data; } catch (e) { return fail(e); }
+}
+
 // At the door: confirm a guest who never answered (staff only) and check them in at once.
 export async function doorConfirm(code, kind, device = '') {
   const c = String(code || '').trim().replace(/^TMS1:/, '');

@@ -3,10 +3,10 @@
 // ready for the next guest. Works offline from the passes downloaded before the doors open.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
-import { getEvent, listTickets, listScans, listGuests, scan, doorConfirm, stats, tzDay, phoneKey } from '../api';
+import { getEvent, listTickets, listScans, listGuests, scan, doorConfirm, checkInside, stats, tzDay, phoneKey } from '../api';
 import { Sign } from '../brand';
 import Camera from './Camera';
-import { checkIn, syncQueue, readQueue, readCache, cacheTickets, cacheEvent, readSeen, resultView, makeRepeatGuard, deviceId, cleanCode, SK } from './scanlogic';
+import { checkIn, syncQueue, readQueue, readCache, cacheTickets, cacheEvent, readSeen, resultView, makeRepeatGuard, deviceId, cleanCode, localInside, SK } from './scanlogic';
 import { fmtTime, fmtPhone } from './logic';
 
 // ——— Sound and buzz ———
@@ -42,7 +42,8 @@ export function ScanResult({ r, event, onNext, ms = 2000 }) {
   );
 }
 
-export const doorsOf = event => ((event && event.passes) || []).map(p => ({ kind: p.kind, label: p.label, door: p.label + ' entrance', sub: p.sub || p.venue || '' }));
+export const CHECK = 'check';
+export const doorsOf = event => { const d = ((event && event.passes) || []).map(p => ({ kind: p.kind, label: p.label, door: p.label + ' entrance', sub: p.sub || p.venue || '' })); return d.length ? d.concat([{ kind: CHECK, label: 'Re-entry', door: 'Re-entry check', sub: 'Scan only · shows if the guest is already in · checks nobody in' }]) : d; };
 const readDoor = () => { try { return localStorage.getItem(SK.door) || ''; } catch (e) { return ''; } };
 
 export default function Scanner({ onExit, signedOut = false, onSignIn }) {
@@ -97,6 +98,14 @@ export default function Scanner({ onExit, signedOut = false, onSignIn }) {
     if (!manual && !guard.current(raw)) return;
     busyRef.current = true; setBusy(true);
     const dd = doorsOf(event).find(x => x.kind === door);
+    if (door === CHECK) {
+      const code = cleanCode(raw), on = navigator.onLine !== false && !signedOut;
+      let r = on ? await Promise.race([checkInside(code, deviceId(dd ? dd.door : door)), new Promise(res => setTimeout(() => res({ error: 'timeout' }), 5000))]) : null;
+      if (!r || !r.result) r = localInside(code, readCache());
+      busyRef.current = false; setBusy(false);
+      show(r);
+      return;
+    }
     const r = await checkIn(raw, door, deviceId(dd ? dd.door : door), { scan: confirm ? (c, k, a, dv) => doorConfirm(c, k, dv) : scan, online: navigator.onLine !== false && !signedOut });
     // Confirmed at the door: this phone's copy now knows the guest has passes.
     if (confirm && r.result === 'ok' && !r.offline) {
@@ -144,7 +153,9 @@ export default function Scanner({ onExit, signedOut = false, onSignIn }) {
       {!online || queue ? <div className={'sc-sync' + (online ? '' : ' is-off')} role="status">{online ? 'Online · sending ' + queue + ' waiting scans…' : 'Offline · ' + queue + ' waiting to sync'}</div> : null}
       {event && event.rehearsal ? <div className="ec-rehearsal is-scan"><b>Rehearsal</b>: scans accepted on any day · turn off before the doors open</div> : null}
       {signedOut ? <div className="sc-warn">Signed out · scanning from the downloaded passes. <button type="button" className="sc-linkbtn" onClick={onSignIn}>Sign in</button> to send {queue} waiting scans.</div> : null}
-      <div className="sc-counter"><span>Checked in today</span><b>{inToday}</b><span>of {ofN} confirmed for this pass</span></div>
+      {door === CHECK
+        ? <div className="sc-counter"><span>Re-entry check</span><b>Scan</b><span>Green = already inside · Red = not checked in · nobody is checked in here</span></div>
+        : <div className="sc-counter"><span>Checked in today</span><b>{inToday}</b><span>of {ofN} confirmed for this pass</span></div>}
       <Camera onCode={handle} paused={busy || searching} />
       <footer className="sc-bottom">
         <button type="button" className="sc-search-btn" onClick={() => { unlockAudio(); setSearching(true); }}>Search name or phone</button>
@@ -154,7 +165,7 @@ export default function Scanner({ onExit, signedOut = false, onSignIn }) {
         </p>
         {msg ? <p className="sc-muted" role="status">{msg}</p> : null}
       </footer>
-      {searching ? <Search cache={cache} door={door} doors={doors} onClose={() => setSearching(false)} online={online && !signedOut} onPick={(code, confirm) => { setSearching(false); handle(code, true, confirm); }} /> : null}
+      {searching ? <Search cache={cache} door={door} doors={doors} onClose={() => setSearching(false)} check={door === CHECK} online={online && !signedOut} onPick={(code, confirm) => { setSearching(false); handle(code, true, confirm); }} /> : null}
       {result ? <ScanResult r={result} event={event} ms={result.result === 'ok' ? 1000 : 3000} onNext={() => { clearTimeout(timer.current); setResult(null); }} /> : null}
     </div>
   );
@@ -167,7 +178,7 @@ export function searchTickets(tickets, q, door) {
   return tickets.filter(x => (qd.length >= 3 && String(x.phone || '').replace(/\D/g, '').includes(qd.length >= 9 ? phoneKey(qd) : qd)) || [x.title, x.full_name, x.branch].join(' ').toLowerCase().includes(t))
     .sort((a, b) => (a.kind === door ? 0 : 1) - (b.kind === door ? 0 : 1) || String(a.full_name).localeCompare(String(b.full_name))).slice(0, 30);
 }
-function Search({ cache, door, doors, online, onClose, onPick }) {
+function Search({ cache, door, doors, check, online, onClose, onPick }) {
   const [q, setQ] = useState(''), [pick, setPick] = useState(null);
   const list = useMemo(() => searchTickets(cache ? cache.tickets : [], q, door), [cache, q, door]);
   const label = k => (doors.find(x => x.kind === k) || {}).label || k;
@@ -180,10 +191,12 @@ function Search({ cache, door, doors, online, onClose, onPick }) {
       {!cache ? <p className="sc-muted">Passes not downloaded on this phone yet · tap “Download now”.</p> : null}
       {pick ? (
         <div className="sc-confirm">
-          <p>Check in</p>
+          <p>{check ? 'Re-entry check' : 'Check in'}</p>
           <b>{[pick.title, pick.full_name].filter(Boolean).join(' ')}</b>
           <span>{[pick.branch, label(pick.kind) + ' pass', pick.rsvp === 'yes' ? '' : 'not confirmed'].filter(Boolean).join(' · ')}</span>
-          {pick.rsvp === 'yes'
+          {check
+            ? <button type="button" className="sc-big is-ok" onClick={() => onPick(pick.code)}>Is this guest inside?</button>
+            : pick.rsvp === 'yes'
             ? <button type="button" className="sc-big is-ok" onClick={() => onPick(pick.code)}>Check in now</button>
             : online
               ? <button type="button" className="sc-big is-ok" onClick={() => onPick(pick.code, true)}>Confirm and check in</button>
