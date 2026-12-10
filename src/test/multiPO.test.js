@@ -59,3 +59,13 @@ describe('invoice form: ongoing projects only, and the PO it is for', () => {
     expect(a.state.invoices[0].poNos).toEqual(['PO-B']);
   });
 });
+
+describe('one PO per invoice', () => {
+  it('keeps only the one chosen, even if several are sent', () => {
+    const a = app('finance');
+    a.setState({ projects: [{ id: 'P2', name: 'Y', client: 'C2', flow: 'execution', st: 'on', notes: [], team: [], pos: [{ no: 'PO-A', date: '2026-12-01', vendor: 'V1' }, { no: 'PO-B', date: '2026-12-02', vendor: 'V2' }], po: { no: 'PO-A' } }], invoices: [] });
+    const d = { c: 'C2', p: 'P2', lines: [{ item: 'Stage', n: 1, rate: 1000, days: 1, events: 1 }] };
+    expect(a.saveInvoice(Object.assign({}, d, { poNos: ['PO-B', 'PO-A'] }))).toBe('');
+    expect(a.state.invoices[0].poNos).toEqual(['PO-B']);
+  });
+});

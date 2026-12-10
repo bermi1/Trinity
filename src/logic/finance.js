@@ -194,9 +194,10 @@ export const financeMethods = {
     const lines = d.lines.filter(l => l.item && +l.rate > 0).map(l => ({ item: l.item.trim(), n: +l.n || 1, rate: Math.round(+l.rate), days: +l.days || 1, events: +l.events || 1 }));
     const cust = (this.state.customers || []).find(c => c.n === d.c) || {};
     const projPOs = this.posOf(this.state.projects.find(p => p.id === d.p)).map(x => x.no);
-    const poNos = (d.poNos || []).filter(x => projPOs.includes(x));
+    // One PO per invoice: with several on the project, the one chosen; with one, that one.
+    const poNos = (d.poNos || []).filter(x => projPOs.includes(x)).slice(0, 1);
     if (projPOs.length > 1 && !poNos.length) return 'Choose which purchase order this invoice is for';
-    const base = { poNos: projPOs.length > 1 ? poNos : projPOs, c: d.c, tin: d.tin || cust.tin || '', vrn: d.vrn || cust.vrn || '', addr: [cust.box, cust.address, cust.city].filter(Boolean).join(', '), p: d.p || '', title: (d.title || '').trim(), lines, admin: d.admin == null ? 15 : Math.max(0, Math.min(100, +d.admin || 0)), adminMode: d.adminMode === 'amt' ? 'amt' : 'pct', adminAmt: d.adminMode === 'amt' ? Math.max(0, Math.round(+d.adminAmt || 0)) : 0, vat: 18, signer: d.signer || 'ED', due: d.due || '30 days', by: this.me().k };
+    const base = { poNos: projPOs.length > 1 ? poNos : projPOs.slice(0, 1), c: d.c, tin: d.tin || cust.tin || '', vrn: d.vrn || cust.vrn || '', addr: [cust.box, cust.address, cust.city].filter(Boolean).join(', '), p: d.p || '', title: (d.title || '').trim(), lines, admin: d.admin == null ? 15 : Math.max(0, Math.min(100, +d.admin || 0)), adminMode: d.adminMode === 'amt' ? 'amt' : 'pct', adminAmt: d.adminMode === 'amt' ? Math.max(0, Math.round(+d.adminAmt || 0)) : 0, vat: 18, signer: d.signer || 'ED', due: d.due || '30 days', by: this.me().k };
     base.v = invTotals(base).total / 1e6;
     if (d.id) {
       if (no) base.no = no;
@@ -315,7 +316,7 @@ export const financeMethods = {
     const T = invTotals(i), n = v => Math.round(v).toLocaleString('en-US'), P = this.proj(i.p), S = SIGNERS[i.signer || 'ED'];
     // The purchase order comes from the project (recorded by Management or the PA); older invoices kept their own.
     const ALL = this.posOf(P).length ? this.posOf(P) : i.po ? [{ no: i.po, date: i.poDate || '', vendor: i.vendor || '' }] : [];
-    const POS = i.poNos && i.poNos.length ? ALL.filter(x => i.poNos.includes(x.no)) : ALL;
+    const POS = (i.poNos && i.poNos.length ? ALL.filter(x => i.poNos.includes(x.no)) : ALL).slice(0, 1);
     const SIG = (((this.state.company || {}).signatures || {})[i.signer || 'ED'] || {}).url || '';
     const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const origin = location.origin;

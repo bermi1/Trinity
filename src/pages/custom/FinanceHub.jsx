@@ -155,15 +155,15 @@ function Editor({ F }) {
           <label className="ff"><span className="ff-l">Event / title</span><input value={f.title} onChange={e => set('title', e.target.value)} placeholder="e.g. Brand Launch Gala · Serena Hotel" /></label>
           {proj && proj.pos.length ? (
             <div className="ff" data-field="Purchase order"><span className="ff-l">{proj.pos.length > 1 ? 'Which purchase order is this invoice for?' : 'Purchase order'}{proj.pos.length > 1 ? <em>*</em> : null}</span>
-              <div className="fh-pos">
+              <div className="fh-pos" role="radiogroup" aria-label="Purchase order">
                 {proj.pos.map(x => { const on = (f.poNos || []).includes(x.no); return (
-                  <button key={x.no} type="button" role="checkbox" aria-checked={on} className={'fh-po' + (on ? ' is-on' : '')} disabled={proj.pos.length === 1}
-                    onClick={() => setF(y => Object.assign({}, y, { poNos: on ? (y.poNos || []).filter(n => n !== x.no) : [...(y.poNos || []), x.no] }))}>
+                  <button key={x.no} type="button" role="radio" aria-checked={on} className={'fh-po' + (on ? ' is-on' : '')} disabled={proj.pos.length === 1}
+                    onClick={() => setF(y => Object.assign({}, y, { poNos: [x.no] }))}>
                     <span className="fh-po-tick" aria-hidden="true">{on ? '✓' : ''}</span>
                     <span><small>PO number</small><b>{x.no}</b></span><span><small>PO date</small><b>{x.date || '—'}</b></span><span><small>Vendor number</small><b>{x.vendor || '—'}</b></span>
                   </button>); })}
               </div>
-              <small className="k-sub">{proj.pos.length > 1 ? 'Tick one or more. Only the ticked POs print on the invoice.' : 'This PO prints under the client details.'}</small>
+              <small className="k-sub">{proj.pos.length > 1 ? 'Choose one. Only that PO prints on the invoice.' : 'This PO prints under the client details.'}</small>
             </div>
           ) : f.p ? <p className="bi-ret">No purchase order recorded on this project yet. Management or the PA adds it on the project.</p> : null}
 
