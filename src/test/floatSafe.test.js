@@ -49,14 +49,14 @@ describe('float from the boss: two sides', () => {
 });
 
 describe('remind the signer to sign an invoice', () => {
-  it('Finance reminds the boss in the app (and SMS); once an hour unless on WhatsApp; noted on the invoice', () => {
+  it('Finance reminds the boss in the app and on WhatsApp (never SMS); noted on the invoice', () => {
     const a = app('finance');
     a.setState({ invoices: [{ id: 'INV-9', no: 'INV-9', c: 'CRDB', lines: [{ item: 'Stage', n: 1, rate: 1000000, days: 1, events: 1 }], admin: 0, vat: 18, signer: 'ED', st: 'draft', payments: [] }] });
     expect(a.canRemindSign(a.state.invoices[0])).toBe(true);
+    let wa = 0, sms = 0; a.waOpen = () => { wa++; return true; }; a.smsTo = () => { sms++; };
     expect(a.remindSign('INV-9')).toBe('');
+    expect(wa).toBe(1); expect(sms).toBe(0);
     expect(a.state.notes.some(n => n.to === a.ROLES.ceo.k && /waiting for your signature/.test(n.t))).toBe(true);
-    expect(a.remindSign('INV-9')).toMatch(/Already reminded/);
-    a.waOpen = () => true;
     expect(a.remindSign('INV-9', true)).toBe('');
     expect(a.state.invoices[0].reminders).toHaveLength(2);
     a.setState({ role: 'ceo' });
