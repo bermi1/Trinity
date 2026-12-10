@@ -222,20 +222,18 @@ export const financeMethods = {
     if (i.by && i.by !== this.me().k) this.remind(i.by, 'Invoice signed · ' + id, 'finance', 'fileText', 'Ready to send to ' + i.c);
   },
   // Whoever made the invoice (or Finance, the GM, Management) can remind the signer: an in-app notice that
-  // opens Finance, an SMS, and WhatsApp when asked. Noted on the invoice; once an hour at most per invoice.
+  // opens Finance, and WhatsApp (no SMS). Noted on the invoice.
   invSigner(i) { return this.ROLES[SIGNERS[i.signer || 'ED'].role] && this.ROLES[SIGNERS[i.signer || 'ED'].role].k; },
   canRemindSign(i) { const k = i && this.invSigner(i); return !!i && !!i.lines && !i.signed && !isCancelled(i) && this.canInvoice() && !!k && k !== this.me().k; },
-  remindSign(id, viaWa) {
+  remindSign(id) {
     const i = (this.state.invoices || []).find(x => x.id === id); if (!i || !this.canRemindSign(i)) return 'Nothing to remind';
-    const k = this.invSigner(i), a = this.av(k), last = (i.reminders || []).slice(-1)[0];
+    const k = this.invSigner(i), a = this.av(k);
     const now = this.nowDate ? this.nowDate() : new Date(), stamp = dayKey(0) + ' ' + this.now();
-    if (!viaWa && last && last.ts && now.getTime() - last.ts < 36e5) return 'Already reminded at ' + last.at.slice(11) + ' · try again in an hour, or use WhatsApp';
     const what = invNo(i) + ' · ' + i.c + ' · ' + this.fmtT(invTotals(i).total);
     this.notify({ to: k, ic: 'fileText', t: 'Reminder: invoice ' + invNo(i) + ' is waiting for your signature', s: what + ' · from ' + this.me().n, go: 'finance' });
-    if (!viaWa) this.smsTo(k, 'Please sign invoice ' + invNo(i) + ' for ' + i.c + ' (' + this.fmtT(invTotals(i).total) + '). Open the system to sign. - ' + this.me().n);
-    else this.waOpen(k, 'Habari ' + a.first + ', a reminder: invoice ' + invNo(i) + ' for ' + i.c + ' (' + this.fmtT(invTotals(i).total) + ') is waiting for your signature in Trinity Mark 360.');
-    this.setState(x => ({ invoices: x.invoices.map(y => (y.id === id ? Object.assign({}, y, { reminders: [...(y.reminders || []), { by: this.me().k, to: k, at: stamp, ts: now.getTime(), via: viaWa ? 'whatsapp' : 'sms' }] }) : y)) }));
-    this.toast('Reminder sent to ' + a.first + (viaWa ? ' on WhatsApp' : ' · in the app and by SMS'));
+    this.waOpen(k, 'Habari ' + a.first + ', a reminder: invoice ' + invNo(i) + ' for ' + i.c + ' (' + this.fmtT(invTotals(i).total) + ') is waiting for your signature in Trinity Mark 360.');
+    this.setState(x => ({ invoices: x.invoices.map(y => (y.id === id ? Object.assign({}, y, { reminders: [...(y.reminders || []), { by: this.me().k, to: k, at: stamp, ts: now.getTime(), via: 'whatsapp' }] }) : y)) }));
+    this.toast('Reminder sent to ' + a.first + ' · in the app and on WhatsApp');
     return '';
   },
   sendInvoice(id) {
@@ -374,7 +372,7 @@ export function financeVals(s) {
       canRestore: cx && role === 'ceo', restore: () => this.restoreInvoice(i.id), canEdit: !cx && i.st !== 'paid' && this.canInvoice(), id: i.id, no: invNo(i), c: i.c, proj: this.proj(i.p).name || '', st: i.st, total: T.total, totalT: this.fmtT(T.total), paid, paidT: this.fmtT(paid), due: T.total - paid, dueT: this.fmtT(T.total - paid), dueOn: i.due, at: i.at || '',
       pct: T.total ? Math.round(paid / T.total * 100) : 0, signer: SIGNERS[i.signer || 'ED'].t, signed: !!i.signed || !i.lines, needsSign: !cx && !!i.lines && !i.signed,
       canSign: !!i.lines && this.canSign(i), sign: () => this.signInvoice(i.id),
-      canRemind: this.canRemindSign(i), remind: wa => this.remindSign(i.id, wa), signerName: this.invSigner(i) ? this.av(this.invSigner(i)).first : '',
+      canRemind: this.canRemindSign(i), remind: () => this.remindSign(i.id), signerName: this.invSigner(i) ? this.av(this.invSigner(i)).first : '',
       remindedLine: (i.reminders || []).length ? 'Reminded ' + i.reminders.length + '× · last ' + i.reminders[i.reminders.length - 1].at + ' by ' + this.av(i.reminders[i.reminders.length - 1].by).first : '', send: () => this.sendInvoice(i.id), print: () => this.printInvoice(i.id),
       canPay: moneyTop && !cx && i.st !== 'paid' && i.st !== 'draft', pay: (a, r) => this.recordPayment(i.id, a, r),
       payments: (i.payments || []).map(p => ({ id: p.id, amt: this.fmtT(p.amt), at: p.at, ref: p.ref, rec: this.av(p.rec).n, ok: !!p.ok, okBy: p.ok ? this.av(p.ok).n : '', canOk: !cx && !p.ok && role === 'ceo', confirm: () => this.confirmPayment(i.id, p.id) })),
