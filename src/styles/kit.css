@@ -1798,3 +1798,4 @@
 .ck-ways .ck-alt { height: 52px; font-size: 16px; background: transparent; color: inherit; border: 1.5px solid currentColor; }
 .ck-warn { color: #8A4B00; font-weight: 600; }
 .ck-duty { background: #FFF6E5; color: #6B3D00; border: 1px solid #F0D29A; }
+.po-one + .po-one { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line, #E8E4EF); }

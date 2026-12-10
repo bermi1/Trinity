@@ -273,7 +273,7 @@ export function crmVals(s) {
     const job = p => {
       const step = this.flowOf(p), done = p.st === 'done' || step === 'closed', inv = (s.invoices || []).filter(i => i.p === p.id && i.st !== 'cancelled');
       return { id: p.id, name: p.name, done, stage: FLOW_L[FLOW.indexOf(step)] || '', due: p.due || '', when: p.closedAt || p.due || '',
-        pm: p.pm ? this.av(p.pm).n : '', value: fmtM(p.val || 0), po: p.po && p.po.no ? 'PO ' + p.po.no : 'No PO yet',
+        pm: p.pm ? this.av(p.pm).n : '', value: fmtM(p.val || 0), po: this.posOf(p).length ? 'PO ' + this.posOf(p).map(x => x.no).join(', ') : 'No PO yet',
         billed: showV && inv.length ? fmtM(inv.reduce((a, b) => a + (b.v || 0), 0)) + ' invoiced · ' + inv.filter(i => i.st === 'paid').length + '/' + inv.length + ' paid' : '',
         open: () => this.go('project', { projectId: p.id }) };
     };

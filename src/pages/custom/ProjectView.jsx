@@ -34,36 +34,53 @@ function Feed({ P }) {
   );
 }
 
+// Up to 3 purchase orders per project: each with its own number, vendor number, date and file.
 function PurchaseOrder({ P }) {
-  const po = P.po;
-  const [edit, setEdit] = useState(false);
-  const [f, setF] = useState({ no: po.no, vendor: po.vendor, date: po.date, file: null });
-  const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
-  const set = (k, v) => setF(x => Object.assign({}, x, { [k]: v }));
+  const po = P.po, list = po.list || [];
+  const [adding, setAdding] = useState(false);
   return (
     <section className="rc-sec" aria-label="Purchase order">
-      <h3><span className="rc-dot" style={{ background: po.has ? '#2E9B63' : '#D89B2B' }} />Purchase order · {po.has ? 'received' : 'not received'}</h3>
+      <h3><span className="rc-dot" style={{ background: po.has ? '#2E9B63' : '#D89B2B' }} />{list.length > 1 ? 'Purchase orders · ' + list.length + ' received' : 'Purchase order · ' + (po.has ? 'received' : 'not received')}</h3>
       {po.early ? <p className="bi-ret">Work has started before the client’s PO. Follow it up.</p> : null}
-      {po.has && !edit ? (
-        <>
-          <dl className="rc-fields"><Field l="PO number">{po.no}</Field><Field l="Vendor number">{po.vendor || '—'}</Field><Field l="PO date">{po.date}</Field><Field l="Recorded by">{po.by}</Field></dl>
-          <div className="rc-row">{po.file ? <button type="button" className="cr-file" onClick={po.file.open}><span className="cr-doc">PO</span><span><b>{po.file.name}</b><small>Client purchase order</small></span></button> : null}{po.can ? <Btn kind="ghost" onClick={() => setEdit(true)}>Edit</Btn> : null}</div>
-        </>
-      ) : po.can ? (
-        edit || !po.has ? (
-          <div className="pn-form">
-            <div className="fh-three">
-              <label className="ff"><span className="ff-l">PO number</span><input value={f.no} onChange={e => set('no', e.target.value)} placeholder="e.g. PO-55821" /></label>
-              <label className="ff"><span className="ff-l">Vendor number</span><input value={f.vendor} onChange={e => set('vendor', e.target.value)} placeholder="Our number at the client" /></label>
-              <label className="ff"><span className="ff-l">PO date</span><input type="date" value={f.date} onChange={e => set('date', e.target.value)} /></label>
-            </div>
-            <label className="bi-up"><input type="file" accept=".pdf,image/*" onChange={e => set('file', e.target.files[0] || null)} aria-label="PO file" />{f.file ? '✓ ' + f.file.name : po.file ? '✓ ' + po.file.name : '↑ Attach the PO (PDF or photo)'}</label>
-            {err ? <div className="fm-err" role="alert">{err}</div> : null}
-            <div className="fh-row">{po.has ? <button type="button" className="me-cancel" onClick={() => setEdit(false)}>Cancel</button> : null}<button type="button" className="me-save" disabled={busy} onClick={async () => { setBusy(true); const m = await po.save(f); setBusy(false); if (m) setErr(m); else setEdit(false); }}>Save purchase order</button></div>
-          </div>
-        ) : null
-      ) : <p className="k-sub">Management or the PA records the client’s purchase order.</p>}
+      {list.map(x => <OnePO key={x.i + x.no + x.date} x={x} n={list.length > 1 ? x.i + 1 : 0} can={po.can} />)}
+      {!po.has ? (po.can ? <POForm save={po.save} label="Save purchase order" /> : <p className="k-sub">Management or the PA records the client’s purchase order.</p>) : null}
+      {po.canAdd ? (adding
+        ? <POForm save={async f => { const m = await po.add(f); if (!m) setAdding(false); return m; }} onCancel={() => setAdding(false)} label={'Save PO ' + (list.length + 1)} title={'PO ' + (list.length + 1)} />
+        : <div className="rc-row"><Btn kind="ghost" onClick={() => setAdding(true)}>+ Add another PO ({list.length} of 3)</Btn></div>) : null}
     </section>
+  );
+}
+function OnePO({ x, n, can }) {
+  const [edit, setEdit] = useState(false);
+  if (edit) return <POForm init={x} save={async f => { const m = await x.save(f); if (!m) setEdit(false); return m; }} onCancel={() => setEdit(false)} label="Save purchase order" title={n ? 'PO ' + n : ''} hasFile={x.file} />;
+  return (
+    <div className="po-one">
+      {n ? <p className="k-sub"><b>PO {n}</b></p> : null}
+      <dl className="rc-fields"><Field l="PO number">{x.no}</Field><Field l="Vendor number">{x.vendor || '—'}</Field><Field l="PO date">{x.date}</Field><Field l="Recorded by">{x.by}</Field></dl>
+      <div className="rc-row">
+        {x.file ? <button type="button" className="cr-file" onClick={x.file.open}><span className="cr-doc">PO</span><span><b>{x.file.name}</b><small>Client purchase order</small></span></button> : null}
+        {can ? <Btn kind="ghost" onClick={() => setEdit(true)}>Edit</Btn> : null}
+        {can && x.remove ? <Btn kind="ghost" onClick={() => { if (window.confirm('Remove PO ' + x.no + ' from this project?')) x.remove(); }}>Remove</Btn> : null}
+      </div>
+    </div>
+  );
+}
+function POForm({ init, save, onCancel, label, title, hasFile }) {
+  const [f, setF] = useState({ no: init ? init.no : '', vendor: init ? init.vendor : '', date: init ? init.date : '', file: null });
+  const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const set = (k, v) => { setErr(''); setF(y => Object.assign({}, y, { [k]: v })); };
+  return (
+    <div className="pn-form">
+      {title ? <p className="k-sub"><b>{title}</b></p> : null}
+      <div className="fh-three">
+        <label className="ff"><span className="ff-l">PO number</span><input value={f.no} onChange={e => set('no', e.target.value)} placeholder="e.g. PO-55821" /></label>
+        <label className="ff"><span className="ff-l">Vendor number</span><input value={f.vendor} onChange={e => set('vendor', e.target.value)} placeholder="Our number at the client" /></label>
+        <label className="ff"><span className="ff-l">PO date</span><input type="date" value={f.date} onChange={e => set('date', e.target.value)} /></label>
+      </div>
+      <label className="bi-up"><input type="file" accept=".pdf,image/*" onChange={e => set('file', e.target.files[0] || null)} aria-label="PO file" />{f.file ? '✓ ' + f.file.name : hasFile ? '✓ ' + hasFile.name : '↑ Attach the PO (PDF or photo)'}</label>
+      {err ? <div className="fm-err" role="alert">{err}</div> : null}
+      <div className="fh-row">{onCancel ? <button type="button" className="me-cancel" onClick={onCancel}>Cancel</button> : null}<button type="button" className="me-save" disabled={busy} onClick={async () => { setBusy(true); const m = await save(f); setBusy(false); if (m) setErr(m); }}>{label}</button></div>
+    </div>
   );
 }
 
@@ -142,7 +159,7 @@ function ManageProject({ M }) {
 function Overview({ P, M }) {
   return (
     <div className="rc-sections">
-      {P.po && (P.po.can || P.po.has || P.money) ? <PurchaseOrder key={P.po.no + P.po.date} P={P} /> : null}
+      {P.po && (P.po.can || P.po.has || P.money) ? <PurchaseOrder P={P} /> : null}
       {P.clientPart ? (
         <section className="rc-sec">
           <h3><span className="rc-dot" style={{ background: '#3559A8' }} />Client Service</h3>
