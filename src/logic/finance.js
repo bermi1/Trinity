@@ -294,7 +294,7 @@ export const financeMethods = {
     const i = this.state.invoices.find(x => x.id === id); if (!i) return;
     const T = invTotals(i), n = v => Math.round(v).toLocaleString('en-US'), P = this.proj(i.p), S = SIGNERS[i.signer || 'ED'];
     // The purchase order comes from the project (recorded by Management or the PA); older invoices kept their own.
-    const PO = P.po ? P.po : { no: i.po || '', date: i.poDate || '', vendor: i.vendor || '' };
+    const POS = this.posOf(P).length ? this.posOf(P) : i.po ? [{ no: i.po, date: i.poDate || '', vendor: i.vendor || '' }] : [];
     const SIG = (((this.state.company || {}).signatures || {})[i.signer || 'ED'] || {}).url || '';
     const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const origin = location.origin;
@@ -321,7 +321,7 @@ ${CX ? '<div class=void>CANCELLED</div>' : i.signed ? '' : '<div class=draft>DRA
 <div class=band></div>
 <div class=grid><div class=box><div class=lbl>Bill to</div><b style="font-size:15px">${esc(i.c)}</b>${i.addr ? `<div style="color:#6E6A7C;margin-top:2px">${esc(i.addr)}</div>` : ''}<div class=kv style="margin-top:4px">${i.tin ? `<span>TIN</span><b>${esc(i.tin)}</b>` : ''}${i.vrn ? `<span>VRN</span><b>${esc(i.vrn)}</b>` : ''}</div></div>
 <div class=box><div class=lbl>From</div><b>${COMPANY.name}</b><div class=kv style="margin-top:4px"><span>TIN</span><b>${COMPANY.tin}</b><span>VRN</span><b>${COMPANY.vrn}</b></div></div></div>
-${PO.no ? `<div class=po><div><span>PO number</span><b>${esc(PO.no)}</b></div><div><span>PO date</span><b>${esc(PO.date || '')}</b></div><div><span>Vendor number</span><b>${esc(PO.vendor || '')}</b></div></div>` : ''}
+${POS.map((PO, k) => `<div class=po><div><span>PO number${POS.length > 1 ? ' ' + (k + 1) : ''}</span><b>${esc(PO.no)}</b></div><div><span>PO date</span><b>${esc(PO.date || '')}</b></div><div><span>Vendor number</span><b>${esc(PO.vendor || '')}</b></div></div>`).join('')}
 <div class=title>${esc(i.title || P.name || '')}</div>
 ${CX ? `<div class=cnote><b>CANCELLED</b> · ${esc(CX.at || '')}${CX.by ? ' · by ' + esc(this.av(CX.by).n) : ''}${CX.reason ? ' · Reason: ' + esc(CX.reason) : ''}</div>` : ''}
 <table><thead><tr><th>No</th><th>Item</th><th class=r>Number</th><th class=r>Rate (TZS)</th><th class=r>Days</th><th class=r>Events</th><th class=r>Total (TZS)</th></tr></thead><tbody>${rows}</tbody></table>
@@ -381,7 +381,7 @@ export function financeVals(s) {
       const T = invTotals(i); return Object.assign({}, i, { no: invNo(i), admin: 0, lines: [{ item: this.proj(i.p).name || 'Services as agreed', n: 1, rate: T.net, days: 1, events: 1 }] }); })(),
     save: d => { const e = this.saveInvoice(d); if (!e) { this.setState({ invEdit: null }); if (s.page !== 'invoices') this.finGo('invoices'); } return e; },
     customers: (s.customers || []).map(c => ({ v: c.n, l: c.n, tin: c.tin || '', vrn: c.vrn || '' })),
-    poFor: pid => { const P = s.projects.find(p => p.id === pid); return P && P.po ? P.po.no + ' · ' + P.po.date + (P.po.vendor ? ' · vendor ' + P.po.vendor : '') : ''; },
+    poFor: pid => { const P = s.projects.find(p => p.id === pid); return this.posOf(P).map(x => x.no + ' · ' + x.date + (x.vendor ? ' · vendor ' + x.vendor : '')).join('  |  '); },
     projects: s.projects.filter(p => p.st !== 'done').map(p => ({ v: p.id, l: p.client + ' · ' + p.name, c: p.client })),
     totals: invTotals
   };

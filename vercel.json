@@ -44,6 +44,10 @@
       "destination": "/control.html"
     },
     {
+      "source": "/crdb-bmc-2026/recheck",
+      "destination": "/control.html"
+    },
+    {
       "source": "/crdb-bmc-2026",
       "destination": "/crdb.html"
     },

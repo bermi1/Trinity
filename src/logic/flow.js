@@ -233,20 +233,38 @@ export const flowMethods = {
 
   // Purchase order from the client: Management or the PA records it (number, vendor number, date, the
   // PO file). Work may start before it arrives; Finance needs it to invoice.
+  // A project can have up to 3 POs (p.pos); p.po stays the first one, so older screens and invoices keep working.
   canPO() { return ['ceo', 'gm', 'pa'].includes(this.state.role || 'ceo'); },
-  async recordPO(pid, f) {
+  posOf(p) { return p ? (Array.isArray(p.pos) && p.pos.length ? p.pos : p.po ? [p.po] : []) : []; },
+  async recordPO(pid, f, idx = 0) {
     const p = this.state.projects.find(x => x.id === pid); if (!p) return 'Project not found';
     if (!this.canPO()) return 'Management or the PA records the purchase order';
     if (!(f.no || '').trim()) return 'Enter the PO number';
     if (!f.date) return 'Enter the PO date';
-    let file = (p.po || {}).file || null;
+    const list = this.posOf(p).slice(), i = idx == null || idx < 0 ? list.length : idx;
+    if (i >= 3) return 'A project can have up to 3 purchase orders';
+    if (i > list.length) return 'Add the purchase orders in order';
+    if (list.some((x, j) => j !== i && String(x.no).trim().toLowerCase() === f.no.trim().toLowerCase())) return 'This PO number is already on the project';
+    let file = (list[i] || {}).file || null;
     if (f.file) { try { file = await this.storeFile(f.file); } catch (e) { return 'Upload failed · ' + (e.message || e); } }
     const po = { no: f.no.trim(), vendor: (f.vendor || '').trim(), date: f.date, file, by: this.me().k, at: dayKey(0) };
-    this.setProject(pid, { po });
+    list[i] = po;
+    this.setProject(pid, { pos: list, po: list[0] });
     this.pnote(pid, 'Purchase order received · ' + po.no + (po.vendor ? ' · vendor no. ' + po.vendor : ''));
     [this.ROLES.finance.k, this.ROLES.ceo.k, p.pm].filter((k, i, a) => k && k !== this.me().k && a.indexOf(k) === i)
       .forEach(k => this.remind(k, 'PO received · ' + p.client, 'project', 'fileText', po.no + ' · ' + p.name + (k === this.ROLES.finance.k ? ' · ready to invoice' : '')));
     this.toast('Purchase order saved · ' + po.no);
+    return '';
+  },
+  // Takes off an extra PO entered by mistake; the first PO is edited, not removed.
+  removePO(pid, idx) {
+    const p = this.state.projects.find(x => x.id === pid); if (!p) return 'Project not found';
+    if (!this.canPO()) return 'Management or the PA records the purchase order';
+    const list = this.posOf(p).slice(); if (!idx || idx >= list.length) return 'Only an added PO can be removed';
+    const [gone] = list.splice(idx, 1);
+    this.setProject(pid, { pos: list, po: list[0] });
+    this.pnote(pid, 'Purchase order removed · ' + gone.no);
+    this.toast('Removed · ' + gone.no);
     return '';
   },
   // A task finished with a short report: the person who gave it and the PM are told; the project keeps it.
