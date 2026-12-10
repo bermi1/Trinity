@@ -1799,3 +1799,20 @@
 .ck-warn { color: #8A4B00; font-weight: 600; }
 .ck-duty { background: #FFF6E5; color: #6B3D00; border: 1px solid #F0D29A; }
 .po-one + .po-one { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line, #E8E4EF); }
+/* Invoice form: type-to-find client and project, and PO cards to tick. */
+.sp { position: relative; }
+.sp input { width: 100%; }
+.sp-list { list-style: none; margin: 6px 0 0; padding: 4px; border: 1px solid var(--line, #E4DFEE); border-radius: 12px; background: var(--card, #fff); box-shadow: 0 8px 24px rgba(20, 10, 40, .08); max-height: 320px; overflow: auto; }
+.sp-list button { display: grid; gap: 2px; width: 100%; text-align: left; padding: 10px 12px; border: 0; background: none; border-radius: 8px; cursor: pointer; font: inherit; color: inherit; }
+.sp-list button:hover, .sp-list button:focus-visible { background: var(--soft, #F4F1FA); }
+.sp-list small, .sp-none { color: var(--muted, #6E6787); font-size: 12px; }
+.sp-none { padding: 10px 12px; }
+.sp-picked { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--line, #E4DFEE); border-radius: 12px; background: var(--soft, #F4F1FA); }
+.fh-pos { display: grid; gap: 8px; }
+.fh-po { display: grid; grid-template-columns: 26px repeat(3, 1fr); gap: 10px; align-items: center; text-align: left; padding: 10px 12px; border: 1.5px solid var(--line, #E4DFEE); border-radius: 12px; background: var(--card, #fff); cursor: pointer; font: inherit; color: inherit; }
+.fh-po:disabled { cursor: default; opacity: 1; }
+.fh-po.is-on { border-color: #5B3FA8; background: #F3EFFB; }
+.fh-po small { display: block; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #8A7239; }
+.fh-po-tick { width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid #B9AED6; display: grid; place-items: center; font-size: 13px; color: #fff; }
+.fh-po.is-on .fh-po-tick { background: #5B3FA8; border-color: #5B3FA8; }
+@media (max-width: 560px) { .fh-po { grid-template-columns: 26px 1fr 1fr; } .fh-po > span:last-child { grid-column: 2 / -1; } }

@@ -193,7 +193,10 @@ export const financeMethods = {
     if (!d.lines || !d.lines.some(l => l.item && +l.rate > 0)) return 'Add at least one item with a rate';
     const lines = d.lines.filter(l => l.item && +l.rate > 0).map(l => ({ item: l.item.trim(), n: +l.n || 1, rate: Math.round(+l.rate), days: +l.days || 1, events: +l.events || 1 }));
     const cust = (this.state.customers || []).find(c => c.n === d.c) || {};
-    const base = { c: d.c, tin: d.tin || cust.tin || '', vrn: d.vrn || cust.vrn || '', addr: [cust.box, cust.address, cust.city].filter(Boolean).join(', '), p: d.p || '', title: (d.title || '').trim(), lines, admin: d.admin == null ? 15 : Math.max(0, Math.min(100, +d.admin || 0)), adminMode: d.adminMode === 'amt' ? 'amt' : 'pct', adminAmt: d.adminMode === 'amt' ? Math.max(0, Math.round(+d.adminAmt || 0)) : 0, vat: 18, signer: d.signer || 'ED', due: d.due || '30 days', by: this.me().k };
+    const projPOs = this.posOf(this.state.projects.find(p => p.id === d.p)).map(x => x.no);
+    const poNos = (d.poNos || []).filter(x => projPOs.includes(x));
+    if (projPOs.length > 1 && !poNos.length) return 'Choose which purchase order this invoice is for';
+    const base = { poNos: projPOs.length > 1 ? poNos : projPOs, c: d.c, tin: d.tin || cust.tin || '', vrn: d.vrn || cust.vrn || '', addr: [cust.box, cust.address, cust.city].filter(Boolean).join(', '), p: d.p || '', title: (d.title || '').trim(), lines, admin: d.admin == null ? 15 : Math.max(0, Math.min(100, +d.admin || 0)), adminMode: d.adminMode === 'amt' ? 'amt' : 'pct', adminAmt: d.adminMode === 'amt' ? Math.max(0, Math.round(+d.adminAmt || 0)) : 0, vat: 18, signer: d.signer || 'ED', due: d.due || '30 days', by: this.me().k };
     base.v = invTotals(base).total / 1e6;
     if (d.id) {
       if (no) base.no = no;
@@ -294,7 +297,8 @@ export const financeMethods = {
     const i = this.state.invoices.find(x => x.id === id); if (!i) return;
     const T = invTotals(i), n = v => Math.round(v).toLocaleString('en-US'), P = this.proj(i.p), S = SIGNERS[i.signer || 'ED'];
     // The purchase order comes from the project (recorded by Management or the PA); older invoices kept their own.
-    const POS = this.posOf(P).length ? this.posOf(P) : i.po ? [{ no: i.po, date: i.poDate || '', vendor: i.vendor || '' }] : [];
+    const ALL = this.posOf(P).length ? this.posOf(P) : i.po ? [{ no: i.po, date: i.poDate || '', vendor: i.vendor || '' }] : [];
+    const POS = i.poNos && i.poNos.length ? ALL.filter(x => i.poNos.includes(x.no)) : ALL;
     const SIG = (((this.state.company || {}).signatures || {})[i.signer || 'ED'] || {}).url || '';
     const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const origin = location.origin;
@@ -382,7 +386,9 @@ export function financeVals(s) {
     save: d => { const e = this.saveInvoice(d); if (!e) { this.setState({ invEdit: null }); if (s.page !== 'invoices') this.finGo('invoices'); } return e; },
     customers: (s.customers || []).map(c => ({ v: c.n, l: c.n, tin: c.tin || '', vrn: c.vrn || '' })),
     poFor: pid => { const P = s.projects.find(p => p.id === pid); return this.posOf(P).map(x => x.no + ' · ' + x.date + (x.vendor ? ' · vendor ' + x.vendor : '')).join('  |  '); },
-    projects: s.projects.filter(p => p.st !== 'done').map(p => ({ v: p.id, l: p.client + ' · ' + p.name, c: p.client })),
+    // Only ongoing projects (in execution) can be invoiced; an invoice being edited keeps its own project.
+    projects: s.projects.filter(p => p.st !== 'done' && this.flowOf(p) === 'execution' || (s.invEdit && s.invEdit !== 'new' && (s.invoices.find(x => x.id === s.invEdit) || {}).p === p.id))
+      .map(p => ({ v: p.id, l: p.name, c: p.client, pos: this.posOf(p).map(x => ({ no: x.no, date: x.date || '', vendor: x.vendor || '' })) })),
     totals: invTotals
   };
   return { FH: F };
