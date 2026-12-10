@@ -75,3 +75,12 @@ it('re-entry check: shows who is inside without checking anyone in', async () =>
   await waitFor(() => expect(document.body.textContent).toMatch(/NOT CHECKED IN/));
   expect((await listScans()).length).toBe(1);
 }, 20000);
+
+it('re-entry link without sign-in shows the blue screen and a name search', async () => {
+  const { default: Recheck } = await import('../inv/control/Recheck');
+  render(<Recheck k="abc" />);
+  expect(document.querySelector('.sc-page.is-recheck')).toBeTruthy();
+  expect(document.body.textContent).toMatch(/RE-ENTRY CHECK/);
+  fireEvent.click(screen.getByRole('button', { name: 'Search by name' }));
+  expect(screen.getByLabelText('Guest name')).toBeTruthy();
+});

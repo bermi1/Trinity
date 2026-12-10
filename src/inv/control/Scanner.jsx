@@ -12,7 +12,7 @@ import { fmtTime, fmtPhone } from './logic';
 // ——— Sound and buzz ———
 let audio = null;
 export function unlockAudio() { try { if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) { audio = null; } }
-function beep(tone) {
+export function beep(tone) {
   try {
     if (navigator.vibrate) navigator.vibrate(tone === 'ok' ? 80 : [180, 80, 180]);
     if (!audio) return;

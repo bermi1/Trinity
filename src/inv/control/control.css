@@ -341,3 +341,6 @@ body { margin: 0; background: #F3F5F1; }
 .sc-page.is-recheck .sc-top { background: linear-gradient(180deg, #2B4C9B, #172B5E); }
 .sc-page.is-recheck .sc-counter { background: #13234D; }
 .sc-page.is-recheck .sc-bottom { background: #0E1A3A; }
+.sc-results li.rc-in > div, .sc-results li.rc-out > div { display: grid; gap: 2px; padding: 12px 14px; border-radius: 12px; }
+.sc-results li.rc-in > div { background: #E5F6EC; color: #0E5A30; }
+.sc-results li.rc-out > div { background: #FDE8E6; color: #8A1D12; }
