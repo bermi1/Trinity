@@ -82,3 +82,8 @@ html, body { margin: 0; background: var(--inv-cream); }
   .lv-brand { display: none; } .lv-ticker { flex-wrap: wrap; } .lv-feed { flex-basis: 100%; min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .lv * { animation: none !important; transition: none !important; } }
+
+/* 11 Dec: every guest on one card; the cards add up to the total */
+.lv-sum { margin: -.6vh 0 0; color: var(--inv-muted); font-size: .9em; } .lv-sum b { color: var(--inv-deep); }
+.lv-zone.lv-other { background: color-mix(in srgb, var(--lv-card) 88%, var(--inv-deep) 12%); }
+.lv-zone.lv-other h3 { padding-right: 0; }
