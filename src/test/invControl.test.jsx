@@ -193,6 +193,12 @@ describe('door scanner', () => {
     const day1 = '2026-12-10T08:00:00Z';
     expect(localDecide('nope', 'conference', day1, cache).result).toBe('unknown');
     expect(localDecide(code(1, 'conference'), 'conference', day1, cache)).toMatchObject({ result: 'already', at: '2026-12-10T07:00:00.000Z', full_name: 'Guest B' });
+    // Day 2: the same conference pass checks in again, once (offline and on the server).
+    const day2 = '2026-12-11T06:00:00Z';
+    expect(localDecide(code(1, 'conference'), 'conference', day2, cache).result).toBe('ok');
+    expect(localDecide(code(1, 'conference'), 'conference', day2, cache).result).toBe('already');
+    expect((await scan(code(1, 'conference'), 'conference', day2)).result).toBe('ok');
+    expect((await scan(code(1, 'conference'), 'conference', day2)).result).toBe('already');
     expect(localDecide(code(0, 'cocktail'), 'conference', day1, cache)).toMatchObject({ result: 'wrong_pass', kind: 'cocktail' });
     expect(localDecide(code(0, 'cocktail'), 'cocktail', day1, cache).result).toBe('wrong_day');
     expect(localDecide(code(0, 'conference'), 'conference', '2026-12-12T08:00:00Z', cache).result).toBe('wrong_day');
