@@ -14,6 +14,13 @@ describe('live attendance screen', () => {
     expect(b.other).toBeUndefined();
     expect(b.countries.map(c => [c.name, c.confirmed])).toEqual([['Burundi', 0], ['DR Congo', 0]]);
   });
+  it('every group is on one card, so the cards add up to the total in and confirmed', () => {
+    const G = { groups: D.groups.concat([{ grp: 'Others', confirmed: 50, in: 30 }, { grp: 'Something new', confirmed: 2, in: 1 }, { grp: 'Burundi', confirmed: 4, in: 3 }]) };
+    const b = board(G);
+    expect(b.others.map(o => [o.name, o.in, o.confirmed])).toEqual([['Head Office', 20, 100], ['Subsidiaries', 0, 5], ['Others', 31, 52]]);
+    const tot = k => G.groups.reduce((a, x) => a + x[k], 0);
+    expect(b.sum).toEqual({ in: tot('in'), confirmed: tot('confirmed') });
+  });
   it('shows which groups went up since the last refresh', () => {
     const next = { groups: D.groups.map(g => g.grp === 'Lake' ? { ...g, in: 7 } : g) };
     expect(bumps(null, next)).toEqual({});

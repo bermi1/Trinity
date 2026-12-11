@@ -63,7 +63,7 @@ export default function Live() {
   if (err) return <main className="inv-page lv lv-msg"><Sign width={300} /><p>{err}</p></main>;
   if (!data) return <main className="inv-page lv lv-msg"><Sign width={300} /><p>Loading the live count…</p></main>;
 
-  const { zones, countries } = board(data), P = pct(data.in, data.confirmed);
+  const { zones, countries, others, sum } = board(data), P = pct(data.in, data.confirmed);
   const hours = data.hours || [], maxH = Math.max(1, ...hours.map(h => h.n));
   const total = (data.bm && data.bm.confirmed) || 0;
   return (
@@ -92,15 +92,16 @@ export default function Live() {
         </div>
 
         <div className="lv-zones">
-          <h2>Zones and countries in the house</h2>
+          <h2>Everyone in the house</h2>
+          <p className="lv-sum">All cards add up to <b>{sum.in}</b> in · <b>{sum.confirmed}</b> confirmed</p>
           <div className="lv-grid">
-            {[...zones, ...countries].map((z, i) => { const F = FLAG[z.name]; return (
-              <div key={z.name} className={'lv-zone' + (F ? ' lv-country' : '') + (pulse[z.name] ? ' is-bump' : '') + (i === 0 && z.in ? ' is-lead' : '')}>
-                {F ? <span className="lv-flag"><F /></span> : <span className="lv-rank">{i + 1}</span>}
+            {[...zones, ...countries, ...others].map((z, i) => { const F = FLAG[z.name], O = others.includes(z); return (
+              <div key={z.name} className={'lv-zone' + (F ? ' lv-country' : '') + (O ? ' lv-other' : '') + (pulse[z.name] ? ' is-bump' : '') + (i === 0 && z.in ? ' is-lead' : '')}>
+                {F ? <span className="lv-flag"><F /></span> : O ? null : <span className="lv-rank">{i + 1}</span>}
                 <h3>{label(z.name)}</h3>
                 <div className="lv-zn"><b><Count n={z.in} /></b><small>/ {z.confirmed}</small>{pulse[z.name] ? <em className="lv-plus">+{pulse[z.name]}</em> : null}</div>
                 <div className="lv-bar-h"><i style={{ width: z.p + '%' }} /></div>
-                <p><b>{z.p}%</b> arrived · branch managers {z.bmIn}/{z.bmConfirmed}</p>
+                <p><b>{z.p}%</b> arrived{z.bmConfirmed ? ' · branch managers ' + z.bmIn + '/' + z.bmConfirmed : ''}</p>
               </div>
             ); })}
           </div>
