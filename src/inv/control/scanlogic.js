@@ -44,8 +44,8 @@ export function localDecide(code, door, at, cache) {
   if (door && t.kind !== door) return Object.assign({ result: 'wrong_pass' }, base);
   const day = tzDay(new Date(at)), p = (cache.event.passes || []).find(x => x.kind === t.kind);
   if (!cache.event.rehearsal && p && p.days && p.days.length && !p.days.includes(day)) return Object.assign({ result: 'wrong_day', day }, base);
-  // One-time check-in: a pass seen on any day counts as already in.
-  const seen = readSeen(), first = Object.keys(seen).map(k => seen[k] && seen[k][code]).find(Boolean);
+  // Once per day: a pass already let in today is "already in"; a conference pass used yesterday checks in again today.
+  const seen = readSeen(), first = seen[day] && seen[day][code];
   if (first) return Object.assign({ result: 'already', at: first }, base);
   writeSeen(markSeen(seen, code, day, at));
   return Object.assign({ result: 'ok', at, category: t.category }, base);

@@ -12,14 +12,12 @@ import Broadcast from './Broadcast';
 import Email from './Email';
 import Downloads from './Downloads';
 import Scanner from './Scanner';
-import Recheck from './Recheck';
 import { readCache } from './scanlogic';
 import { Note } from './ui';
 import './control.css';
 
 const TABS = [['overview', 'Overview'], ['guests', 'Guests'], ['sms', 'SMS'], ['broadcast', 'WhatsApp & Voice'], ['email', 'Email'], ['downloads', 'Downloads']];
 export const isUsher = u => /^usher\d*@/i.test(String((u && u.email) || ''));
-const isRecheck = () => /\/recheck\/?$/.test(location.pathname);
 const isScanPath = () => /\/(scan|recheck)\/?$/.test(location.pathname) || location.hash === '#scan';
 const tabFromHash = () => { const h = location.hash.slice(1); return TABS.some(t => t[0] === h) ? h : 'overview'; };
 
@@ -49,17 +47,15 @@ export default function App() {
   };
   const signOut = async () => { if (supabase) await supabase.auth.signOut().catch(() => {}); setUser(null); };
 
-  // Re-entry link with its key: ushers check without signing in.
-  const rk = isRecheck() ? new URLSearchParams(location.search).get('k') : '';
-  if (rk) return <Recheck k={rk} />;
+  // The re-entry check is removed (11 Dec): its link opens the normal check-in scanner.
   if (user === undefined) return <div className="ec-page ec-center"><p className="ec-muted">Loading…</p></div>;
   // A door phone whose sign-in ran out without internet keeps scanning from its downloaded passes; the scans
   // wait in its queue until someone signs in again.
-  if (!user && scanView && readCache() && !wantSignIn) return <Scanner recheck={isRecheck()} signedOut onSignIn={() => setWantSignIn(true)} onExit={() => setWantSignIn(true)} />;
+  if (!user && scanView && readCache() && !wantSignIn) return <Scanner signedOut onSignIn={() => setWantSignIn(true)} onExit={() => setWantSignIn(true)} />;
   if (!user) return <SignIn onIn={u => { setWantSignIn(false); setUser(u); }} scan={scanView} />;
   // Usher accounts (usher@, usher2@ …) only scan at the doors: no guest list, SMS or settings. Leaving signs out.
-  if (isUsher(user)) return <Scanner recheck={isRecheck()} onExit={signOut} />;
-  if (scanView) return <Scanner recheck={isRecheck()} onExit={() => go(false)} />;
+  if (isUsher(user)) return <Scanner onExit={signOut} />;
+  if (scanView) return <Scanner onExit={() => go(false)} />;
   return <Control onScanner={() => go(true)} onSignOut={signOut} user={user} />;
 }
 
