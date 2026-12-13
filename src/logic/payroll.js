@@ -49,12 +49,50 @@ export const payrollMethods = {
   prepareRun(month) {
     if (!this.canPayrollAdmin()) return 'The GM prepares the payroll';
     const P = this.pr(); month = month || dayKey(0).slice(0, 7);
-    if (P.runs.some(r => r.month === month)) return monthLabel(month) + ' payroll already exists';
+    if (P.runs.some(r => r.month === month && r.st !== 'reversed')) return monthLabel(month) + ' payroll already exists. To correct it, reverse it first';
     const lines = Object.keys(P.emp).filter(k => P.emp[k].active !== false).map(k => Object.assign({ k }, payLine(P.emp[k])));
     if (!lines.length) return 'Add pay records first';
-    const run = { id: 'PAY' + month.replace('-', ''), month, lines, st: 'draft', by: this.me().k, at: dayKey(0) };
+    const run = { id: this.payRunId(month), month, lines, st: 'draft', by: this.me().k, at: dayKey(0) };
     this.setState({ payroll: Object.assign({}, P, { runs: [run, ...P.runs] }) });
     this.toast(monthLabel(month) + ' payroll prepared · ' + lines.length + ' employees');
+    return '';
+  },
+  // A run id that is free: PAY202612, then PAY202612-2, -3 … for corrected payrolls of the same month.
+  payRunId(month) {
+    const base = 'PAY' + month.replace('-', ''), ids = this.pr().runs.map(r => r.id);
+    let id = base, i = 1; while (ids.includes(id)) id = base + '-' + (++i);
+    return id;
+  },
+  // The salary payment of a paid run in the cash book (older runs did not keep its id: matched on the details).
+  payRunLedger(run) {
+    const L = this.state.ledger || [], net = sumBy(run.lines, 'net');
+    return (run.paid && run.paid.lg && L.find(l => l.id === run.paid.lg)) ||
+      L.find(l => !l.void && l.dir === 'out' && l.cat === 'Salaries' && l.party === 'Staff payroll · ' + monthLabel(run.month) && l.ref === (run.paid || {}).ref && l.amt === net) || null;
+  },
+  // Reverse a payroll that was made wrongly, at any stage. The run stays on record (marked reversed, with who,
+  // when and why); if it was paid, its salary payment is voided in the cash book so the books balance, and the
+  // payslips are withdrawn. With redo, a new draft for the same month is made at once from the pay records,
+  // keeping the deductions that were entered, ready to correct and approve again.
+  reverseRun(runId, why, redo) {
+    if (!this.canPayrollAdmin()) return 'The GM or Management reverses a payroll';
+    const P = this.pr(), run = P.runs.find(r => r.id === runId); if (!run) return 'Not found';
+    if (run.st === 'reversed') return 'This payroll is already reversed';
+    why = String(why || '').trim(); if (why.length < 5) return 'Say what was wrong (at least 5 characters)';
+    const me = this.me().k, today = dayKey(0), stamp = { by: me, at: today + ' ' + this.now(), why, was: run.st };
+    const paid = run.st === 'paid', lg = paid ? this.payRunLedger(run) : null;
+    if (lg) this.setState(x => ({ ledger: (x.ledger || []).map(l => (l.id === lg.id ? Object.assign({}, l, { void: { by: me, at: stamp.at, why: 'Payroll reversed · ' + why } }) : l)) }));
+    let next = null;
+    if (redo) {
+      const old = {}; run.lines.forEach(l => { old[l.k] = l.deds || []; });
+      const lines = Object.keys(P.emp).filter(k => P.emp[k].active !== false).map(k => Object.assign({ k }, payLine(P.emp[k], old[k])));
+      if (lines.length) next = { id: this.payRunId(run.month), month: run.month, lines, st: 'draft', by: me, at: today, fix: run.id, note: 'Correcting the reversed payroll: ' + why };
+    }
+    const runs = P.runs.map(r => (r.id === runId ? Object.assign({}, r, { st: 'reversed', rev: Object.assign(stamp, lg ? { lg: lg.id } : {}, next ? { redo: next.id } : {}) }) : r));
+    this.setState({ payroll: Object.assign({}, P, { runs: next ? [next, ...runs] : runs }) });
+    const other = (this.state.role || 'ceo') === 'gm' ? this.ROLES.ceo.k : this.ROLES.gm.k;
+    if (other !== me) this.remind(other, 'Payroll reversed · ' + monthLabel(run.month), 'payroll', 'wallet', why + (paid ? ' · salary payment voided in the cash book' : ''));
+    if (paid) run.lines.forEach(l => { if (l.k !== me) this.notify({ to: l.k, ic: 'wallet', t: 'Payslip withdrawn · ' + monthLabel(run.month), s: 'A corrected payslip will follow', go: 'payslips' }); });
+    this.toast(monthLabel(run.month) + ' payroll reversed' + (lg ? ' · payment voided in the cash book' : '') + (next ? ' · new draft ready to correct' : ''));
     return '';
   },
   // The GM's deduction lines for one employee on a draft payroll: each with a description and an amount.
@@ -103,10 +141,10 @@ export const payrollMethods = {
     if (!this.canPayrollAdmin()) return 'The GM or Management records the salary payment';
     if (run.st !== 'approved') return 'The payroll must be approved by the GM and Management first';
     if (!(ref || '').trim()) return 'Enter the bank reference';
-    const net = sumBy(run.lines, 'net'), today = dayKey(0);
-    this.setState(x => ({ ledger: [{ id: 'LG' + Date.now().toString(36), at: today, dir: 'out', amt: net, cat: 'Salaries', party: 'Staff payroll · ' + monthLabel(run.month), p: '', method: 'Bank', ref: ref.trim(), by: this.me().k }, ...(x.ledger || [])] }));
+    const net = sumBy(run.lines, 'net'), today = dayKey(0), lg = 'LG' + Date.now().toString(36);
+    this.setState(x => ({ ledger: [{ id: lg, at: today, dir: 'out', amt: net, cat: 'Salaries', party: 'Staff payroll · ' + monthLabel(run.month), p: '', method: 'Bank', ref: ref.trim(), by: this.me().k }, ...(x.ledger || [])] }));
     const due = { paye: sumBy(run.lines, 'paye') + sumBy(run.lines, 'sdl'), nssf: sumBy(run.lines, 'nssf') + sumBy(run.lines, 'erNssf'), wcf: sumBy(run.lines, 'wcf'), heslb: sumBy(run.lines, 'heslb') };
-    this.updateRun(runId, { st: 'paid', paid: { by: this.me().k, at: today, ref: ref.trim() }, due });
+    this.updateRun(runId, { st: 'paid', paid: { by: this.me().k, at: today, ref: ref.trim(), lg }, due });
     run.lines.forEach(l => { if (l.k !== this.me().k) this.notify({ to: l.k, ic: 'wallet', t: 'Salary paid · ' + monthLabel(run.month), s: 'Net ' + this.fmtT(l.net) + ' · your payslip is ready', go: 'payslips' }); });
     [this.ROLES.gm.k, this.ROLES.ceo.k].forEach(k => this.remind(k, 'Salaries paid · ' + monthLabel(run.month), 'payroll', 'check', 'Net ' + this.fmtT(net) + ' · ref ' + ref.trim()));
     this.toast('Salaries paid · ' + this.fmtT(net) + ' recorded in the cash book');
@@ -146,7 +184,9 @@ export function payrollVals(s) {
     return { k, n: a.n, i: a.i, c: a.c, ph: a.ph, role: st.role || (k === this.ROLES.gm.k ? 'General Manager' : ''), has: !!e, e: e || { basic: '', allow: '', heslb: false, nssf: false, paye: false, sdl: false, wcf: false, bank: '', acc: '', nssfNo: '', tin: '' }, stat: e ? STAT.filter(([k]) => e[k]).map(x => x[1].split(' ')[0]).join(' · ') || 'No statutory deductions' : '', gross: l ? f(l.gross) : '—', net: l ? f(l.net) : '—', save: x => this.setEmployee(k, x) }; });
   const runs = P.runs.map(r => {
     const T = k => sumBy(r.lines, k);
-    return { id: r.id, month: monthLabel(r.month), st: r.st, stl: { draft: 'Draft · GM', mgmt: 'Waiting for Management', approved: 'Approved · record the payment', paid: 'Paid' }[r.st], note: r.note || '',
+    return { id: r.id, month: monthLabel(r.month), st: r.st, stl: { draft: 'Draft · GM', mgmt: 'Waiting for Management', approved: 'Approved · record the payment', paid: 'Paid', reversed: 'Reversed' }[r.st], note: r.note || '', fix: r.fix || '',
+      rev: r.rev ? this.av(r.rev.by).n + ' · ' + r.rev.at + ' · ' + r.rev.why + (r.rev.lg ? ' · salary payment voided in the cash book' : '') + (r.rev.redo ? ' · corrected in ' + r.rev.redo : '') : '',
+      canReverse: r.st !== 'reversed' && this.canPayrollAdmin(), reverse: (why, redo) => this.reverseRun(r.id, why, redo),
       gm: r.gm ? this.av(r.gm.by).n + ' · ' + r.gm.at : '', mgmt: r.mgmt ? this.av(r.mgmt.by).n + ' · ' + r.mgmt.at : '', paid: r.paid ? this.av(r.paid.by).n + ' · ' + r.paid.at + ' · ref ' + r.paid.ref : '',
       totals: { gross: f(T('gross')), nssf: f(T('nssf')), paye: f(T('paye')), heslb: f(T('heslb')), other: f(T('other')), net: f(T('net')), erNssf: f(T('erNssf')), sdl: f(T('sdl')), wcf: f(T('wcf')), cost: f(T('gross') + T('erNssf') + T('sdl') + T('wcf')) },
       lines: r.lines.map(l => Object.assign({ n: this.av(l.k).n, i: this.av(l.k).i, c: this.av(l.k).c }, Object.fromEntries(['basic', 'allow', 'gross', 'nssf', 'paye', 'heslb', 'other', 'net'].map(k => [k + 'T', f(l[k])])), { k: l.k, otherN: l.other, deds: l.deds || (l.other ? [{ d: 'Other deductions', amt: l.other }] : []), setDeds: list => this.setDeductions(r.id, l.k, list), slip: () => this.printPayslip(r.id, l.k) })),
@@ -155,5 +195,5 @@ export function payrollVals(s) {
       approve: () => this.approveRun(r.id), sendBack: n => this.returnRun(r.id, n), pay: ref => this.payRun(r.id, ref) };
   });
   const month = dayKey(0).slice(0, 7);
-  return { PAY: { admin: this.canPayrollAdmin(), emps, runs, mySlips, thisMonth: monthLabel(month), hasThisMonth: P.runs.some(r => r.month === month), prepare: () => this.prepareRun(month), missing: emps.filter(e => !e.has).length } };
+  return { PAY: { admin: this.canPayrollAdmin(), emps, runs, mySlips, thisMonth: monthLabel(month), hasThisMonth: P.runs.some(r => r.month === month && r.st !== 'reversed'), prepare: () => this.prepareRun(month), missing: emps.filter(e => !e.has).length } };
 }
