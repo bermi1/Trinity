@@ -161,3 +161,14 @@ describe('guest page helpers', () => {
     expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(2);
   });
 });
+
+describe('links of an archived event', () => {
+  it('an old CRDB BMC 2026 link says the event has ended, not that the link is wrong', async () => {
+    window.history.pushState({}, '', '/bmc26/Ab3dE5gH7k');
+    try {
+      render(<App token="Ab3dE5gH7k" />);
+      expect(await screen.findByText('This event has ended')).toBeTruthy();
+      expect(screen.getByText(/CRDB Bank Branch Managers Conference 2026/)).toBeTruthy();
+    } finally { window.history.pushState({}, '', '/'); }
+  });
+});

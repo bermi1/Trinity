@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PageHead, Btn, Empty, faceStyle, faceText } from '../../ui/kit';
 
 const n = v => Math.round(+v || 0).toLocaleString('en-US');
@@ -69,6 +69,12 @@ function Run({ r }) {
       <header className="fr-chart-h"><h3>{r.month}</h3><span className={'py-st is-' + r.st}>{r.stl}</span></header>
       {r.rev ? <p className="bi-ret">Reversed: {r.rev}</p> : null}
       {r.note ? <p className="bi-ret">{r.fix ? r.note : 'Sent back: ' + r.note}</p> : null}
+      {r.canEdit && r.gaps.n ? (
+        <div className="bi-ret py-gaps" role="status">
+          <p>This draft does not match the pay records any more.{r.gaps.add.length ? ' Not on it yet: ' + r.gaps.add.join(', ') + '.' : ''}{r.gaps.drop.length ? ' No longer active: ' + r.gaps.drop.join(', ') + '.' : ''}{r.gaps.changed.length ? ' Pay changed: ' + r.gaps.changed.join(', ') + '.' : ''}</p>
+          <button type="button" className="me-save" onClick={() => run(r.refresh)}>Refresh from pay records</button>
+        </div>
+      ) : null}
       <div className="py-totals">
         <span><small>Gross pay</small><b>{r.totals.gross}</b></span>
         <span><small>PAYE</small><b>{r.totals.paye}</b></span>
@@ -123,6 +129,10 @@ export function Payslips({ list }) {
 // Payroll: the GM keeps pay records and prepares the month; GM → Management approve; Finance pays.
 export default function PayrollPage({ v }) {
   const P = v.PAY;
+  // Opening payroll brings every draft up to date with the pay records (new employees, changed pay).
+  // Runs again only when something new is out of date, so it never loops.
+  const [syncErr, setSyncErr] = useState('');
+  useEffect(() => { if (P.admin && P.draftSig && P.syncDrafts) setSyncErr(P.syncDrafts() || ''); else setSyncErr(''); }, [P.draftSig]); // eslint-disable-line react-hooks/exhaustive-deps
   const [tab, setTab] = useState('run');
   const [err, setErr] = useState('');
   if (P.slipsOnly) return <><PageHead kicker="Me" title="My payslips" sub="Your payslip for every month your salary was paid." /><Payslips list={P.mySlips} /></>;
@@ -133,6 +143,7 @@ export default function PayrollPage({ v }) {
         {P.admin && !P.hasThisMonth ? <Btn kind="dark" onClick={() => setErr(P.prepare())}>Prepare {P.thisMonth} payroll</Btn> : null}
       </PageHead>
       {err ? <div className="fm-err" role="alert">{err}</div> : null}
+      {syncErr ? <div className="fm-err" role="alert">{syncErr}</div> : null}
       <div className="rc-smart" role="tablist">{[['run', 'This month'], ['emps', 'Employees · ' + P.emps.length], ['past', 'Paid & reversed · ' + past.length], ...(P.mySlips.length ? [['mine', 'My payslips']] : [])].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'is-on' : ''} onClick={() => setTab(k)}><span>{l}</span></button>)}</div>
       {tab === 'run' ? (cur.length ? cur.map(r => <Run key={r.id} r={r} />) : <Empty>{P.admin ? 'No payroll in progress. Prepare this month’s payroll from the pay records.' : 'No payroll waiting.'}</Empty>) : null}
       {tab === 'emps' ? <section className="fh-card">{P.missing ? <p className="bi-ret">{P.missing} employee(s) have no pay record yet.</p> : null}<ul className="py-emps">{P.emps.map(e => <Employee key={e.k} e={e} admin={P.admin} />)}</ul></section> : null}

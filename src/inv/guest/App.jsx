@@ -23,7 +23,12 @@ function viewOf(r) {
 }
 
 // Opens the invitation and works out the first screen.
+// Links of events that are over and archived (their guests are no longer in the module).
+const ENDED = { '/bmc26/': 'CRDB Bank Branch Managers Conference 2026' };
+const endedEvent = () => { const p = (typeof location !== 'undefined' && location.pathname) || ''; const k = Object.keys(ENDED).find(x => p.startsWith(x)); return k ? ENDED[k] : ''; };
+
 async function opening(token) {
+  if (endedEvent()) return { view: 'ended' };
   if (!token || token === 'i') return { view: 'invalid' };
   // A sample invitation at /i/demo, only when there is no database (preview and demos).
   if (token === 'demo' && !supabase) await seedDemoGuest();
@@ -71,6 +76,7 @@ export default function App({ token = tokenFromPath() }) {
       <main id="g-main" className={'g-main g-' + view} aria-busy={view === 'loading'}>
         {view === 'loading' && <Note busy title="Opening your invitation…" sub="Tunafungua mwaliko wako" />}
         {view === 'invalid' && <Note title="This invitation link is not valid" sub="Please check the link in your SMS or email and open it again. If it still does not open, contact the event team." />}
+        {view === 'ended' && <Note title="This event has ended" sub={'Thank you for being part of the ' + endedEvent() + '. Asante.'} />}
         {view === 'offline' && <Note title="No connection" sub="We could not reach the invitation. Check the internet and try again." action={{ label: 'Try again', onClick: load }} />}
         {view === 'closed' && <Note title="Reservations are closed" sub={(data && data.event.title ? 'Answers for ' + data.event.title + ' are no longer being taken. ' : '') + 'Thank you for your interest · Asante.'} />}
         {view === 'invite' && <Invitation data={data} busy={busy} err={err} onAnswer={respond} />}
