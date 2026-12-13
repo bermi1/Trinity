@@ -446,7 +446,7 @@ export const reportMethods = {
       out.push({ id: r.id, at: r.paidOn, dir: 'out', amt: r.paidAmt || r.amt, cat: 'Staff requests · ' + (r.cat || 'Other'), party: this.av(r.who).n, p: r.p || '', ref: r.id, src: 'request' });
       if (r.payFee > 0) out.push({ id: r.id + '-fee', at: r.paidOn, dir: 'out', amt: r.payFee, cat: CHARGES, party: (r.pay && r.pay.by) || 'Bank / mobile money', p: r.p || '', ref: 'Charges · ' + r.id, src: 'request' });
     });
-    (s.ledger || []).forEach(l => {
+    (s.ledger || []).filter(l => !l.void).forEach(l => {
       out.push(Object.assign({ src: 'ledger' }, l));
       if (l.fee > 0) out.push({ id: l.id + '-fee', at: l.at, dir: 'out', amt: l.fee, cat: CHARGES, party: l.method || 'Bank', p: l.p || '', ref: 'Charges · ' + (l.ref || l.party || l.cat), src: 'ledger' });
     });
@@ -471,7 +471,7 @@ export const reportMethods = {
     const s = this.state, end = upTo || '9999-12-31';
     const grants = ((s.float || {}).grants || []).filter(g => !g.void && (g.at || '') <= end && +g.amt > 0);
     const fromBoss = l => l.dir === 'in' && (/boss|management/i.test((l.party || '') + ' ' + (l.ref || '') + ' ' + (l.cat || '')) || (l.cat === 'Other income' && !String(l.party || '').trim()));
-    const entered = (s.ledger || []).filter(l => (l.at || '') <= end && fromBoss(l)).reduce((a, l) => a + (+l.amt || 0), 0);
+    const entered = (s.ledger || []).filter(l => !l.void && (l.at || '') <= end && fromBoss(l)).reduce((a, l) => a + (+l.amt || 0), 0);
     let gap = grants.reduce((a, g) => a + (+g.amt || 0), 0) - entered;
     const out = [];
     grants.slice().sort((a, b) => String(b.at + (b.time || '')).localeCompare(String(a.at + (a.time || '')))).forEach(g => {

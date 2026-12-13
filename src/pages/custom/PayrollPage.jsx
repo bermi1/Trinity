@@ -62,11 +62,13 @@ function Deductions({ l, onDone }) {
 function Run({ r }) {
   const [ded, setDed] = useState('');
   const [ref, setRef] = useState(''); const [back, setBack] = useState(''); const [showBack, setShowBack] = useState(false); const [err, setErr] = useState('');
+  const [rev, setRev] = useState(false); const [why, setWhy] = useState('');
   const run = fn => { const m = fn(); setErr(m || ''); };
   return (
     <section className="fh-card py-run" data-run={r.id} aria-label={'Payroll ' + r.month}>
       <header className="fr-chart-h"><h3>{r.month}</h3><span className={'py-st is-' + r.st}>{r.stl}</span></header>
-      {r.note ? <p className="bi-ret">Sent back: {r.note}</p> : null}
+      {r.rev ? <p className="bi-ret">Reversed: {r.rev}</p> : null}
+      {r.note ? <p className="bi-ret">{r.fix ? r.note : 'Sent back: ' + r.note}</p> : null}
       <div className="py-totals">
         <span><small>Gross pay</small><b>{r.totals.gross}</b></span>
         <span><small>PAYE</small><b>{r.totals.paye}</b></span>
@@ -95,7 +97,21 @@ function Run({ r }) {
         {r.canApprove ? <button type="button" className="me-save" onClick={() => run(r.approve)}>Approve payroll</button> : null}
         {r.canReturn ? (showBack ? <><input className="ff-search" value={back} onChange={e => setBack(e.target.value)} placeholder="What should change?" aria-label="Reason" /><button type="button" className="me-save" onClick={() => run(() => r.sendBack(back))}>Send back</button></> : <Btn kind="ghost" onClick={() => setShowBack(true)}>Send back</Btn>) : null}
         {r.canPay ? <><input className="ff-search" value={ref} onChange={e => setRef(e.target.value)} placeholder="Bank reference (e.g. CRDB PAYROLL NOV)" aria-label="Bank reference" /><button type="button" className="me-save" onClick={() => run(() => r.pay(ref))}>Mark salaries paid</button></> : null}
+        {r.canReverse && !rev ? <Btn kind="ghost" onClick={() => setRev(true)}>Reverse / correct</Btn> : null}
       </div>
+      {rev ? (
+        <div className="py-rev" role="group" aria-label={'Reverse payroll ' + r.month}>
+          <p className="k-sub">{r.st === 'paid'
+            ? 'Reversing takes this salary payment out of the cash book and withdraws the payslips. The payroll stays on record as reversed. Then correct the new draft, approve it and record the payment again (use the same bank reference if the money already left the bank).'
+            : 'Reversing cancels this payroll. It stays on record as reversed, and you can prepare the month again.'}</p>
+          <input className="ff-search" value={why} onChange={e => setWhy(e.target.value)} placeholder="What was wrong? (e.g. wrong allowance for Asha)" aria-label="Reason for reversing" />
+          <div className="fh-row">
+            <button type="button" className="me-cancel" onClick={() => { setRev(false); setErr(''); }}>Cancel</button>
+            <Btn kind="ghost" onClick={() => run(() => r.reverse(why, false))}>Reverse only</Btn>
+            <button type="button" className="me-save" onClick={() => run(() => r.reverse(why, true))}>Reverse and make a corrected draft</button>
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -110,17 +126,17 @@ export default function PayrollPage({ v }) {
   const [tab, setTab] = useState('run');
   const [err, setErr] = useState('');
   if (P.slipsOnly) return <><PageHead kicker="Me" title="My payslips" sub="Your payslip for every month your salary was paid." /><Payslips list={P.mySlips} /></>;
-  const cur = P.runs.filter(r => r.st !== 'paid'), past = P.runs.filter(r => r.st === 'paid');
+  const cur = P.runs.filter(r => r.st !== 'paid' && r.st !== 'reversed'), past = P.runs.filter(r => r.st === 'paid' || r.st === 'reversed');
   return (
     <>
       <PageHead kicker="People" title="Payroll" sub="NSSF, PAYE, HESLB and employer costs (NSSF, SDL, WCF) are worked out from each pay record. Only the deductions switched on in each pay record apply. The GM prepares and approves, Management approves, then the payment is recorded.">
         {P.admin && !P.hasThisMonth ? <Btn kind="dark" onClick={() => setErr(P.prepare())}>Prepare {P.thisMonth} payroll</Btn> : null}
       </PageHead>
       {err ? <div className="fm-err" role="alert">{err}</div> : null}
-      <div className="rc-smart" role="tablist">{[['run', 'This month'], ['emps', 'Employees · ' + P.emps.length], ['past', 'Paid months · ' + past.length], ...(P.mySlips.length ? [['mine', 'My payslips']] : [])].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'is-on' : ''} onClick={() => setTab(k)}><span>{l}</span></button>)}</div>
+      <div className="rc-smart" role="tablist">{[['run', 'This month'], ['emps', 'Employees · ' + P.emps.length], ['past', 'Paid & reversed · ' + past.length], ...(P.mySlips.length ? [['mine', 'My payslips']] : [])].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'is-on' : ''} onClick={() => setTab(k)}><span>{l}</span></button>)}</div>
       {tab === 'run' ? (cur.length ? cur.map(r => <Run key={r.id} r={r} />) : <Empty>{P.admin ? 'No payroll in progress. Prepare this month’s payroll from the pay records.' : 'No payroll waiting.'}</Empty>) : null}
       {tab === 'emps' ? <section className="fh-card">{P.missing ? <p className="bi-ret">{P.missing} employee(s) have no pay record yet.</p> : null}<ul className="py-emps">{P.emps.map(e => <Employee key={e.k} e={e} admin={P.admin} />)}</ul></section> : null}
-      {tab === 'past' ? (past.length ? past.map(r => <Run key={r.id} r={r} />) : <Empty>No paid months yet.</Empty>) : null}
+      {tab === 'past' ? (past.length ? past.map(r => <Run key={r.id} r={r} />) : <Empty>No paid or reversed payrolls yet.</Empty>) : null}
       {tab === 'mine' ? <Payslips list={P.mySlips} /> : null}
     </>
   );

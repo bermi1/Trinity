@@ -19,7 +19,7 @@ export const pettyMethods = {
   // An obligation is paid this month when the cash book has a matching payment this month.
   obligationPaid(o) {
     const m = dayKey(0).slice(0, 7);
-    return (this.state.ledger || []).find(l => l.dir === 'out' && (l.at || '').slice(0, 7) === m && l.cat === o.cat && (!o.match || o.match.test((l.party || '') + ' ' + (l.ref || '')))) || null;
+    return (this.state.ledger || []).find(l => !l.void && l.dir === 'out' && (l.at || '').slice(0, 7) === m && l.cat === o.cat && (!o.match || o.match.test((l.party || '') + ' ' + (l.ref || '')))) || null;
   },
   payObligation(k, amt, ref, fee) {
     const o = OBLIGATIONS.find(x => x.k === k); if (!o) return 'Unknown';
