@@ -23,7 +23,7 @@ describe('A draft payroll picks up pay records added after it was prepared', () 
     const id = a.pr().runs[0].id;
     expect(a.setDeductions(id, 'juma', [{ d: 'Salary advance', amt: 50000 }])).toBe('');
     add(a, 'luck', { basic: 500000, nssf: true });
-    expect(a.toasts.at(-1)).toMatch(/refresh the draft/);
+    expect(a.toasts.at(-1)).toMatch(/draft .* payroll updates with it/);
     expect(a.pr().runs[0].lines.map(l => l.k)).not.toContain('luck');
     const v = payrollVals.call(a, a.state).PAY.runs[0];
     expect(v.gaps.n).toBe(1);
@@ -71,5 +71,30 @@ describe('A draft payroll picks up pay records added after it was prepared', () 
     add(a, 'juma', { basic: 300000 });
     expect(a.refreshRun(id)).toMatch(/more than the pay/);
     expect(a.pr().runs[0].lines.find(l => l.k === 'juma').basic).toBe(600000);
+  });
+});
+
+describe('Opening payroll brings drafts up to date by itself', () => {
+  it('the page values flag a stale draft, and syncing refreshes it once', () => {
+    const a = app();
+    expect(a.prepareRun(month())).toBe('');
+    add(a, 'luck', { basic: 500000 });
+    const P = payrollVals.call(a, a.state).PAY;
+    expect(P.draftSig).toMatch(/luck/);
+    expect(P.syncDrafts()).toBe('');
+    expect(a.pr().runs[0].lines.map(l => l.k)).toContain('luck');
+    expect(payrollVals.call(a, a.state).PAY.draftSig).toBe('');
+  });
+  it('only the GM or Management triggers it, and approved payrolls are never touched', () => {
+    const a = app();
+    expect(a.prepareRun(month())).toBe('');
+    a.setState({ role: 'ceo' }); expect(a.approveRun(a.pr().runs[0].id)).toBe('');
+    add(a, 'luck', { basic: 500000 });
+    expect(payrollVals.call(a, a.state).PAY.draftSig).toBe('');
+    const before = a.pr().runs[0].lines.length;
+    payrollVals.call(a, a.state).PAY.syncDrafts();
+    expect(a.pr().runs[0].lines.length).toBe(before);
+    a.setState({ role: 'finance' });
+    expect(payrollVals.call(a, a.state).PAY.draftSig).toBeUndefined();
   });
 });

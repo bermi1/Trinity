@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PageHead, Btn, Empty, faceStyle, faceText } from '../../ui/kit';
 
 const n = v => Math.round(+v || 0).toLocaleString('en-US');
@@ -129,6 +129,10 @@ export function Payslips({ list }) {
 // Payroll: the GM keeps pay records and prepares the month; GM → Management approve; Finance pays.
 export default function PayrollPage({ v }) {
   const P = v.PAY;
+  // Opening payroll brings every draft up to date with the pay records (new employees, changed pay).
+  // Runs again only when something new is out of date, so it never loops.
+  const [syncErr, setSyncErr] = useState('');
+  useEffect(() => { if (P.admin && P.draftSig && P.syncDrafts) setSyncErr(P.syncDrafts() || ''); else setSyncErr(''); }, [P.draftSig]); // eslint-disable-line react-hooks/exhaustive-deps
   const [tab, setTab] = useState('run');
   const [err, setErr] = useState('');
   if (P.slipsOnly) return <><PageHead kicker="Me" title="My payslips" sub="Your payslip for every month your salary was paid." /><Payslips list={P.mySlips} /></>;
@@ -139,6 +143,7 @@ export default function PayrollPage({ v }) {
         {P.admin && !P.hasThisMonth ? <Btn kind="dark" onClick={() => setErr(P.prepare())}>Prepare {P.thisMonth} payroll</Btn> : null}
       </PageHead>
       {err ? <div className="fm-err" role="alert">{err}</div> : null}
+      {syncErr ? <div className="fm-err" role="alert">{syncErr}</div> : null}
       <div className="rc-smart" role="tablist">{[['run', 'This month'], ['emps', 'Employees · ' + P.emps.length], ['past', 'Paid & reversed · ' + past.length], ...(P.mySlips.length ? [['mine', 'My payslips']] : [])].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'is-on' : ''} onClick={() => setTab(k)}><span>{l}</span></button>)}</div>
       {tab === 'run' ? (cur.length ? cur.map(r => <Run key={r.id} r={r} />) : <Empty>{P.admin ? 'No payroll in progress. Prepare this month’s payroll from the pay records.' : 'No payroll waiting.'}</Empty>) : null}
       {tab === 'emps' ? <section className="fh-card">{P.missing ? <p className="bi-ret">{P.missing} employee(s) have no pay record yet.</p> : null}<ul className="py-emps">{P.emps.map(e => <Employee key={e.k} e={e} admin={P.admin} />)}</ul></section> : null}

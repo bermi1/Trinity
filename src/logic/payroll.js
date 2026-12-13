@@ -43,7 +43,7 @@ export const payrollMethods = {
     const P = this.pr();
     this.setState({ payroll: Object.assign({}, P, { emp: Object.assign({}, P.emp, { [k]: { basic: Math.round(+f.basic), allow: Math.round(+f.allow || 0), heslb: !!f.heslb, nssf: !!f.nssf, paye: !!f.paye, sdl: !!f.sdl, wcf: !!f.wcf, bank: (f.bank || '').trim(), acc: (f.acc || '').trim(), nssfNo: (f.nssfNo || '').trim(), tin: (f.tin || '').trim(), active: f.active !== false } }) }) });
     const draft = P.runs.find(r => r.st === 'draft');
-    this.toast('Pay record saved · ' + this.av(k).n + (draft ? ' · refresh the draft ' + monthLabel(draft.month) + ' payroll to include it' : ''));
+    this.toast('Pay record saved · ' + this.av(k).n + (draft ? ' · the draft ' + monthLabel(draft.month) + ' payroll updates with it' : ''));
     return '';
   },
   // The GM prepares the month's run from the pay records.
@@ -226,5 +226,10 @@ export function payrollVals(s) {
       approve: () => this.approveRun(r.id), sendBack: n => this.returnRun(r.id, n), pay: ref => this.payRun(r.id, ref) };
   });
   const month = dayKey(0).slice(0, 7);
-  return { PAY: { admin: this.canPayrollAdmin(), emps, runs, mySlips, thisMonth: monthLabel(month), hasThisMonth: P.runs.some(r => r.month === month && r.st !== 'reversed'), prepare: () => this.prepareRun(month), missing: emps.filter(e => !e.has).length } };
+  // Draft payrolls that no longer match the pay records (e.g. employees added after the draft was made).
+  // The payroll page refreshes them automatically when the GM or Management opens it.
+  const stale = this.canPayrollAdmin() ? P.runs.filter(r => r.st === 'draft').map(r => ({ r, g: this.draftGaps(r) })).filter(x => x.g.add.length + x.g.drop.length + x.g.changed.length) : [];
+  const draftSig = stale.map(x => x.r.id + ':' + [...x.g.add, '|', ...x.g.drop, '|', ...x.g.changed].join(',')).join(';');
+  const syncDrafts = () => stale.map(x => this.refreshRun(x.r.id)).filter(Boolean).join(' · ');
+  return { PAY: { draftSig, syncDrafts, admin: this.canPayrollAdmin(), emps, runs, mySlips, thisMonth: monthLabel(month), hasThisMonth: P.runs.some(r => r.month === month && r.st !== 'reversed'), prepare: () => this.prepareRun(month), missing: emps.filter(e => !e.has).length } };
 }
