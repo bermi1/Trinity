@@ -69,6 +69,12 @@ function Run({ r }) {
       <header className="fr-chart-h"><h3>{r.month}</h3><span className={'py-st is-' + r.st}>{r.stl}</span></header>
       {r.rev ? <p className="bi-ret">Reversed: {r.rev}</p> : null}
       {r.note ? <p className="bi-ret">{r.fix ? r.note : 'Sent back: ' + r.note}</p> : null}
+      {r.canEdit && r.gaps.n ? (
+        <div className="bi-ret py-gaps" role="status">
+          <p>This draft does not match the pay records any more.{r.gaps.add.length ? ' Not on it yet: ' + r.gaps.add.join(', ') + '.' : ''}{r.gaps.drop.length ? ' No longer active: ' + r.gaps.drop.join(', ') + '.' : ''}{r.gaps.changed.length ? ' Pay changed: ' + r.gaps.changed.join(', ') + '.' : ''}</p>
+          <button type="button" className="me-save" onClick={() => run(r.refresh)}>Refresh from pay records</button>
+        </div>
+      ) : null}
       <div className="py-totals">
         <span><small>Gross pay</small><b>{r.totals.gross}</b></span>
         <span><small>PAYE</small><b>{r.totals.paye}</b></span>

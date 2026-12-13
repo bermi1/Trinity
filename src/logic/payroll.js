@@ -42,7 +42,8 @@ export const payrollMethods = {
     if (!(+f.basic > 0)) return 'Enter the basic salary';
     const P = this.pr();
     this.setState({ payroll: Object.assign({}, P, { emp: Object.assign({}, P.emp, { [k]: { basic: Math.round(+f.basic), allow: Math.round(+f.allow || 0), heslb: !!f.heslb, nssf: !!f.nssf, paye: !!f.paye, sdl: !!f.sdl, wcf: !!f.wcf, bank: (f.bank || '').trim(), acc: (f.acc || '').trim(), nssfNo: (f.nssfNo || '').trim(), tin: (f.tin || '').trim(), active: f.active !== false } }) }) });
-    this.toast('Pay record saved · ' + this.av(k).n);
+    const draft = P.runs.find(r => r.st === 'draft');
+    this.toast('Pay record saved · ' + this.av(k).n + (draft ? ' · refresh the draft ' + monthLabel(draft.month) + ' payroll to include it' : ''));
     return '';
   },
   // The GM prepares the month's run from the pay records.
@@ -55,6 +56,34 @@ export const payrollMethods = {
     const run = { id: this.payRunId(month), month, lines, st: 'draft', by: this.me().k, at: dayKey(0) };
     this.setState({ payroll: Object.assign({}, P, { runs: [run, ...P.runs] }) });
     this.toast(monthLabel(month) + ' payroll prepared · ' + lines.length + ' employees');
+    return '';
+  },
+  // How a DRAFT payroll differs from the pay records as they are now: employees with an active pay record
+  // who are not on it (e.g. pay records added after the draft was prepared), employees on it whose pay
+  // record was removed or switched off, and lines whose pay changed since. A draft is a snapshot taken when
+  // it was prepared, so later pay-record changes only reach it through refreshRun.
+  draftGaps(run) {
+    const none = { add: [], drop: [], changed: [] };
+    if (!run || run.st !== 'draft') return none;
+    const P = this.pr(), active = Object.keys(P.emp).filter(k => P.emp[k].active !== false), on = run.lines.map(l => l.k);
+    const keep = l => (Array.isArray(l.deds) ? l.deds : (l.other ? [{ d: 'Other deductions', amt: l.other }] : []));
+    const F = ['basic', 'allow', 'gross', 'nssf', 'paye', 'heslb', 'net', 'erNssf', 'sdl', 'wcf'];
+    return { add: active.filter(k => !on.includes(k)), drop: on.filter(k => !active.includes(k)),
+      changed: run.lines.filter(l => active.includes(l.k) && (() => { const x = payLine(P.emp[l.k], keep(l)); return F.some(f => (x[f] || 0) !== (l[f] || 0)); })()).map(l => l.k) };
+  },
+  // Rebuild a DRAFT payroll from the pay records as they are now, keeping the deductions already entered
+  // for each employee. Approved, paid or reversed payrolls never change here (reverse and correct those).
+  refreshRun(runId) {
+    if (!this.canPayrollAdmin()) return 'The GM prepares the payroll';
+    const P = this.pr(), run = P.runs.find(r => r.id === runId); if (!run) return 'Not found';
+    if (run.st !== 'draft') return 'Only a draft payroll can be refreshed. To change it, send it back or reverse it';
+    const old = {}; run.lines.forEach(l => { old[l.k] = Array.isArray(l.deds) ? l.deds : (l.other ? [{ d: 'Other deductions', amt: l.other }] : []); });
+    const lines = Object.keys(P.emp).filter(k => P.emp[k].active !== false).map(k => Object.assign({ k }, payLine(P.emp[k], old[k])));
+    if (!lines.length) return 'Add pay records first';
+    const neg = lines.find(l => l.net < 0); if (neg) return 'Deductions for ' + this.av(neg.k).n + ' are more than the pay · change them first';
+    const g = this.draftGaps(run);
+    this.updateRun(runId, { lines, refreshed: { by: this.me().k, at: dayKey(0) + ' ' + this.now() } });
+    this.toast(monthLabel(run.month) + ' draft refreshed · ' + lines.length + ' employees' + (g.add.length ? ' · ' + g.add.length + ' added' : '') + (g.drop.length ? ' · ' + g.drop.length + ' removed' : '') + (g.changed.length ? ' · ' + g.changed.length + ' updated' : ''));
     return '';
   },
   // A run id that is free: PAY202612, then PAY202612-2, -3 … for corrected payrolls of the same month.
@@ -191,6 +220,8 @@ export function payrollVals(s) {
       totals: { gross: f(T('gross')), nssf: f(T('nssf')), paye: f(T('paye')), heslb: f(T('heslb')), other: f(T('other')), net: f(T('net')), erNssf: f(T('erNssf')), sdl: f(T('sdl')), wcf: f(T('wcf')), cost: f(T('gross') + T('erNssf') + T('sdl') + T('wcf')) },
       lines: r.lines.map(l => Object.assign({ n: this.av(l.k).n, i: this.av(l.k).i, c: this.av(l.k).c }, Object.fromEntries(['basic', 'allow', 'gross', 'nssf', 'paye', 'heslb', 'other', 'net'].map(k => [k + 'T', f(l[k])])), { k: l.k, otherN: l.other, deds: l.deds || (l.other ? [{ d: 'Other deductions', amt: l.other }] : []), setDeds: list => this.setDeductions(r.id, l.k, list), slip: () => this.printPayslip(r.id, l.k) })),
       canEdit: r.st === 'draft' && this.canPayrollAdmin(),
+      gaps: (g => ({ n: g.add.length + g.drop.length + g.changed.length, add: g.add.map(k => this.av(k).n), drop: g.drop.map(k => this.av(k).n), changed: g.changed.map(k => this.av(k).n) }))(this.draftGaps(r)),
+      refresh: () => this.refreshRun(r.id),
       canApprove: (r.st === 'draft' && role === 'gm') || ((r.st === 'mgmt' || r.st === 'draft') && role === 'ceo'), canReturn: r.st === 'mgmt' && role === 'ceo', canPay: r.st === 'approved' && this.canPayrollAdmin(),
       approve: () => this.approveRun(r.id), sendBack: n => this.returnRun(r.id, n), pay: ref => this.payRun(r.id, ref) };
   });
