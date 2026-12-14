@@ -50,12 +50,12 @@ describe('edit client and lead details', () => {
 
 describe('invoice number', () => {
   const lines = [{ item: 'Booth branding', n: 1, rate: 1000000, days: 1, events: 1 }];
-  it('can be set and changed, must be unique, and defaults to the system number', () => {
+  it('can be set and changed, must be unique, and defaults to the system number with TMS', () => {
     const a = app('finance');
     a.setState({ invoices: [], customers: [{ id: 'C1', n: 'TCRA' }] });
     expect(a.saveInvoice({ c: 'TCRA', lines })).toBe('');
     const first = a.state.invoices[0];
-    expect(first.no).toBe(first.id);
+    expect(first.no).toBe(first.id.replace('INV', 'TMS'));
     expect(a.saveInvoice({ c: 'TCRA', lines, no: 'TMS/2026/045' })).toBe('');
     expect(a.state.invoices[0].no).toBe('TMS/2026/045');
     expect(a.saveInvoice({ c: 'TCRA', lines, no: 'tms/2026/045' })).toMatch(/already used/);

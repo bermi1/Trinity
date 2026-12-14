@@ -187,7 +187,7 @@ export const financeMethods = {
   saveInvoice(d) {
     if (d.id && isCancelled((this.state.invoices || []).find(x => x.id === d.id))) return 'This invoice is cancelled and cannot be edited';
     if (!d.c) return 'Choose the client';
-    const no = String(d.no || '').trim();
+    const no = tmsNo(d.no);
     if (no.length > 40) return 'The invoice number is too long';
     if (no && (this.state.invoices || []).some(x => x.id !== d.id && invNo(x).toLowerCase() === no.toLowerCase())) return 'Invoice number ' + no + ' is already used';
     if (!d.lines || !d.lines.some(l => l.item && +l.rate > 0)) return 'Add at least one item with a rate';
@@ -206,7 +206,7 @@ export const financeMethods = {
       this.toast((no || d.id) + ' saved'); return '';
     }
     const id = this.nextId('INV', this.state.invoices);
-    base.no = no || id;
+    base.no = no || tmsNo(id);
     this.setState(x => ({ invoices: [Object.assign({ id, st: 'draft', at: dayKey(0), payments: [] }, base), ...x.invoices], invSel: id }));
     const sk = this.ROLES[SIGNERS[base.signer].role].k;
     if (sk !== this.me().k) this.remind(sk, 'Invoice to sign · ' + id, 'finance', 'fileText', d.c + ' · ' + this.fmtT(invTotals(base).total));
@@ -396,7 +396,7 @@ export function financeVals(s) {
       ...(role === 'ceo' ? this.fl().asks.filter(a => a.st === 'open').map(a => ({ t: 'Float request · ' + this.fmtT(a.amt), s: 'Balance ' + this.fmtT(a.balBefore || 0) + ' → ' + this.fmtT((a.balBefore || 0) + a.amt) + ' · ' + (a.note || ''), act: 'Approve', on: () => { if (this.confirm('Give ' + this.fmtT(a.amt) + ' float to Finance?')) this.approveFloatAsk(a.id); } })) : [])
     ].slice(0, 8),
     invoices: inv, filter: s.invFilter || 'open', setFilter: k => this.setState({ invFilter: k }),
-    canInvoice: this.canInvoice(), newInvoice: () => this.setState({ invEdit: 'new' }), nextNo: this.nextId('INV', s.invoices || []),
+    canInvoice: this.canInvoice(), newInvoice: () => this.setState({ invEdit: 'new' }), nextNo: tmsNo(this.nextId('INV', s.invoices || [])),
     editing: s.invEdit || null, closeEdit: () => this.setState({ invEdit: null }),
     draft: (() => { const i = s.invEdit && s.invEdit !== 'new' ? s.invoices.find(x => x.id === s.invEdit) : null; if (!i) return null;
       if (i.lines && i.lines.length) return Object.assign({}, i, { no: invNo(i) });
@@ -404,8 +404,8 @@ export function financeVals(s) {
     save: d => { const e = this.saveInvoice(d); if (!e) { this.setState({ invEdit: null }); if (s.page !== 'invoices') this.finGo('invoices'); } return e; },
     customers: (s.customers || []).map(c => ({ v: c.n, l: c.n, tin: c.tin || '', vrn: c.vrn || '' })),
     poFor: pid => { const P = s.projects.find(p => p.id === pid); return this.posOf(P).map(x => x.no + ' · ' + x.date + (x.vendor ? ' · vendor ' + x.vendor : '')).join('  |  '); },
-    // Only ongoing projects (in execution) can be invoiced; an invoice being edited keeps its own project.
-    projects: s.projects.filter(p => p.st !== 'done' && this.flowOf(p) === 'execution' || (s.invEdit && s.invEdit !== 'new' && (s.invoices.find(x => x.id === s.invEdit) || {}).p === p.id))
+    // Ongoing projects (in execution) and closed (completed) projects can be invoiced; an invoice being edited keeps its own project.
+    projects: s.projects.filter(p => p.st === 'done' || this.flowOf(p) === 'execution' || this.flowOf(p) === 'closed' || (s.invEdit && s.invEdit !== 'new' && (s.invoices.find(x => x.id === s.invEdit) || {}).p === p.id))
       .map(p => ({ v: p.id, l: p.name, c: p.client, pos: this.posOf(p).map(x => ({ no: x.no, date: x.date || '', vendor: x.vendor || '' })) })),
     totals: invTotals
   };
@@ -551,6 +551,13 @@ ${D.book.length > MAX ? `<p class=more>Showing the latest ${MAX} of ${D.book.len
 
 // The number printed on an invoice: Finance can set its own (e.g. to follow the company's invoice book);
 // otherwise the system's id. The id stays the record's key.
+// Invoice numbers start with TMS (Trinity Mark Solutions). Empty stays empty (the default number is used);
+// 'INV-0035' or '100497' becomes 'TMS-0035' / 'TMS-100497'; 'tms/2026/045' becomes 'TMS/2026/045'.
+export const tmsNo = v => {
+  const t = String(v || '').trim(); if (!t) return '';
+  if (/^tms/i.test(t)) return 'TMS' + t.slice(3);
+  return 'TMS-' + t.replace(/^inv[-/ ]*/i, '');
+};
 export const invNo = i => (i && i.no) || (i && i.id) || '';
 export const IN_CATS = ['Client payment', 'Other income', 'Loan / capital'];
 // Bank and mobile money fees on payments.
