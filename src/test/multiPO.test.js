@@ -41,8 +41,8 @@ describe('several purchase orders on one project', () => {
   });
 });
 
-describe('invoice form: ongoing projects only, and the PO it is for', () => {
-  it('lists only ongoing projects, needs a PO choice when the project has 2, and keeps only the chosen PO', async () => {
+describe('invoice form: ongoing and closed projects, and the PO it is for', () => {
+  it('lists ongoing and closed projects (not earlier stages), needs a PO choice when the project has 2, and keeps only the chosen PO', async () => {
     const a = app('ceo');
     a.setState({ customers: [{ n: 'C', tin: '1', vrn: '2' }], invoices: [], projects: [
       { id: 'P1', name: 'Gala', client: 'C', flow: 'execution', st: 'on', notes: [], team: [] },
@@ -51,7 +51,7 @@ describe('invoice form: ongoing projects only, and the PO it is for', () => {
     await a.recordPO('P1', { no: 'PO-A', date: '2026-12-01', vendor: 'V1' });
     await a.recordPO('P1', { no: 'PO-B', date: '2026-12-03', vendor: 'V1' }, 1);
     const F = a.renderVals().FH;
-    expect(F.projects.map(p => p.v)).toEqual(['P1']);
+    expect(F.projects.map(p => p.v)).toEqual(['P1', 'P2']);
     expect(F.projects[0].pos.map(x => x.no)).toEqual(['PO-A', 'PO-B']);
     const d = { c: 'C', p: 'P1', lines: [{ item: 'Stage', n: 1, rate: 1000, days: 1, events: 1 }] };
     expect(a.saveInvoice(Object.assign({}, d, { poNos: [] }))).toMatch(/Choose which purchase order/);
@@ -67,5 +67,24 @@ describe('one PO per invoice', () => {
     const d = { c: 'C2', p: 'P2', lines: [{ item: 'Stage', n: 1, rate: 1000, days: 1, events: 1 }] };
     expect(a.saveInvoice(Object.assign({}, d, { poNos: ['PO-B', 'PO-A'] }))).toBe('');
     expect(a.state.invoices[0].poNos).toEqual(['PO-B']);
+  });
+});
+
+describe('invoice numbers start with TMS', () => {
+  it('uses TMS by default and adds TMS to a typed number without it', async () => {
+    const { tmsNo } = await import('../logic/finance.js');
+    expect(tmsNo('')).toBe('');
+    expect(tmsNo('INV-0035')).toBe('TMS-0035');
+    expect(tmsNo('100497')).toBe('TMS-100497');
+    expect(tmsNo('tms/2026/045')).toBe('TMS/2026/045');
+    expect(tmsNo('TMS100491')).toBe('TMS100491');
+    const a = app('finance');
+    a.setState({ customers: [{ n: 'C' }], invoices: [], projects: [{ id: 'P9', name: 'Done', client: 'C', flow: 'closed', st: 'done', notes: [], team: [] }] });
+    const d = { c: 'C', p: 'P9', lines: [{ item: 'Stage', n: 1, rate: 1000, days: 1, events: 1 }] };
+    expect(a.saveInvoice(d)).toBe('');
+    expect(a.state.invoices[0].no).toBe('TMS-0001');
+    expect(a.saveInvoice(Object.assign({}, d, { no: 'INV-100497' }))).toBe('');
+    expect(a.state.invoices[0].no).toBe('TMS-100497');
+    expect(a.saveInvoice(Object.assign({}, d, { no: 'tms-100497' }))).toMatch(/already used/);
   });
 });

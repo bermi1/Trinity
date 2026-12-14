@@ -135,7 +135,7 @@ function Editor({ F }) {
       <div className="fm fh-ed" role="dialog" aria-label={d ? 'Edit ' + d.id : 'New invoice'} onClick={e => e.stopPropagation()}>
         <header className="fm-head"><div><h2>{d ? 'Edit ' + (d.no || d.id) : 'New invoice'}</h2><p>Signed by the person you choose. Their signature and the stamp appear once they approve.</p></div><button type="button" className="fm-x" onClick={F.closeEdit} aria-label="Close">×</button></header>
         <div className="fm-body">
-          <label className="ff"><span className="ff-l">Invoice number</span><input value={f.no || ''} onChange={e => set('no', e.target.value)} placeholder={d ? d.id : F.nextNo} aria-label="Invoice number" /><small className="k-sub">Leave empty to use {d ? d.id : F.nextNo}. Use your own numbering if you need to (e.g. TMS/2026/045).</small></label>
+          <label className="ff"><span className="ff-l">Invoice number</span><input value={f.no || ''} onChange={e => set('no', e.target.value)} placeholder={d ? d.no || d.id : F.nextNo} aria-label="Invoice number" /><small className="k-sub">Leave empty to use {d ? d.no || d.id : F.nextNo}. Every invoice number starts with TMS; it is added if you leave it out (e.g. TMS/2026/045).</small></label>
           <div className="ff" data-field="Client"><span className="ff-l">Client<em>*</em></span>
             <SearchPick value={f.c} label={f.c} items={F.customers.map(c => ({ v: c.v, l: c.l }))} placeholder="Type the client's name" aria="Client"
               onPick={v => { pickClient(v); const pr = F.projects.find(x => x.v === f.p); if (pr && pr.c !== v) setF(x => Object.assign({}, x, { p: '', poNos: [] })); }} onClear={() => setF(x => Object.assign({}, x, { c: '', p: '', poNos: [] }))} />
@@ -144,10 +144,10 @@ function Editor({ F }) {
             <label className="ff"><span className="ff-l">Client TIN</span><input value={f.tin} onChange={e => set('tin', e.target.value)} placeholder="100-000-000" /></label>
             <label className="ff"><span className="ff-l">Client VRN</span><input value={f.vrn} onChange={e => set('vrn', e.target.value)} placeholder="10-000000-X" /></label>
           </div>
-          <div className="ff" data-field="Project"><span className="ff-l">Project <small className="k-sub">· ongoing projects only</small></span>
+          <div className="ff" data-field="Project"><span className="ff-l">Project <small className="k-sub">· ongoing or closed projects</small></span>
             <SearchPick value={f.p} label={proj ? proj.l + ' · ' + proj.c : ''} items={F.projects.filter(p => !f.c || p.c === f.c).map(p => ({ v: p.v, l: p.l, s: p.c + (p.pos.length ? ' · ' + p.pos.length + ' PO' + (p.pos.length > 1 ? 's' : '') : ' · no PO yet') }))}
               placeholder={f.c ? 'Type the project name' : 'Type the project or client name'} aria="Project" showAll={!!f.c}
-              empty={f.c ? 'No ongoing project for ' + f.c + '. Only projects in Ongoing can be invoiced.' : 'No ongoing project found'}
+              empty={f.c ? 'No ongoing or closed project for ' + f.c + '. Only projects in Ongoing or Completed can be invoiced.' : 'No ongoing or closed project found'}
               onPick={v => { const pr = F.projects.find(x => x.v === v); setF(x => Object.assign({}, x, { p: v, poNos: pr && pr.pos.length === 1 ? [pr.pos[0].no] : [] }, pr && !x.c ? (() => { const cu = F.customers.find(c => c.v === pr.c); return { c: pr.c, tin: cu ? cu.tin : x.tin, vrn: cu ? cu.vrn : x.vrn }; })() : {})); }}
               onClear={() => setF(x => Object.assign({}, x, { p: '', poNos: [] }))} />
           </div>
