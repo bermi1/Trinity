@@ -98,11 +98,12 @@ function InvoiceRow({ i }) {
 }
 
 // Type to find: shows up to 8 matches as you type (or all of a short list when showAll), never a long list.
-function SearchPick({ value, label, items, placeholder, aria, onPick, onClear, showAll, empty }) {
+export function SearchPick({ value, label, items, placeholder, aria, onPick, onClear, showAll, empty }) {
   const [q, setQ] = useState(''), [open, setOpen] = useState(false);
   if (value) return <div className="sp-picked"><b>{label || value}</b><button type="button" className="me-cancel" onClick={() => { setQ(''); onClear(); }}>Change</button></div>;
   const t = q.trim().toLowerCase();
-  const list = (t ? items.filter(x => (x.l + ' ' + (x.s || '')).toLowerCase().includes(t)) : showAll && items.length <= 8 ? items : []).slice(0, 8);
+  // Typing searches every item (best first); with nothing typed, the suggested ones (e.g. the chosen client's projects) show.
+  const list = (t ? items.filter(x => (x.l + ' ' + (x.s || '')).toLowerCase().includes(t)) : showAll ? items.filter(x => x.top !== false) : []).slice(0, t ? 12 : 8);
   return (
     <div className="sp">
       <input type="search" value={q} onChange={e => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} placeholder={placeholder} aria-label={aria} autoComplete="off" />
@@ -145,9 +146,9 @@ function Editor({ F }) {
             <label className="ff"><span className="ff-l">Client VRN</span><input value={f.vrn} onChange={e => set('vrn', e.target.value)} placeholder="10-000000-X" /></label>
           </div>
           <div className="ff" data-field="Project"><span className="ff-l">Project <small className="k-sub">· ongoing or closed projects</small></span>
-            <SearchPick value={f.p} label={proj ? proj.l + ' · ' + proj.c : ''} items={F.projects.filter(p => !f.c || p.c === f.c).map(p => ({ v: p.v, l: p.l, s: p.c + (p.pos.length ? ' · ' + p.pos.length + ' PO' + (p.pos.length > 1 ? 's' : '') : ' · no PO yet') }))}
+            <SearchPick value={f.p} label={proj ? proj.l + ' · ' + proj.c : ''} items={F.projects.map(p => ({ v: p.v, l: p.l, top: !f.c || p.c === f.c, s: p.c + (p.pos.length ? ' · ' + p.pos.length + ' PO' + (p.pos.length > 1 ? 's' : '') : ' · no PO yet') })).sort((a, b) => (b.top ? 1 : 0) - (a.top ? 1 : 0))}
               placeholder={f.c ? 'Type the project name' : 'Type the project or client name'} aria="Project" showAll={!!f.c}
-              empty={f.c ? 'No ongoing or closed project for ' + f.c + '. Only projects in Ongoing or Completed can be invoiced.' : 'No ongoing or closed project found'}
+              empty={f.c ? 'No ongoing or closed project for ' + f.c + ' · type the project name to search all clients' : 'No ongoing or closed project found'}
               onPick={v => { const pr = F.projects.find(x => x.v === v); setF(x => Object.assign({}, x, { p: v, poNos: pr && pr.pos.length === 1 ? [pr.pos[0].no] : [] }, pr && !x.c ? (() => { const cu = F.customers.find(c => c.v === pr.c); return { c: pr.c, tin: cu ? cu.tin : x.tin, vrn: cu ? cu.vrn : x.vrn }; })() : {})); }}
               onClear={() => setF(x => Object.assign({}, x, { p: '', poNos: [] }))} />
           </div>
