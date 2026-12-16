@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Website editor · Trinity Mark</title>
+<style>
+@font-face{font-family:"Montserrat";font-weight:400;src:url(assets/fonts/montserrat-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Montserrat";font-weight:600;src:url(assets/fonts/montserrat-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Montserrat";font-weight:700;src:url(assets/fonts/montserrat-latin-700-normal.woff2) format("woff2")}
+:root{--navy:#1A345F;--deep:#142847;--gold:#AC9358;--gold-2:#C4AB6E;--ink:#18243A;--muted:#5B6578;--line:#E6E8EE;--paper:#fff;--bg:#F3F4F7;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 Montserrat,system-ui,sans-serif}
+header{background:var(--navy);color:#fff;padding:16px 20px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:5}
+header img{height:34px}
+header b{font-weight:600;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-2)}
+header .sp{flex:1}
+header a,header button{color:#fff;font:600 13px Montserrat,sans-serif;background:none;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:8px 14px;cursor:pointer;text-decoration:none}
+main{max-width:920px;margin:0 auto;padding:24px 16px 120px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px}
+h2{margin:0 0 14px;font-size:17px}
+label{display:block;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:12px 0 6px}
+input[type=text],input[type=email],input[type=password],textarea,select{width:100%;font:400 15px Montserrat,sans-serif;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+textarea{min-height:90px;resize:vertical}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--gold);outline-offset:1px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:620px){.row{grid-template-columns:1fr}}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;border:0;background:var(--gold);color:#fff;font:600 14px Montserrat,sans-serif;cursor:pointer}
+.btn.ghost{background:none;border:1px solid var(--line);color:var(--ink)}
+.btn.danger{background:none;border:1px solid #C9483B;color:#C9483B}
+.proj{display:grid;grid-template-columns:150px 1fr;gap:16px;border-top:1px solid var(--line);padding:16px 0}
+.proj:first-of-type{border-top:0}
+@media(max-width:620px){.proj{grid-template-columns:1fr}}
+.thumb{aspect-ratio:4/3;background:var(--bg) center/cover no-repeat;border-radius:10px;border:1px solid var(--line)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.tools label{display:inline-flex;align-items:center;gap:6px;margin:0;text-transform:none;letter-spacing:0;font-weight:500;font-size:13px;color:var(--ink)}
+.bar{position:fixed;inset:auto 0 0;background:var(--paper);border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:12px;justify-content:center;align-items:center;z-index:5}
+.msg{font-size:14px;color:var(--muted)}
+.msg.ok{color:#2E7D4F}.msg.err{color:#C9483B}
+#login{max-width:420px;margin:60px auto}
+.hide{display:none!important}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.small{font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header><img src="assets/brand/logo-white.png" alt="Trinity Mark Solutions"><b>Website editor</b><span class="sp"></span><a href="index.html" target="_blank" rel="noopener">View site</a><button type="button" id="out" class="hide">Sign out</button></header>
+
+<main>
+<form class="card" id="login">
+<h2>Sign in with your Trinity Mark 360 account</h2>
+<p class="small">Admins, the CEO and the GM can change the website.</p>
+<label for="em">Email</label><input type="email" id="em" autocomplete="username" required>
+<label for="pw">Password</label><input type="password" id="pw" autocomplete="current-password" required>
+<p style="margin-top:18px"><button class="btn" type="submit">Sign in</button> <span class="msg" id="lmsg"></span></p>
+</form>
+
+<div id="ed" class="hide">
+<section class="card"><h2>Home page hero</h2>
+<label>Slogan above the title</label><input type="text" data-k="hero.kicker">
+<label>Title</label><input type="text" data-k="hero.title">
+<label>Motto</label><input type="text" data-k="hero.motto">
+<label>Short line</label><textarea data-k="hero.text"></textarea>
+<label>Hero photos (up to 3, wide photos look best)</label>
+<div class="photos" id="heroPhotos"></div>
+</section>
+
+<section class="card"><h2>Who we are</h2>
+<label>Heading</label><input type="text" data-k="about.title">
+<label>First paragraph</label><textarea data-k="about.p1"></textarea>
+<label>Second paragraph</label><textarea data-k="about.p2"></textarea>
+</section>
+
+<section class="card"><h2>Contact and footer</h2>
+<label>Footer line</label><input type="text" data-k="footer.tagline">
+<div class="row"><div><label>Address</label><input type="text" data-k="contact.address"></div><div><label>Phone line</label><input type="text" data-k="contact.phone"></div></div>
+<label>Email</label><input type="text" data-k="contact.email">
+</section>
+
+<section class="card"><h2>Projects</h2>
+<p class="small">Starred projects show first on the home page. Hidden projects stay saved but don’t show on the site.</p>
+<div id="projects"></div>
+<p><button type="button" class="btn ghost" id="addP">Add a project</button></p>
+</section>
+</div>
+</main>
+
+<div class="bar hide" id="bar"><span class="msg" id="smsg">Changes are not saved yet.</span><button class="btn" type="button" id="save">Save and publish</button></div>
+
+<script src="cms-config.js"></script>
+<script>
+(function () {
+  var DEF = {"hero": {"kicker": "360 Degree Marketing", "title": "Brand experiences, built in Dar es Salaam.", "motto": "Turning ideas into impactful experiences.", "text": "Events, activations and production for Tanzania’s banks, brands and institutions.", "photos": []}, "about": {"title": "From strategy to the last guest out the door.", "p1": "A creative event management and brand experience company, turning strategic ideas into seamless, high-impact live moments. We provide integrated marketing, go-to-market and supply solutions that help organisations get seen, reach their market and grow.", "p2": "We advise government institutions, civil society organisations and companies, and turn complex briefs into clear plans and measurable results. Our distribution arm supplies FMCG, industrial products and general goods through structured logistics and trusted supplier partnerships."}, "footer": {"tagline": "360 Degree Marketing. Turning ideas into impactful experiences."}, "contact": {"address": "26 Hekima Street, Dar es Salaam, Tanzania", "phone": "+255 769 842 911 · Call or WhatsApp", "email": "info@trinitymark.co.tz"}, "projects": [{"title": "CRDB staff wellness day", "tag": "Staff activation", "year": "2026", "place": "Dar es Salaam", "category": "brand stage", "text": "An open-air wellness stage with branded walls and lounge seating for a full day of talks and fitness.", "image": "assets/wellness-group.webp", "featured": false, "hidden": false}, {"title": "Staff wellness day mass workout", "tag": "Fitness activity", "year": "2026", "place": "Dar es Salaam", "category": "brand logistics", "text": "Hundreds of staff in a guided workout led from the stage, with branded walls lining the field.", "image": "assets/wellness-workout.webp", "featured": true, "hidden": false}, {"title": "Leaders on the wellness stage", "tag": "Stage activity", "year": "2026", "place": "Dar es Salaam", "category": "stage", "text": "Executives leading the warm-up on a raised white stage with sound and lounge seating behind.", "image": "assets/wellness-stage.webp", "featured": false, "hidden": false}, {"title": "Imbeju Kilimo Sasa launch stage", "tag": "Stage & LED", "year": "2026", "place": "Dar es Salaam", "category": "launch stage", "text": "A white stage with a full LED wall, podium and partner backdrops for the CRDB Bank Foundation and Rabo Foundation launch.", "image": "assets/kilimo-stage.webp", "featured": false, "hidden": false}, {"title": "Imbeju Kilimo Sasa smart registration", "tag": "Smart registration", "year": "2026", "place": "Dar es Salaam", "category": "launch logistics", "text": "QR self check-in kiosk and branded registration desk so each guest registers individually in seconds.", "image": "assets/kilimo-registration.webp", "featured": true, "hidden": false}, {"title": "Imbeju Kilimo Sasa banquet hall", "tag": "Venue set-up", "year": "2026", "place": "Dar es Salaam", "category": "stage logistics", "text": "A chandelier ballroom dressed with banquet tables and farmer-story backdrops around the room.", "image": "assets/kilimo-hall.webp", "featured": true, "hidden": false}, {"title": "2026 CRDB Supa Cup set-up", "tag": "Arch & field build", "year": "2026", "place": "Dar es Salaam", "category": "brand stage", "text": "A branded champions arch and field set-up for the staff football finals.", "image": "assets/supacup-setup.webp", "featured": false, "hidden": false}, {"title": "2026 CRDB Supa Cup ushers", "tag": "Ushers & hostesses", "year": "2026", "place": "Dar es Salaam", "category": "brand logistics", "text": "A trained usher team in event uniform carrying trophies and medals through the ceremony.", "image": "assets/supacup-ushers.webp", "featured": false, "hidden": false}, {"title": "CAF CHAN Championship Stadium Branding", "tag": "Stadium branding", "year": "2025", "place": "Benjamin Mkapa Stadium, Dar es Salaam", "category": "stage brand", "text": "Dynamic stadium branding and an immersive Celebrate Africa booth for the continental championship.", "image": "assets/chan-1.webp", "featured": false, "hidden": false}, {"title": "CAF CHAN fan zone and volunteers", "tag": "Fan experience", "year": "2025", "place": "Dar es Salaam", "category": "brand logistics", "text": "Volunteer crews, fan engagement and on-ground coordination around the CHAN match days.", "image": "assets/chan-2.webp", "featured": false, "hidden": false}, {"title": "Celebrate Africa booth build", "tag": "Booth & set build", "year": "2025", "place": "Dar es Salaam", "category": "stage", "text": "Shade-sail booth structure, branded graphics and a turf deck built for heavy match-day crowds.", "image": "assets/chan-3.webp", "featured": false, "hidden": false}, {"title": "2024 CRDB Super Cup Finals", "tag": "Sports activation", "year": "2024", "place": "National Stadium, Arusha", "category": "brand stage", "text": "The grand final of the employees soccer competition, with stage, branding, hostesses and trophy moments.", "image": "assets/supercup-1.webp", "featured": false, "hidden": false}, {"title": "CRDB Super Cup celebration", "tag": "Stage & show", "year": "2024", "place": "Arusha", "category": "stage", "text": "Trophy presentation and celebration staging for the Super Cup winners.", "image": "assets/supercup-2.webp", "featured": false, "hidden": false}, {"title": "KKKT Fundraising Ceremony 2025", "tag": "National ceremony", "year": "2025", "place": "Diamond Jubilee, Dar es Salaam", "category": "stage logistics", "text": "A national fundraising ceremony led by the Archbishop, with President H.E. Dr. Samia Suluhu Hassan as guest of honour.", "image": "assets/kkkt-1.webp", "featured": false, "hidden": false}, {"title": "CRDB Kinondoni Branch Launch", "tag": "Brand launch", "year": "2025", "place": "Dar es Salaam", "category": "launch stage", "text": "A green-lit ballroom with chandeliers, branded seating and a launch programme for a new branch.", "image": "assets/kinondoni-1.webp", "featured": false, "hidden": false}, {"title": "Misufini Desks Handover", "tag": "Community handover", "year": "2025", "place": "Tanzania", "category": "brand", "text": "Stage, sound and live entertainment for a community desks handover ceremony.", "image": "assets/misufini-1.webp", "featured": false, "hidden": false}, {"title": "Sell to Survive Accelerator Handover", "tag": "Branded walkway", "year": "2025", "place": "Dar es Salaam", "category": "brand launch", "text": "A full turf walkway with lit brand walls that turned the arrival into the first moment of the night.", "image": "assets/bonanza-1.webp", "featured": false, "hidden": false}, {"title": "Smart Mifugo launch for CRDB Insurance", "tag": "Product launch", "year": "2025", "place": "Dar es Salaam", "category": "launch stage", "text": "A themed ranch stage set for the launch of a livestock insurance platform.", "image": "assets/mifugo-1.webp", "featured": false, "hidden": false}, {"title": "Garden reception set-up", "tag": "Themed set-up", "year": "2025", "place": "Dar es Salaam", "category": "stage", "text": "A landscaped garden reception with a water feature and planted borders, built for an evening outdoors.", "image": "assets/setup-garden.webp", "featured": false, "hidden": false}, {"title": "Tent hall and banquet set-up", "tag": "Venue set-up", "year": "2025", "place": "Dar es Salaam", "category": "logistics stage", "text": "A marquee hall with chandeliers, banquet tables and guest service laid out ahead of a full-day programme.", "image": "assets/setup-tables.webp", "featured": false, "hidden": false}]}, CATS = [["stage", "Stage design"], ["brand", "Brand activation"], ["launch", "Brand launch"], ["logistics", "Logistics"]];
+  var cfg = window.TMS_CMS || {}, d = document, $ = function (id) { return d.getElementById(id); };
+  var sess = null, data = null;
+  try { sess = JSON.parse(sessionStorage.getItem('tms-cms') || 'null'); } catch (e) {}
+
+  function api(path, opt) {
+    opt = opt || {};
+    var h = Object.assign({ apikey: cfg.key, Authorization: 'Bearer ' + (sess ? sess.access_token : cfg.key) }, opt.headers || {});
+    return fetch(cfg.url + path, Object.assign({}, opt, { headers: h })).then(function (r) {
+      if (r.status === 401) { signOut(); throw new Error('Your sign-in ran out. Please sign in again.'); }
+      if (!r.ok) return r.text().then(function (t) { throw new Error(t || ('Error ' + r.status)); });
+      return r.status === 204 ? null : r.json().catch(function () { return null; });
+    });
+  }
+  function msg(el, t, cls) { el.textContent = t; el.className = 'msg ' + (cls || ''); }
+  function get(o, p) { return p.split('.').reduce(function (a, k) { return a == null ? undefined : a[k]; }, o); }
+  function set(o, p, v) { var ks = p.split('.'), last = ks.pop(); ks.forEach(function (k) { o = o[k] = o[k] || {}; }); o[last] = v; }
+  function src(s) { if (!s) return ''; return /^(https:|assets\/)/.test(s) ? s : cfg.url + '/storage/v1/object/public/site-media/' + s; }
+  function dirty() { msg($('smsg'), 'Changes are not saved yet.'); }
+  function merge(a, b) { var o = JSON.parse(JSON.stringify(a)); Object.keys(b || {}).forEach(function (k) { o[k] = (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k])) ? merge(a[k] || {}, b[k]) : b[k]; }); return o; }
+
+  $('login').addEventListener('submit', function (e) {
+    e.preventDefault(); msg($('lmsg'), 'Signing in…');
+    fetch(cfg.url + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: cfg.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: $('em').value.trim(), password: $('pw').value }) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error_description || j.msg || 'Sign-in failed'); return j; }); })
+      .then(function (j) { sess = { access_token: j.access_token }; sessionStorage.setItem('tms-cms', JSON.stringify(sess)); $('pw').value = ''; start(); })
+      .catch(function (err) { msg($('lmsg'), err.message, 'err'); });
+  });
+  function signOut() { sess = null; sessionStorage.removeItem('tms-cms'); ['ed', 'bar', 'out'].forEach(function (i) { $(i).classList.add('hide'); }); $('login').classList.remove('hide'); }
+  $('out').addEventListener('click', signOut);
+
+  function start() {
+    $('login').classList.add('hide');
+    api('/rest/v1/site_content?key=eq.site&select=content').then(function (rows) {
+      var saved = rows && rows[0] ? rows[0].content : {};
+      data = merge(DEF, saved);
+      if (!saved.projects) data.projects = DEF.projects;
+      render();
+      ['ed', 'bar', 'out'].forEach(function (i) { $(i).classList.remove('hide'); });
+    }).catch(function (err) { $('login').classList.remove('hide'); msg($('lmsg'), err.message, 'err'); });
+  }
+
+  function render() {
+    d.querySelectorAll('[data-k]').forEach(function (el) {
+      el.value = get(data, el.getAttribute('data-k')) || '';
+      el.oninput = function () { set(data, el.getAttribute('data-k'), el.value); dirty(); };
+    });
+    renderHero(); renderProjects();
+  }
+
+  function renderHero() {
+    var box = $('heroPhotos'); box.innerHTML = '';
+    data.hero.photos = data.hero.photos || [];
+    [0, 1, 2].forEach(function (i) {
+      var w = d.createElement('div'), s = data.hero.photos[i];
+      w.innerHTML = '<div class="thumb" style="background-image:url(' + JSON.stringify(src(s) || 'assets/' + ['chan-1', 'kinondoni-1', 'bonanza-1'][i] + '.webp') + ')"></div><div class="tools"><label class="btn ghost" style="padding:8px 12px">Change photo<input type="file" accept="image/*" hidden></label></div>';
+      w.querySelector('input').onchange = function (e) { upload(e.target.files[0], 'hero').then(function (p) { data.hero.photos[i] = p; renderHero(); dirty(); }); };
+      box.appendChild(w);
+    });
+  }
+
+  function renderProjects() {
+    var box = $('projects'); box.innerHTML = '';
+    data.projects.forEach(function (p, i) {
+      var el = d.createElement('div'); el.className = 'proj';
+      el.innerHTML = '<div><div class="thumb"></div><div class="tools"><label class="btn ghost" style="padding:8px 12px">Photo<input type="file" accept="image/*" hidden></label></div></div>' +
+        '<div><label>Title</label><input type="text" data-f="title">' +
+        '<div class="row"><div><label>Label</label><input type="text" data-f="tag"></div><div><label>Year</label><input type="text" data-f="year"></div></div>' +
+        '<div class="row"><div><label>Place</label><input type="text" data-f="place"></div><div><label>Filter</label><select data-f="category"></select></div></div>' +
+        '<label>Short description</label><textarea data-f="text"></textarea>' +
+        '<div class="tools"><label><input type="checkbox" data-c="featured"> Star on home page</label><label><input type="checkbox" data-c="hidden"> Hide</label>' +
+        '<button type="button" class="btn ghost" data-m="-1">Move up</button><button type="button" class="btn ghost" data-m="1">Move down</button><button type="button" class="btn danger" data-del>Remove</button></div></div>';
+      el.querySelector('.thumb').style.backgroundImage = 'url(' + JSON.stringify(src(p.image)) + ')';
+      var sel = el.querySelector('select');
+      sel.innerHTML = CATS.map(function (c) { return '<option value="' + c[0] + '">' + c[1] + '</option>'; }).join('');
+      el.querySelectorAll('[data-f]').forEach(function (f) {
+        var k = f.getAttribute('data-f');
+        f.value = k === 'category' ? (p.category || 'brand').split(' ')[0] : (p[k] || '');
+        f.oninput = f.onchange = function () { p[k] = f.value; dirty(); };
+      });
+      el.querySelectorAll('[data-c]').forEach(function (c) { var k = c.getAttribute('data-c'); c.checked = !!p[k]; c.onchange = function () { p[k] = c.checked; dirty(); }; });
+      el.querySelectorAll('[data-m]').forEach(function (b) { b.onclick = function () { var j = i + +b.getAttribute('data-m'); if (j < 0 || j >= data.projects.length) return; data.projects.splice(j, 0, data.projects.splice(i, 1)[0]); renderProjects(); dirty(); }; });
+      el.querySelector('[data-del]').onclick = function () { if (confirm('Remove “' + (p.title || 'this project') + '”?')) { data.projects.splice(i, 1); renderProjects(); dirty(); } };
+      el.querySelector('input[type=file]').onchange = function (e) { upload(e.target.files[0], 'projects').then(function (path) { p.image = path; renderProjects(); dirty(); }); };
+      box.appendChild(el);
+    });
+  }
+  $('addP').onclick = function () { data.projects.unshift({ title: '', tag: '', year: String(new Date().getFullYear()), place: 'Dar es Salaam', category: 'brand', text: '', image: '', featured: false, hidden: false }); renderProjects(); dirty(); };
+
+  /* Photos are resized to 1800px and saved as WebP before upload. */
+  function upload(file, folder) {
+    if (!file) return Promise.reject();
+    msg($('smsg'), 'Uploading photo…');
+    return new Promise(function (ok, bad) {
+      var im = new Image(); im.onload = function () {
+        var s = Math.min(1, 1800 / Math.max(im.width, im.height)), c = d.createElement('canvas');
+        c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        c.toBlob(function (b) { b ? ok(b) : bad(new Error('Could not read that photo')); }, 'image/webp', .85);
+      }; im.onerror = function () { bad(new Error('Could not read that photo')); }; im.src = URL.createObjectURL(file);
+    }).then(function (blob) {
+      var path = folder + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 7) + '.webp';
+      return api('/storage/v1/object/site-media/' + path, { method: 'POST', headers: { 'Content-Type': 'image/webp', 'x-upsert': 'true' }, body: blob }).then(function () { msg($('smsg'), 'Photo uploaded. Save to publish it.'); return path; });
+    }).catch(function (err) { msg($('smsg'), err.message, 'err'); throw err; });
+  }
+
+  $('save').onclick = function () {
+    var bad = data.projects.filter(function (p) { return !p.hidden && (!p.title || !p.image); });
+    if (bad.length) { msg($('smsg'), 'Each shown project needs a title and a photo.', 'err'); return; }
+    msg($('smsg'), 'Saving…');
+    api('/rest/v1/site_content?on_conflict=key', { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ key: 'site', content: data }) })
+      .then(function () { msg($('smsg'), 'Saved. The website shows the changes now.', 'ok'); })
+      .catch(function (err) { msg($('smsg'), /permission|policy|42501/.test(err.message) ? 'This account can’t change the website. Ask an admin.' : err.message, 'err'); });
+  };
+
+  if (!cfg.url) msg($('lmsg'), 'The CMS isn’t connected on this copy of the site.', 'err');
+  else if (sess) start();
+})();
+</script>
+</body>
+</html>

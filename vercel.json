@@ -28,6 +28,14 @@
   ],
   "rewrites": [
     {
+      "source": "/website",
+      "destination": "/website/index.html"
+    },
+    {
+      "source": "/website/",
+      "destination": "/website/index.html"
+    },
+    {
       "source": "/bmc26/:token([a-zA-Z0-9]+)",
       "destination": "/invite.html"
     },
