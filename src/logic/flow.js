@@ -97,7 +97,9 @@ export const flowMethods = {
     if (!client || !name) return 'Enter the client and the project name';
     const id = this.nextId('PRJ', this.state.projects);
     const p = Object.assign({ id, name, client, pm: '', st: 'on', prog: 0, val: 0, bud: 0, spent: 0, flow: 'brief', due: f.due || 'TBC', team: [], cs: f.cs || this.me().k, lead: f.lead || '', at: dayKey(0) }, eventFields(f));
-    this.setState(x => ({ projects: [p, ...x.projects] }));
+    // A project made from a lead (f.lead) means that lead is won, unless it was already won or lost.
+    const won = f.lead ? (this.state.leads || []).find(l => l.id === f.lead) : null, wonNow = won && this.leadBase(won) < 5;
+    this.setState(x => ({ projects: [p, ...x.projects], ...(wonNow ? { leads: x.leads.map(y => (y.id === f.lead ? Object.assign({}, y, { s: 5, sv: 2, at: dayKey(0), hist: [...(y.hist || []), { s: 5, by: this.me().k, at: dayKey(0), note: 'Won · project ' + id + ' created' }] }) : y)) } : {}) }));
     if (p.cs !== this.me().k) this.remind(p.cs, 'New project: send the design brief · ' + client, 'project', 'folder', name);
     this.toast('Project ' + id + ' created · next: send the design brief to Creative');
     this.log('folder', 'purple', 'Project created · ' + client, name);

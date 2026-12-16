@@ -50,7 +50,7 @@ describe('leads carry venue, setup date and pax', () => {
 });
 
 describe('push a lead to a client and a project', () => {
-  it('creates the client and a linked project carrying the event details; the lead keeps its stage', () => {
+  it('creates the client and a linked project carrying the event details; the lead counts as won', () => {
     const a = app('ceo');
     a.setState({ leads: [lead()], customers: [], leadSel: 'L1', crmTab: 'leads' });
     const L = a.renderVals().CR.sel;
@@ -62,7 +62,7 @@ describe('push a lead to a client and a project', () => {
     expect(p).toMatchObject({ client: 'Serena Group', name: 'Gala dinner', lead: 'L1', cs: 'NL', val: 80, venue: 'Serena Hotel', setupDate: '2026-12-12', pax: 250, flow: 'brief' });
     const l = a.state.leads[0];
     expect(l.job).toBe(id);
-    expect(a.leadStage(l)).toBe(2);
+    expect(a.leadStage(l)).toBe(5);
     expect(l.hist.at(-1).note).toBe('Client & project created · ' + id);
     expect(a.state.page).toBe('project');
     expect(a.state.projectId).toBe(id);
