@@ -27,3 +27,33 @@ describe('Staff leave, sick leave and salary advance', () => {
     expect(a.state.ledger.length).toBe(out + 1);
   });
 });
+
+describe('Sick leave and salary advance for every role, with an attachment', () => {
+  const roles = ['ceo', 'gm', 'clientservice', 'creative', 'operations', 'staff', 'finance', 'reception', 'store', 'production', 'pa'];
+  it('every role can open Requests, and can send sick leave and an advance', () => {
+    roles.forEach(r => {
+      const a = app(r);
+      expect(a.navFor(r).some(i => i[0] === 'requests'), r).toBe(true);
+      expect(a.renderVals().SA.types.map(t => t.k)).toEqual(['leave', 'sick', 'advance']);
+      expect(a.submitStaffAsk({ type: 'sick', from: '2026-12-10', to: '2026-12-11', reason: 'Flu' })).toBe('');
+      expect(a.submitStaffAsk({ type: 'advance', amt: 100000, reason: 'Rent' })).toBe('');
+      expect(a.sa()).toHaveLength(2);
+    });
+  });
+  it('saves an optional attachment, checks type and size, and the GM can open it', () => {
+    const a = app('reception'), gm = a.ROLES.gm.k;
+    const att = { name: 'note.pdf', url: 'data:application/pdf;base64,AAA', size: 1000, mime: 'application/pdf' };
+    expect(a.submitStaffAsk({ type: 'sick', from: '2026-12-10', to: '2026-12-10', reason: 'Flu', att: { ...att, name: 'x.zip', mime: 'application/zip' } })).toMatch(/photo or a PDF/);
+    expect(a.submitStaffAsk({ type: 'sick', from: '2026-12-10', to: '2026-12-10', reason: 'Flu', att: { ...att, size: 6 * 1048576 } })).toMatch(/too big/);
+    expect(a.submitStaffAsk({ type: 'sick', from: '2026-12-10', to: '2026-12-10', reason: 'Flu', att })).toBe('');
+    expect(a.sa()[0].att).toMatchObject({ name: 'note.pdf', url: att.url });
+    expect(a.state.notes.some(n => n.to === gm && /file attached/.test(n.s))).toBe(true);
+    expect(a.renderVals().SA.mine[0].att.name).toBe('note.pdf');
+    a.setState({ role: 'gm' });
+    const row = a.renderVals().SA.todo[0];
+    expect(row.att).toMatchObject({ name: 'note.pdf' });
+    expect(typeof row.att.open).toBe('function');
+    expect(a.submitStaffAsk({ type: 'sick', from: '2026-12-10', to: '2026-12-10', reason: 'Flu' })).toBe('');
+    expect(a.sa()[0].att).toBeUndefined();
+  });
+});
