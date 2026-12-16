@@ -129,7 +129,7 @@ export default function AttendancePage({ v }) {
     try { stream.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 360 } }, audio: false }); setCam(true); }
     catch (e) { setCamErr('Camera not available · ' + (e.message || 'permission denied')); return; }
     // Where the reception screen is, if the device can tell (recorded with each check-in; not required).
-    if (!here.current) getLocation(10000).then(l => { if (!l.error) here.current = l; });
+    if (!here.current) getLocation().then(l => { if (!l.error) here.current = l; });
   }
   function stopCam() { if (stream.current) stream.current.getTracks().forEach(t => t.stop()); stream.current = null; setCam(false); }
   // A small photo (240 px wide) taken at the moment of check-in or check-out.

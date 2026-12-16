@@ -41,7 +41,7 @@ export default function CheckInPage({ v }) {
   async function findMe(fresh) {
     setLocBusy(true);
     // A position from the last minute is good enough (the phone answers at once instead of waiting for GPS).
-    const l = await getLocation(10000, fresh ? 0 : 60000);
+    const l = await getLocation(15000, fresh ? 0 : 30000);
     if (!alive.current) return null;
     const r = l.error ? l : Object.assign({}, l, { w: C.where(l) });
     if (!l.error) locAt.current = Date.now();
@@ -51,8 +51,8 @@ export default function CheckInPage({ v }) {
   // Why this place does not allow a check-in on the phone ('' when it does).
   function locProblem(r) {
     if (!needLoc) return '';
-    if (!r || r.error) return (r && r.error ? r.error + '. ' : '') + 'Checking in on your phone needs your location, to confirm you are at the office.';
-    if (r.w.vague) return 'Your location is too vague (±' + fmtM(r.w.acc) + '), go outside / turn on GPS';
+    if (!r || r.error) return (r && r.error ? r.error.replace(/\.$/, '') + '. ' : '') + 'Checking in on your phone needs your location, to confirm you are at the office.';
+    if (r.w.vague) return 'Your location is too vague (±' + fmtM(r.w.acc) + '), move near a window or outside and turn on GPS (Location), then check again';
     if (!r.w.inside && !C.mayAway) return 'You are ' + fmtM(r.w.dist) + ' from ' + r.w.site + '. Check in when you are at the office (within ' + r.w.r + ' m), or at reception.';
     return '';
   }
@@ -203,7 +203,7 @@ export default function CheckInPage({ v }) {
             <b>{!needLoc ? 'Location' : 'Office check-in · ' + C.sites.map(x => x.name).join(', ')}</b>
             <small>{locBusy ? 'Finding your location…' : !loc ? (needLoc ? 'You must be at the office' + (C.mayAway ? ' (you may also check in away; the place is recorded)' : '') + '. Your location is checked when you check in.' : 'No office location is set; your location is recorded if the phone can tell.')
               : loc.error ? loc.error
-              : loc.w.vague ? 'Your location is too vague (±' + fmtM(loc.w.acc) + '), go outside / turn on GPS'
+              : loc.w.vague ? 'Your location is too vague (±' + fmtM(loc.w.acc) + '), move near a window or outside and turn on GPS (Location), then check again'
               : loc.w.inside ? 'You are at ' + loc.w.site + ' · ' + fmtM(loc.w.dist) + ' (±' + fmtM(loc.w.acc) + ')'
               : loc.w.site ? 'You are ' + fmtM(loc.w.dist) + ' from ' + loc.w.site + ' (±' + fmtM(loc.w.acc) + ')' + (C.mayAway ? ' · allowed, recorded as away' : '')
               : 'Location found (±' + fmtM(loc.w.acc) + ')'}</small>
