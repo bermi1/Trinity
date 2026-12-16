@@ -8,6 +8,10 @@ const LBL = { leave: 'Leave', sick: 'Sick leave', advance: 'Salary advance' };
 const STL = { gm: 'With the GM', fin: 'With Finance to pay', approved: 'Approved', paid: 'Paid', declined: 'Declined' };
 const TONE = { gm: ['#FBF1DD', '#8A6414'], fin: ['#E9EFFA', '#3559A8'], approved: ['#E6F4EC', '#1F7549'], paid: ['#E6F4EC', '#1F7549'], declined: ['#FBEDEE', '#B23A46'] };
 
+// Optional attachment (e.g. a doctor's note) on a sick leave request: an image or a PDF.
+export const ASK_FILE_MAX = 5 * 1048576;
+export const askFileProblem = f => !f ? '' : !(/^image\//i.test(f.mime || '') || /pdf/i.test(f.mime || '') || /\.(pdf|png|jpe?g|gif|webp|heic)$/i.test(f.name || '')) ? 'Attach a photo or a PDF' : (f.size || 0) > ASK_FILE_MAX ? 'The file is too big (5 MB at most)' : '';
+
 export const staffAskMethods = {
   sa() { return this.state.staffAsks || []; },
   patchAsk(id, p) { this.setState(x => ({ staffAsks: (x.staffAsks || []).map(a => a.id === id ? Object.assign({}, a, p) : a) })); },
@@ -20,9 +24,12 @@ export const staffAskMethods = {
       if (f.to < f.from) return 'The last day is before the first day';
     }
     if (!reason) return 'Say the reason';
+    const att = type === 'sick' && f.att && (f.att.url || f.att.path) ? f.att : null;
+    if (att && askFileProblem(att)) return askFileProblem(att);
     const a = { id: 'SA' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), type, who: this.me().k, from: type === 'advance' ? '' : f.from, to: type === 'advance' ? '' : f.to, amt: type === 'sick' && amt < 0 ? 0 : amt, reason, st: 'gm', at: dayKey(0), log: [] };
+    if (att) a.att = { name: att.name, size: att.size || 0, mime: att.mime || '', url: att.url, path: att.path };
     this.setState(x => ({ staffAsks: [a, ...(x.staffAsks || [])] }));
-    this.notify({ to: this.ROLES.gm.k, ic: 'clock', t: LBL[type] + ' request from ' + this.me().n, s: reason, go: 'requests' });
+    this.notify({ to: this.ROLES.gm.k, ic: 'clock', t: LBL[type] + ' request from ' + this.me().n, s: reason + (att ? ' · file attached' : ''), go: 'requests' });
     this.toast('Sent to the GM');
     return '';
   },
@@ -51,7 +58,8 @@ export function staffAskVals(s) {
   const me = this.me().k, gm = me === this.ROLES.gm.k, fin = me === this.ROLES.finance.k;
   const row = a => ({ id: a.id, what: LBL[a.type], who: this.av(a.who).n, amt: a.type === 'advance' || a.amt ? this.fmtT(a.paidAmt || a.amt) : '', when: a.type === 'advance' ? '' : a.from + (a.to !== a.from ? ' to ' + a.to : ''), reason: a.reason, status: STL[a.st], tone: TONE[a.st], st: a.st,
     approve: () => { const m = this.decideStaffAsk(a.id, true); if (m) this.toast(m); }, decline: () => { const m = this.decideStaffAsk(a.id, false); if (m) this.toast(m); },
-    pay: n => { const m = this.payStaffAsk(a.id, n); if (m) this.toast(m); return m; }, payAmt: a.amt });
+    pay: n => { const m = this.payStaffAsk(a.id, n); if (m) this.toast(m); return m; }, payAmt: a.amt,
+    att: a.att ? { name: a.att.name, size: this.fmtSize(a.att.size || 0), open: () => this.openDoc({ n: a.att.name, url: a.att.url, path: a.att.path, mime: a.att.mime }) } : null });
   const all = this.sa();
-  return { SA: { types: ASK_TYPES, send: f => this.submitStaffAsk(f), mine: all.filter(a => a.who === me).map(row), todo: all.filter(a => (gm && a.st === 'gm') || (fin && a.st === 'fin')).map(row), gm, fin } };
+  return { SA: { types: ASK_TYPES, send: f => this.submitStaffAsk(f), store: f => this.storeFile(f), fileProblem: askFileProblem, mine: all.filter(a => a.who === me).map(row), todo: all.filter(a => (gm && a.st === 'gm') || (fin && a.st === 'fin')).map(row), gm, fin } };
 }

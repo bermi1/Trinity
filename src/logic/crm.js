@@ -38,7 +38,18 @@ export function eventDetails(f) {
 const eventLine = l => [l.venue || '', l.setupDate ? 'setup ' + fmtSetup(l.setupDate) : '', l.pax > 0 ? l.pax + ' pax' : ''].filter(Boolean).join(' · ');
 
 export const crmMethods = {
-  leadStage(l) { return l.sv === 2 ? l.s : OLD[l.s] != null ? OLD[l.s] : 1; },
+  // The stage a lead is saved at (numbers, or words such as 'won' / 'closed-lost'), before any project is counted.
+  leadBase(l) {
+    if (typeof l.s === 'string' && isNaN(+l.s)) { const w = l.s.trim().toLowerCase().replace(/[^a-z]/g, ''); return /lost|closed$/.test(w) ? LOST : /won/.test(w) ? WON : 1; }
+    const n = +l.s;
+    return l.sv === 2 ? n : OLD[n] != null ? OLD[n] : (n === WON || n === LOST) ? n : 1; // an unversioned 5 or 6 can only be the new Won / Lost
+  },
+  // A lead that has a project (linked by project.lead or lead.job) counts as Won; a Lost lead stays Lost.
+  leadStage(l) {
+    const b = this.leadBase(l);
+    if (b >= WON) return b;
+    return l.job || ((this.state.projects || []).some(p => p.lead && p.lead === l.id)) ? WON : b;
+  },
   // The owner, the Client Service Manager, Management and the GM move leads.
   canMoveLead(l) { return this.isTop() || this.isManagerOf('clientservice') || l.owner === this.me().k; },
   canSeeValues() { return this.isTop() || ['clientservice', 'finance', 'pa'].includes(this.state.role || 'ceo') || this.isCsStaff(); },

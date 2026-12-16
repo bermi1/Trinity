@@ -12,6 +12,7 @@ import { distance } from './face';
 export const LATE_AFTER = '08:30';
 export const SITE_R = 150;        // default office radius, metres
 export const MAX_ACC = 1000;      // a GPS fix vaguer than this is refused
+export const ACC_CREDIT = 1000;   // at most this much of the reported GPS error is given the benefit of the doubt (indoor phones are vague)
 
 // Distance in metres between two { lat, lng } points (haversine).
 export function haversine(a, b) {
@@ -32,7 +33,7 @@ export function whereIs(loc, sites) {
   list.forEach(s => { const d = haversine({ lat: +loc.lat, lng: +loc.lng }, { lat: +s.lat, lng: +s.lng }); if (!near || d - (s.r || SITE_R) < near.d - (near.s.r || SITE_R)) near = { s, d }; });
   const vague = acc > MAX_ACC, dist = near ? Math.round(near.d) : null;
   return { known: true, vague, acc, site: near ? near.s.name || 'Office' : null, r: near ? near.s.r || SITE_R : null, dist,
-    inside: !!near && !vague && near.d - acc <= (near.s.r || SITE_R), lat: +(+loc.lat).toFixed(5), lng: +(+loc.lng).toFixed(5) };
+    inside: !!near && !vague && near.d - Math.min(acc, ACC_CREDIT) <= (near.s.r || SITE_R), lat: +(+loc.lat).toFixed(5), lng: +(+loc.lng).toFixed(5) };
 }
 const fmtM = m => (m >= 1000 ? (m / 1000).toFixed(1) + ' km' : m + ' m');
 export const mapLink = (lat, lng) => 'https://www.google.com/maps?q=' + lat + ',' + lng;
@@ -165,7 +166,7 @@ export const attendanceMethods = {
     let away = false;
     if (self && sites.length) {
       if (!w.known) return { error: 'Turn on location: checking in on your phone needs to know you are at the office' };
-      if (w.vague) return { error: 'Your location is too vague (±' + fmtM(w.acc) + '), go outside / turn on GPS' };
+      if (w.vague) return { error: 'Your location is too vague (±' + fmtM(w.acc) + '), move near a window or outside and turn on GPS (Location), then check again' };
       if (!w.inside) {
         if (!this.mayBeAway(k)) return { error: 'You are ' + fmtM(w.dist) + ' from ' + w.site + '. Check in when you are at the office (within ' + w.r + ' m), or at reception' };
         away = true;
@@ -249,15 +250,26 @@ export function siteVals() {
 }
 attendanceMethods.siteVals = siteVals;
 
-// The phone's position, once: { lat, lng, acc } or { error }. Never throws.
-export function getLocation(timeout = 15000, maxAge = 0) {
-  return new Promise(res => {
-    const g = typeof navigator !== 'undefined' && navigator.geolocation;
-    if (!g) { res({ error: 'This device cannot tell its location' }); return; }
-    try {
-      g.getCurrentPosition(p => res({ lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy || 0) }),
-        e => res({ error: e && e.code === 1 ? 'Location is blocked: allow location for this site in your browser settings' : 'Could not get your location · ' + ((e && e.message) || 'try again') }),
-        { enableHighAccuracy: true, timeout, maximumAge: maxAge });
-    } catch (e) { res({ error: 'Could not get your location' }); }
-  });
+// Plain-English reasons for a failed position request (GeolocationPositionError codes 1, 2, 3).
+export function locationError(e) {
+  const c = e && e.code;
+  if (c === 1) return 'Location is blocked: allow location for this site in your browser settings (tap the lock icon by the address), then try again';
+  if (c === 2) return 'Your phone could not find its location: turn on Location (GPS) in your phone settings, or move near a window or outside, then try again';
+  if (c === 3) return 'Finding your location took too long: turn on Location (GPS), move near a window or outside, then try again';
+  return 'Could not get your location: turn on Location, allow it for this site and try again';
+}
+const askOnce = (g, opt) => new Promise(res => {
+  try { g.getCurrentPosition(p => res({ p }), e => res({ e: e || {} }), opt); } catch (e) { res({ e: {} }); }
+});
+// The phone's position, once: { lat, lng, acc } or { error }. Never throws. Tries high accuracy (GPS) first;
+// on a timeout or "unavailable" it retries once with low accuracy (Wi-Fi / mobile network), which works
+// indoors. A permission refusal is not retried. A reading up to 30 s old is accepted by default.
+export async function getLocation(timeout = 15000, maxAge = 30000) {
+  const g = typeof navigator !== 'undefined' && navigator.geolocation;
+  if (!g) return { error: 'This device cannot tell its location: use a phone or browser that supports location' };
+  let r = await askOnce(g, { enableHighAccuracy: true, timeout, maximumAge: maxAge });
+  if (r.e && r.e.code !== 1) r = await askOnce(g, { enableHighAccuracy: false, timeout, maximumAge: Math.max(maxAge, 30000) });
+  if (r.e) return { error: locationError(r.e) };
+  const c = r.p.coords;
+  return { lat: c.latitude, lng: c.longitude, acc: Math.round(c.accuracy || 0) };
 }
