@@ -11,8 +11,8 @@ import { distance } from './face';
 
 export const LATE_AFTER = '08:30';
 export const SITE_R = 150;        // default office radius, metres
-export const MAX_ACC = 500;       // a GPS fix vaguer than this is refused
-export const ACC_CREDIT = 300;    // at most this much of the reported GPS error is given the benefit of the doubt
+export const MAX_ACC = 1000;      // a GPS fix vaguer than this is refused
+export const ACC_CREDIT = 1000;   // at most this much of the reported GPS error is given the benefit of the doubt (indoor phones are vague)
 
 // Distance in metres between two { lat, lng } points (haversine).
 export function haversine(a, b) {

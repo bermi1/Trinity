@@ -44,7 +44,8 @@ describe('whereIs with GPS error', () => {
   it('allows for reported accuracy but with a cap', () => {
     expect(whereIs({ ...north(250), acc: 100 }, [office]).inside).toBe(true);   // 250-100 <= 150
     expect(whereIs({ ...north(250), acc: 50 }, [office]).inside).toBe(false);
-    expect(whereIs({ ...north(600), acc: 450 }, [office]).inside).toBe(false);  // credit capped at 300
+    expect(whereIs({ ...north(600), acc: 450 }, [office]).inside).toBe(true);   // indoor phones: 600-450 <= 150
+    expect(whereIs({ ...north(1200), acc: 900 }, [office]).inside).toBe(false); // still too far
     expect(whereIs({ ...north(0), acc: MAX_ACC + 1 }, [office])).toMatchObject({ vague: true, inside: false });
   });
 });
