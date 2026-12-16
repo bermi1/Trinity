@@ -21,6 +21,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.7 "Montserra
 </style>
 <link rel="preload" href="assets/fonts/montserrat-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="logo3d.css">
 </head>
 <body>
 <nav class="nav" id="nav" aria-label="Main">
@@ -31,28 +32,32 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.7 "Montserra
 </div>
 </nav>
 
-<header class="hero hero-v2">
-<div class="stage">
+<div class="intro3d" id="intro3d" aria-hidden="true"><div class="logo3d" data-logo3d></div><span class="intro3d-word">Trinity Mark Solutions</span></div>
+<header class="hero hero-v3">
 <div class="slides" aria-hidden="true">
-<img src="assets/wellness-group.webp" alt="" fetchpriority="high">
-<img src="assets/supacup-setup.webp" alt="" loading="lazy">
-<img src="assets/kilimo-stage.webp" alt="" loading="lazy">
-<img src="assets/kilimo-hall.webp" alt="" loading="lazy">
-<img src="assets/supacup-ushers.webp" alt="" loading="lazy">
+<img src="assets/kilimo-hall.webp" alt="" fetchpriority="high" data-cap="Kilimo Sasa banquet hall" data-yr="2026">
+<img src="assets/wellness-group.webp" alt="" loading="lazy" data-cap="Staff Wellness Day" data-yr="2026">
+<img src="assets/supacup-setup.webp" alt="" loading="lazy" data-cap="Supa Cup set-up" data-yr="2026">
+<img src="assets/kilimo-stage.webp" alt="" loading="lazy" data-cap="Kilimo Sasa launch stage" data-yr="2026">
+<img src="assets/supacup-ushers.webp" alt="" loading="lazy" data-cap="Supa Cup hostesses" data-yr="2026">
 </div>
-<div class="dots" aria-label="Choose a photo"><button aria-current="true" aria-label="Photo 1"></button><button aria-current="false" aria-label="Photo 2"></button><button aria-current="false" aria-label="Photo 3"></button><button aria-current="false" aria-label="Photo 4"></button><button aria-current="false" aria-label="Photo 5"></button></div>
-</div>
-<div class="inner">
-<div class="h-main">
+<div class="shade" aria-hidden="true"></div>
+<div class="h3-wrap">
+<div class="h3-copy">
 <span class="kicker" data-cms="hero.kicker">360 Degree Marketing</span>
 <h1 data-cms="hero.title">Brand experiences, built in Dar es Salaam.</h1>
-</div>
-<div class="h-side">
 <p class="motto" data-cms="hero.motto">Turning ideas into impactful experiences.</p>
 <p data-cms="hero.text">Events, activations and production for Tanzania’s banks, brands and institutions.</p>
-<div class="actions"><a class="btn btn-white" href="contact.html#brief">Start a project</a><a class="btn btn-light" href="experiences.html">See our work</a></div>
+<div class="actions"><a class="btn btn-white" href="contact.html#brief">Start a project</a><a class="btn btn-glass" href="experiences.html">See our work</a></div>
 </div>
+<aside class="h3-now" aria-live="polite">
+<span class="h3-lbl">On screen</span>
+<b class="h3-cap" id="h3cap">Kilimo Sasa banquet hall</b>
+<span class="h3-meta"><span id="h3yr">2026</span><span class="h3-count"><span id="h3i">01</span> / 05</span></span>
+<div class="dots" aria-label="Choose a photo"><button aria-current="true" aria-label="Photo 1"></button><button aria-current="false" aria-label="Photo 2"></button><button aria-current="false" aria-label="Photo 3"></button><button aria-current="false" aria-label="Photo 4"></button><button aria-current="false" aria-label="Photo 5"></button></div>
+</aside>
 </div>
+<a class="h3-scroll" href="#work" aria-label="Scroll to recent projects"><span></span></a>
 </header>
 
 <main>
@@ -107,8 +112,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.7 "Montserra
 </div>
 </section>
 
-<section class="cta-band wm">
+<section class="cta-band cta-3d">
 <div class="wrap">
+<div class="cta-mark rv" aria-hidden="true"><div class="logo3d" data-logo3d></div></div>
 <h2 class="rv">Have a date in the diary?</h2>
 <div class="rv" style="--d:.1s"><p>Send us the brief, and we will come back with a concept and a budget.</p><a class="btn btn-white" href="contact.html#brief">Start a project</a></div>
 </div>
@@ -131,6 +137,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.7 "Montserra
 <div class="fbottom"><span>© 2026 Trinity Mark Solutions. All rights reserved.</span><span>Dar es Salaam, Tanzania</span></div>
 </div>
 </footer>
+<script src="logo3d.js" defer></script>
 <script src="site.js" defer></script>
 <script src="cms-config.js" defer></script>
 <script src="cms.js" defer></script>

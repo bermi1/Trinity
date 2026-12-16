@@ -1,0 +1,70 @@
+/* Trinity Mark — 3D extruded logo mark. Pair with logo3d.js.
+   Markup: <div class="logo3d" data-logo3d></div>  (add .logo3d--light on light backgrounds) */
+.logo3d{
+  --l3-near:#3d66a6; --l3-far:#07101f; --l3-rim:#8a7140;
+  --l3-glow:rgba(196,171,110,.55);
+  --l3-step:1.05cqw;
+  position:relative; display:block; aspect-ratio:192/212;
+  container-type:inline-size; isolation:isolate;
+  -webkit-tap-highlight-color:transparent;
+}
+.logo3d--light{ --l3-near:#9fb2d3; --l3-far:#3b5686; --l3-rim:#8f7843; --l3-glow:rgba(26,52,95,.28); }
+
+.logo3d .l3-scene{ position:absolute; inset:0; perspective:200cqw; perspective-origin:50% 40%; }
+.logo3d .l3-tilt,.logo3d .l3-sway,.logo3d .l3-bob,.logo3d .l3-stack{
+  position:absolute; inset:0; transform-style:preserve-3d;
+}
+.logo3d .l3-tilt{ will-change:transform; }
+.logo3d .l3-layer{
+  position:absolute; inset:0; width:100%; height:100%; overflow:visible;
+  backface-visibility:visible;
+  transform:translateZ(calc(var(--zf) * var(--l3-step)));
+}
+.logo3d .l3-layer path{ fill:none; stroke-width:20; stroke-linecap:round; stroke-linejoin:round; }
+
+/* depth layers: deep navy, darkening with depth */
+.logo3d .l3-depth{ opacity:0; }
+.logo3d .l3-depth path{ stroke:color-mix(in srgb, var(--l3-far) calc(var(--t) * 100%), var(--l3-near)); }
+.logo3d .l3-depth.l3-rim path{ stroke:var(--l3-rim); }
+
+/* front face draw-on */
+.logo3d .l3-face path{ stroke-dasharray:1 1; stroke-dashoffset:1; }
+
+/* soft gold glow under the mark */
+.logo3d .l3-shadow{ position:absolute; left:14%; right:14%; bottom:-7%; height:15%; z-index:-1; will-change:transform; }
+.logo3d .l3-glow{
+  position:absolute; inset:0; border-radius:50%; opacity:0;
+  background:radial-gradient(closest-side, var(--l3-glow), transparent);
+  filter:blur(2.4cqw);
+}
+
+/* ---------- entrance (JS adds .is-in) ---------- */
+.logo3d.is-in .l3-face path{ stroke-dashoffset:0; transition:stroke-dashoffset 1.4s cubic-bezier(.65,0,.3,1); }
+.logo3d.is-in .l3-face path.l3-bar{ transition-delay:.28s; }
+.logo3d.is-in .l3-depth{
+  opacity:1; transform:translateZ(calc(var(--z) * var(--l3-step)));
+  transition:transform 1.15s cubic-bezier(.16,.84,.24,1) calc(1.15s + var(--i) * 30ms),
+             opacity .35s ease calc(1.1s + var(--i) * 30ms);
+}
+.logo3d.is-in .l3-glow{ opacity:1; transition:opacity 1.6s ease .6s; animation:l3-glow 9s ease-in-out 1.7s infinite alternate; }
+.logo3d.is-in .l3-sway{ animation:l3-sway-in 1.7s cubic-bezier(.4,0,.2,1) .4s both, l3-sway 9s ease-in-out 2.1s infinite alternate; }
+.logo3d.is-in .l3-bob{ animation:l3-bob-in 1.7s cubic-bezier(.4,0,.2,1) .4s both, l3-bob 6.5s ease-in-out 2.1s infinite alternate; }
+
+@keyframes l3-sway-in{ from{transform:rotateY(0)} to{transform:rotateY(-18deg)} }
+@keyframes l3-sway{ from{transform:rotateY(-18deg)} to{transform:rotateY(18deg)} }
+@keyframes l3-bob-in{ from{transform:rotateX(0) translateY(0)} to{transform:rotateX(7deg) translateY(0)} }
+@keyframes l3-bob{ from{transform:rotateX(7deg) translateY(0)} to{transform:rotateX(-8deg) translateY(-1.6cqw)} }
+@keyframes l3-glow{ from{transform:translateX(4%) scaleX(.94)} to{transform:translateX(-4%) scaleX(1.04)} }
+
+/* pause loops off-screen */
+.logo3d:not(.is-visible) .l3-sway,.logo3d:not(.is-visible) .l3-bob,.logo3d:not(.is-visible) .l3-glow{ animation-play-state:paused; }
+
+/* ---------- reduced motion / static ---------- */
+.logo3d.is-static .l3-face path{ stroke-dashoffset:0; transition:none; }
+.logo3d.is-static .l3-depth{ opacity:1; transform:translateZ(calc(var(--z) * var(--l3-step))); transition:none; }
+.logo3d.is-static .l3-glow{ opacity:1; animation:none; transition:none; }
+.logo3d.is-static .l3-sway{ animation:none; transform:rotateY(-16deg); }
+.logo3d.is-static .l3-bob{ animation:none; transform:rotateX(6deg); }
+@media (prefers-reduced-motion:reduce){
+  .logo3d .l3-sway,.logo3d .l3-bob,.logo3d .l3-glow{ animation:none !important; }
+}

@@ -38,6 +38,18 @@
     setTimeout(function () { rv.forEach(function (el) { el.classList.add('in'); }); }, 2500);
   } else rv.forEach(function (el) { el.classList.add('in'); });
 
+  /* 3D mark intro: once per visit, short, skippable */
+  var intro = d.getElementById('intro3d');
+  if (intro) {
+    var seen = false; try { seen = sessionStorage.getItem('tm-intro') === '1'; } catch (e) {}
+    if (seen || reduce) intro.classList.add('skip');
+    else {
+      try { sessionStorage.setItem('tm-intro', '1'); } catch (e) {}
+      var endIntro = function () { intro.classList.add('out'); };
+      setTimeout(endIntro, 2300); intro.addEventListener('click', endIntro);
+    }
+  }
+
   /* Hero slideshow: slow crossfade */
   var slides = d.querySelectorAll('.slides img'), dots = d.querySelectorAll('.dots button'), cur = 0, timer;
   function show(i) {
@@ -45,6 +57,13 @@
     slides[cur].classList.remove('on'); if (dots[cur]) dots[cur].setAttribute('aria-current', 'false');
     cur = (i + slides.length) % slides.length;
     slides[cur].classList.add('on'); if (dots[cur]) dots[cur].setAttribute('aria-current', 'true');
+    dots.forEach(function (b, k) { b.classList.toggle('done', k < cur); });
+    var cap = d.getElementById('h3cap'), yr = d.getElementById('h3yr'), ix = d.getElementById('h3i');
+    if (cap && slides[cur].dataset.cap) {
+      cap.classList.add('swap');
+      setTimeout(function () { cap.textContent = slides[cur].dataset.cap; if (yr) yr.textContent = slides[cur].dataset.yr || ''; cap.classList.remove('swap'); }, 300);
+      if (ix) ix.textContent = String(cur + 1).padStart(2, '0');
+    }
   }
   function play() { clearInterval(timer); if (!reduce) timer = setInterval(function () { show(cur + 1); }, 6500); }
   if (slides.length) { slides[0].classList.add('on'); play(); }
