@@ -958,6 +958,7 @@ export default class TrinityApp extends Logic {
     for (let i = 1; i < step; i++) log.push('Not needed');
     const r = {id, type, who, at:tzDay(this.nowDate()), ...(who !== this.me().k ? {by:this.me().k} : {}), amt, ...(it ? {items:it.items} : {}), pay:(this.payInfo(f).pay || null), cat:type === 'project' ? (f.cat || 'Operations') : type === 'internal' && f.cat ? f.cat : REQ_TYPES[type].l.replace(' request', ''), title:(f.title || '').trim(), purpose:(f.purpose || '').trim(), p:f.p || '', alloc:f.alloc || '', need:f.need || (type === 'emergency' ? 'Today' : 'This week'), step, st:step >= 5 ? 'approved' : 'pending', log};
     this.setState(x => ({reqs:[r, ...x.reqs], reqSel:id}));
+    if (type === 'project' && r.p) this.autoStart(r.p, 'money request ' + id);
     const to = step >= 5 ? this.roleKey('finance', 'RT') : this.approverAt(r, step);
     this.remind(to, step >= 5 ? id + ' is ready to pay' : id + ' needs your approval', 'request:' + id, 'banknote', this.av(who).n + ' · ' + this.fmtT(amt));
     this.smsTo(to, (step >= 5 ? id + ' is ready to pay. ' : id + ' needs your approval. ') + this.av(who).n + ' requests ' + this.fmtT(amt) + ' - ' + this.reqWhat(r) + '. Open the system to act.');

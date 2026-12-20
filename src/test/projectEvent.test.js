@@ -86,14 +86,18 @@ describe('moving a project step by step with a comment', () => {
     expect(proj(a, id).flow).toBe('proposal');
   });
 
-  it('keeps each step’s rules: open designs, the proposal file, the budget, approvals, open tasks', () => {
+  it('keeps each step’s rules: the proposal step, the budget, approvals, open tasks', () => {
     const a = app('ceo');
-    // Design with a brief not yet approved.
+    // Design with a brief not yet approved: no longer a hard block, the open design stays open.
     const id = a.newProject({ client: 'Kilimo Bank', name: 'Store Opening' });
     a.createBrief({ t: 'Backdrop', p: id });
     expect(proj(a, id).flow).toBe('design');
     expect(lastNote(a, id).t).toMatch(/^Moved to Design · Design brief sent to Creative · by /);
-    expect(a.advanceProject(id, 'done')).toMatch(/not approved/);
+    a.setState({ projectId: id });
+    expect(a.renderVals().PV.now.moveBlock).toBeUndefined();
+    expect(a.advanceProject(id, 'done')).toBe('');
+    expect(proj(a, id).flow).toBe('proposal');
+    expect(a.state.tasks.find(t => t.kind === 'brief' && t.p === id).st).not.toBe('done');
     // Proposal and budget need their own action.
     a.setProject(id, { flow: 'proposal' });
     expect(a.advanceProject(id, 'x')).toMatch(/Upload the proposal/);

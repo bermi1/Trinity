@@ -69,9 +69,8 @@ export function projectVals(s) {
   if (flow === 'brief') { N.text = 'Client Service sends the design brief to Creative.'; if (this.canCS()) N.brief = () => this.openModal('brief', { p: P.id }); }
   if (flow === 'design') {
     const done = briefs.filter(b => b.st === 'done').length; N.text = 'Creative is designing · ' + done + ' of ' + briefs.length + ' design(s) approved by the Creative Manager.'; N.goDesigns = () => this.setState({ pvTab: 'designs' }); if (this.canCS()) N.brief = () => this.openModal('brief', { p: P.id });
-    if (N.move && done < briefs.length) N.moveBlock = 'Approve every design first (' + (briefs.length - done) + ' open)';
   }
-  if (flow === 'proposal') { N.text = 'Designs approved. Client Service uploads the proposal; it then goes to Operations for the budget.'; if (this.canCS()) N.upload = (f, note) => this.uploadProposal(P.id, f, note); }
+  if (flow === 'proposal') { N.text = 'Client Service uploads the proposal (optional) and sends the project to Operations for the budget.'; if (this.canCS()) N.upload = (f, note) => this.uploadProposal(P.id, f, note); }
   if (flow === 'budget') {
     N.text = B.st === 'returned' ? 'Sent back: ' + B.note : 'Operations chooses the Project Manager and prepares the internal budget and the project value.';
     N.returned = B.st === 'returned';
@@ -95,7 +94,8 @@ export function projectVals(s) {
   const exec = flow === 'execution' || flow === 'closed';
   if (!['brief', 'design'].includes(flow)) V.newBrief = null;
   if (flow !== 'execution') V.addTask = null;
-  if (!exec) { V.reqMoney = null; if (V.money) V.money.invoice = null; }
+  // Money can be requested at any step: a project request before execution moves the project on (autoStart).
+  if (!exec && V.money) V.money.invoice = null;
   if (V.clientPart && !(P.val > 0)) V.clientPart.value = 'Set in the budget';
   // The budget as Operations prepared it (for those who see money).
   if (can.budget && B.lines) {
