@@ -208,6 +208,7 @@ export const financeMethods = {
     const id = this.nextId('INV', this.state.invoices);
     base.no = no || tmsNo(id);
     this.setState(x => ({ invoices: [Object.assign({ id, st: 'draft', at: dayKey(0), payments: [] }, base), ...x.invoices], invSel: id }));
+    if (base.p) this.autoStart(base.p, 'invoice ' + base.no);
     const sk = this.ROLES[SIGNERS[base.signer].role].k;
     if (sk !== this.me().k) this.remind(sk, 'Invoice to sign · ' + id, 'finance', 'fileText', d.c + ' · ' + this.fmtT(invTotals(base).total));
     this.toast('Invoice ' + base.no + ' created · waiting for ' + SIGNERS[base.signer].t + ' to sign');

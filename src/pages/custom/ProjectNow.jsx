@@ -39,10 +39,10 @@ function Upload({ N, c, setC }) {
   const [f, setF] = useState(null); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   return (
     <div className="pn-form">
-      <label className="bi-up"><input type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,image/*" onChange={e => setF(e.target.files[0] || null)} aria-label="Proposal file" />{f ? '✓ ' + f.name : '↑ Choose the proposal file'}</label>
+      <label className="bi-up"><input type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,image/*" onChange={e => setF(e.target.files[0] || null)} aria-label="Proposal file" />{f ? '✓ ' + f.name : '↑ Choose the proposal file (optional)'}</label>
       <StepComment value={c} set={setC} next={N.next} ph="What was done / note for Operations" />
       {err ? <div className="fm-err" role="alert">{err}</div> : null}
-      <div><button type="button" className="me-save" disabled={busy} onClick={async () => { setBusy(true); const m = await N.upload(f, c); setBusy(false); if (m) setErr(m); else setC(''); }}>{busy ? 'Uploading…' : 'Upload proposal · send to Operations'}</button></div>
+      <div><button type="button" className="me-save" disabled={busy} onClick={async () => { setBusy(true); const m = await N.upload(f, c); setBusy(false); if (m) setErr(m); else setC(''); }}>{busy ? 'Uploading…' : f ? 'Upload proposal · send to Operations' : 'Send to Operations (no file)'}</button></div>
     </div>
   );
 }
