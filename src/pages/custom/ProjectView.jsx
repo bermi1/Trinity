@@ -328,6 +328,15 @@ export default function ProjectView({ v }) {
                 </ul>
               ) : <Empty>No tasks for you on this project.</Empty>
             ) : null}
+            {tab === 'money' && P.reqSum ? (
+              <div className="pv-budnums" data-testid="req-sum">
+                <span><small>Requested</small><b>{P.reqSum.requested}</b></span>
+                <span><small>Paid</small><b>{P.reqSum.paid}</b></span>
+                <span><small>Waiting</small><b>{P.reqSum.waiting}</b></span>
+                {P.reqSum.book ? <span><small>Cash book</small><b>{P.reqSum.book}</b></span> : null}
+                <span><small>Total spent</small><b>{P.reqSum.spent}</b></span>
+              </div>
+            ) : null}
             {tab === 'money' ? (
               P.reqs.length ? (
                 <ul className="mr-list">

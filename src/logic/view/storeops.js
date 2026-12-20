@@ -75,7 +75,7 @@ export function storeVals(s) {
     const refs = [j.req, 'Unused from ' + j.id].filter(Boolean);
     V.JOB = {
       store: storeOn, id: j.id, t: j.t, client: P.client, project: P.name, projectId: P.id, who: this.av(j.who), due: j.due, qty: j.qty, waste: j.waste,
-      cost: this.fmtM(j.cost), matValue: fmtT(issuedVal), budget: this.fmtM(P.bud) + ' budget · ' + this.fmtM(P.spent) + ' spent',
+      cost: this.fmtM(j.cost), matValue: fmtT(issuedVal), budget: this.fmtM(P.bud) + ' budget · ' + this.fmtM(this.projSpentM(P)) + ' spent',
       stages: JOB_STAGES.map((l, i) => ({ l, state: i < j.s || done ? 'done' : i === j.s ? 'cur' : 'todo' })),
       stage: done ? 'Delivered' : JOB_STAGES[j.s], canAdv: !done, advL: done ? '' : JOB_NEXT[j.s], adv: () => this.advanceJob(j.id),
       blocked: storeOn && !done && j.s === 2 && !this.materialsReady(j),

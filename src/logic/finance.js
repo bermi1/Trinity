@@ -437,6 +437,27 @@ function prevRange(r) {
 }
 
 export const reportMethods = {
+  // What a project was asked for and what it has really cost, worked out from where the money is recorded
+  // (a project's stored `spent` only ever grew with store materials, so paid requests never reached it):
+  // requested = requests not rejected or cancelled; paid = what was actually paid on its requests (can be
+  // less than asked); book = cash book expenses tagged to the project that are not a request's payment;
+  // spent = paid + book + their transaction charges − change brought back + store materials (P.spent, in M).
+  projectMoney(pid) {
+    const s = this.state, P = (s.projects || []).find(p => p.id === pid) || {}, n = v => +v || 0;
+    const reqs = (s.reqs || []).filter(r => r && r.p === pid && r.id);
+    const live = reqs.filter(r => r.st !== 'rejected' && !r.cancelled), paidL = reqs.filter(r => r.st === 'paid');
+    const requested = live.reduce((a, r) => a + n(r.amt), 0);
+    const waiting = live.filter(r => r.st === 'pending' || r.st === 'approved').reduce((a, r) => a + n(r.amt), 0);
+    const paid = paidL.reduce((a, r) => a + n(r.paidAmt || r.amt), 0);
+    const back = paidL.filter(r => r.rec && r.rec.st === 'ok').reduce((a, r) => a + n(r.rec.back), 0);
+    const bookL = [...((s.petty || {}).entries || []).filter(e => !e.req), ...(s.ledger || [])].filter(e => e && e.p === pid && e.dir === 'out' && !e.void);
+    const book = bookL.reduce((a, e) => a + n(e.amt), 0);
+    const charges = paidL.reduce((a, r) => a + n(r.payFee), 0) + bookL.reduce((a, e) => a + n(e.fee), 0);
+    const store = Math.round(n(P.spent) * 1e6);
+    return { n: reqs.length, requested, waiting, paid, paidN: paidL.length, book, bookN: bookL.length, charges, back, store, spent: paid + book + charges - back + store };
+  },
+  // A project's real spending in millions (the unit of val and bud).
+  projSpentM(p) { return p && p.id ? this.projectMoney(p.id).spent / 1e6 : 0; },
   // All money in and out as one list: confirmed invoice payments, paid requests and Finance's own entries.
   cashEntries() {
     const s = this.state, out = [];
