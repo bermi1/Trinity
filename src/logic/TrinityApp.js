@@ -32,6 +32,7 @@ import { flowMethods, FLOW } from './flow';
 import { reportChannel, reportingVals } from './reports';
 import { pettyMethods, pettyVals } from './petty';
 import { staffAskMethods, staffAskVals } from './staffAsks';
+import { printJobMethods, printJobVals } from './printJobs';
 import { briefingMethods, briefingVals } from './briefing';
 import { payrollMethods, payrollVals } from './payroll';
 
@@ -554,6 +555,9 @@ export default class TrinityApp extends Logic {
     let G = N[role] || N.ceo;
     // Client Service team members on the staff portal also get their own clients & leads (targets show on My work).
     if (role === 'staff' && this.isCsStaff && this.isCsStaff()) G = G.map(([t, items, more], gi) => [t, gi === 0 ? [...items.slice(0, 1), ['clients', 'My clients & leads', 'users'], ...items.slice(1)] : items, more]);
+    // Printing jobs: for Printing, Creative and Management (Creative and Management assign work to Printing).
+    const pjK = this.deptOf(this.me().k);
+    if (['ceo','gm','pa','creative','production'].includes(role) || (role === 'staff' && ['creative','production'].includes(pjK))) G = G.map(([t, items, more], gi) => [t, gi === 0 && !items.some(i => i[0] === 'printjobs') ? [...items.slice(0, 2), ['printjobs', 'Printing jobs', 'printer', role === 'production' || pjK === 'production' ? (s.printJobs || []).filter(j => j.who === this.me().k && j.st !== 'done').length : 0], ...items.slice(2)] : items, more]);
     // Memos sit with each person's everyday pages, with a count of the ones waiting on them.
     const meK = this.me().k, memoN = (s.memos || []).filter(m => m.st !== 'done' && (m.who === meK || (!m.who && (m.to === meK || this.isManagerOf(m.dept))))).length;
     const dayGroup = role === 'finance' ? Math.max(0, G.findIndex(g => g[0] === 'My day')) : 0;
@@ -1049,4 +1053,4 @@ export default class TrinityApp extends Logic {
   rst(r) { if (r.st === 'rejected') return ['Rejected','#FBEDEE','#B23A46']; if (r.st === 'paid') return r.rec && r.rec.st === 'ok' ? ['Paid · accounted for','#E6F4EC','#1F7549'] : ['Paid · to account for','#E6F4EC','#1F7549']; if (r.st === 'approved') return ['Awaiting payment','#E9EFFA','#3559A8']; if (this.state && this.awaitingMe(r)) return ['Awaiting you','#FBF1DD','#8A6414']; return ['At ' + this.CHAIN[r.step],'#F1EEF6','#5A2FA8']; }
 }
 
-Object.assign(TrinityApp.prototype, { renderVals, pageVals, pageVals2, overlayVals, storeVals, todayVals, deptVals, crmVals, projectVals, financeVals, reportVals, homeVals, targetVals, teamVals, attendanceVals, myCheckinVals, memoVals, officeVals, reportingVals, pettyVals, floatVals, payVals, briefingVals, payrollVals, staffAskVals }, staffAskMethods, storeMethods, floatMethods, adminMethods, todoMethods, deptMethods, crmMethods, projectMethods, financeMethods, reportMethods, officeMethods, reqFlowMethods, flowMethods, reportChannel, pettyMethods, briefingMethods, payrollMethods, targetMethods, teamMethods, attendanceMethods, memoMethods);
+Object.assign(TrinityApp.prototype, { renderVals, pageVals, pageVals2, overlayVals, storeVals, todayVals, deptVals, crmVals, projectVals, financeVals, reportVals, homeVals, targetVals, teamVals, attendanceVals, myCheckinVals, memoVals, officeVals, reportingVals, pettyVals, floatVals, payVals, briefingVals, payrollVals, staffAskVals, printJobVals }, staffAskMethods, printJobMethods, storeMethods, floatMethods, adminMethods, todoMethods, deptMethods, crmMethods, projectMethods, financeMethods, reportMethods, officeMethods, reqFlowMethods, flowMethods, reportChannel, pettyMethods, briefingMethods, payrollMethods, targetMethods, teamMethods, attendanceMethods, memoMethods);

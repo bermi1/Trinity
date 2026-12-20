@@ -17,6 +17,7 @@ import EventDesk from '../../event/EventDesk';
 import TeamPage from './TeamPage';
 import AttendancePage from './AttendancePage';
 import CheckInPage from './CheckInPage';
+import PrintJobsPage from './PrintJobsPage';
 
 export default {
   requisitions: RequisitionsPage,
@@ -43,5 +44,6 @@ export default {
   event: EventDesk,
   team: TeamPage,
   attendance: AttendancePage,
-  checkin: CheckInPage
+  checkin: CheckInPage,
+  printjobs: PrintJobsPage
 };
