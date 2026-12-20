@@ -1027,7 +1027,7 @@ export default class TrinityApp extends Logic {
   answer(q) {
     const s = this.state; q = q.toLowerCase();
     const list = a => a.join('\n• ');
-    if (/budget|\bover\b|margin|profit/.test(q)) { const o = s.projects.filter(p => p.st !== 'done' && p.spent > p.bud * 0.6).sort((a,b) => b.spent/b.bud - a.spent/a.bud).slice(0,4); return 'Budget usage, highest first:\n• ' + list(o.map(p => p.client + ' · ' + p.name + ' — ' + Math.round(p.spent/p.bud*100) + '% of ' + this.fmtM(p.bud))) + '\n\nPwani Beverages is over budget; I recommend a cost review before the Wednesday deadline.'; }
+    if (/budget|\bover\b|margin|profit/.test(q)) { const sp = p => this.projSpentM(p), o = s.projects.filter(p => p.st !== 'done' && p.bud > 0 && sp(p) > p.bud * 0.6).sort((a,b) => sp(b)/b.bud - sp(a)/a.bud).slice(0,4); return 'Budget usage, highest first:\n• ' + list(o.map(p => p.client + ' · ' + p.name + ' — ' + Math.round(sp(p)/p.bud*100) + '% of ' + this.fmtM(p.bud))) + '\n\nPwani Beverages is over budget; I recommend a cost review before the Wednesday deadline.'; }
     // Only requests this person may see and that are waiting for them (see canSeeReq).
     const role = s.role || 'ceo', waiting = this.visibleReqs(s).filter(x => x.st === 'pending' && this.awaitingMe(x));
     if (/approv|pending|request|money/.test(q)) { const r = waiting; const tot = r.reduce((a,b) => a + b.amt, 0); return r.length ? r.length + ' requests are waiting for you (' + this.fmtT(tot) + '):\n• ' + list(r.map(x => this.av(x.who).first + ' — ' + this.fmtT(x.amt) + ' · ' + x.cat + ' · needed ' + x.need)) : 'Nothing is waiting for your approval.'; }

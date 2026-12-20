@@ -69,9 +69,9 @@ export function renderVals() {
   const order = ['on','risk','late','done'];
   const segs = order.map(k => { const len = cnt(k) / s.projects.length * CIRC; const seg = {col:ST[k].c, da:Math.max(0, len - 2).toFixed(2) + ' ' + (CIRC - Math.max(0, len - 2)).toFixed(2), off:(-acc).toFixed(2)}; acc += len; return seg; });
   const donut = {segs, total:s.projects.length, legend:order.map(k => ({l:ST[k].l, col:ST[k].c, n:cnt(k), on:() => this.go('projects',{projFilter:k})}))};
-  const over = s.projects.filter(p => p.st !== 'done' && p.spent > p.bud);
+  const over = s.projects.filter(p => p.st !== 'done' && p.bud > 0 && this.projSpentM(p) > p.bud);
   const attention = [
-    ...over.map(p => ({t:p.client + ' · ' + p.name.split(' · ')[0], s:'Over budget by ' + Math.round((p.spent/p.bud - 1)*100) + '% · PM ' + this.av(p.pm).n, ic:IC.alert, bg:'#FBEDEE', fg:'#B23A46', on:() => this.go('project',{projectId:p.id})})),
+    ...over.map(p => ({t:p.client + ' · ' + p.name.split(' · ')[0], s:'Over budget by ' + Math.round((this.projSpentM(p)/p.bud - 1)*100) + '% · PM ' + this.av(p.pm).n, ic:IC.alert, bg:'#FBEDEE', fg:'#B23A46', on:() => this.go('project',{projectId:p.id})})),
     ...s.projects.filter(p => p.st === 'late').map(p => ({t:p.client + ' · ' + p.name, s:'Production behind · due ' + p.due, ic:IC.clock, bg:'#FBF1DD', fg:'#8A6414', on:() => this.go('project',{projectId:p.id})})),
     ...(overdue[0] ? [{t:overdue[0].c + ' · ' + overdue[0].id, s:'Invoice ' + overdue[0].due + ' · ' + this.fmtM(overdue[0].v), ic:IC.fileText, bg:'#FBEDEE', fg:'#B23A46', on:() => this.go('finance')}] : [])
   ].slice(0,3);
