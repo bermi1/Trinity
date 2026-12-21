@@ -17,6 +17,7 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",
     "@vladmandic/face-api": "^1.7.15",
+    "html2canvas": "^1.4.1",
     "jspdf": "^2.5.2",
     "jspdf-autotable": "^3.8.4",
     "jsqr": "^1.4.0",

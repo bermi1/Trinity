@@ -5,6 +5,7 @@
 // GM, who must approve before the signature and stamp appear; payments (partial allowed) count
 // once Finance records them and Management confirms.
 // Mixed into TrinityApp, so `this` is the app.
+import { htmlToPdfBlob, saveBlob } from '../lib/htmlPdf';
 import { dayKey } from './seed';
 
 export const COMPANY = {
@@ -310,8 +311,8 @@ export const financeMethods = {
   },
 
   // A printable invoice: modern layout, the CRDB invoice's content, stamp and signature only once signed.
-  printInvoice(id) {
-    const i = this.state.invoices.find(x => x.id === id); if (!i) return;
+  invoiceHtml(id) {
+    const i = this.state.invoices.find(x => x.id === id); if (!i) return '';
     const T = invTotals(i), n = v => Math.round(v).toLocaleString('en-US'), P = this.proj(i.p), S = SIGNERS[i.signer || 'ED'];
     // The purchase order comes from the project (recorded by Management or the PA); older invoices kept their own.
     const ALL = this.posOf(P).length ? this.posOf(P) : i.po ? [{ no: i.po, date: i.poDate || '', vendor: i.vendor || '' }] : [];
@@ -358,8 +359,38 @@ ${paid ? `<div><span>Paid</span><b>${n(paid)}</b></div><div><span>Balance due</s
 <div class=foot><span>${COMPANY.box}</span><span>${COMPANY.line}</span></div>
 </div>
 <script>${FIT_JS}</script></body></html>`;
+    return html;
+  },
+  printInvoice(id) {
+    const html = this.invoiceHtml(id); if (!html) return;
     const w = window.open('', '_blank'); if (!w) { this.toast('Allow pop-ups to open the invoice'); return; }
     w.document.open(); w.document.write(html); w.document.close();
+  },
+  // The invoice as a real PDF file, named by its number and client: one tap saves it (or shares it on a phone).
+  invoiceFileName(id) {
+    const i = this.state.invoices.find(x => x.id === id); if (!i) return 'Invoice.pdf';
+    return (invNo(i) + ' ' + (i.c || '')).replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim() + '.pdf';
+  },
+  async invoicePdf(id) {
+    const html = this.invoiceHtml(id); if (!html) throw new Error('Invoice not found');
+    return htmlToPdfBlob(html);
+  },
+  async downloadInvoice(id, share) {
+    const name = this.invoiceFileName(id);
+    try {
+      const blob = await this.invoicePdf(id);
+      if (share && navigator.share) {
+        const file = new File([blob], name, { type: 'application/pdf' });
+        try { await navigator.share({ files: [file], title: name.replace(/\.pdf$/, '') }); return ''; } catch (e) { if (e && e.name === 'AbortError') return ''; }
+      }
+      saveBlob(blob, name);
+      this.toast('Downloaded · ' + name);
+      return '';
+    } catch (e) {
+      console.error(e);
+      this.printInvoice(id);
+      return 'Could not make the PDF file here · opened the invoice to save instead';
+    }
   }
 };
 
@@ -374,7 +405,7 @@ export function financeVals(s) {
       pct: T.total ? Math.round(paid / T.total * 100) : 0, signer: SIGNERS[i.signer || 'ED'].t, signed: !!i.signed || !i.lines, needsSign: !cx && !!i.lines && !i.signed,
       canSign: !!i.lines && this.canSign(i), sign: () => this.signInvoice(i.id),
       canRemind: this.canRemindSign(i), remind: () => this.remindSign(i.id), signerName: this.invSigner(i) ? this.av(this.invSigner(i)).first : '',
-      remindedLine: (i.reminders || []).length ? 'Reminded ' + i.reminders.length + '× · last ' + i.reminders[i.reminders.length - 1].at + ' by ' + this.av(i.reminders[i.reminders.length - 1].by).first : '', send: () => this.sendInvoice(i.id), print: () => this.printInvoice(i.id),
+      remindedLine: (i.reminders || []).length ? 'Reminded ' + i.reminders.length + '× · last ' + i.reminders[i.reminders.length - 1].at + ' by ' + this.av(i.reminders[i.reminders.length - 1].by).first : '', send: () => this.sendInvoice(i.id), print: () => this.printInvoice(i.id), download: () => this.downloadInvoice(i.id), share: () => this.downloadInvoice(i.id, true),
       canPay: moneyTop && !cx && i.st !== 'paid' && i.st !== 'draft', pay: (a, r) => this.recordPayment(i.id, a, r),
       payments: (i.payments || []).map(p => ({ id: p.id, amt: this.fmtT(p.amt), at: p.at, ref: p.ref, rec: this.av(p.rec).n, ok: !!p.ok, okBy: p.ok ? this.av(p.ok).n : '', canOk: !cx && !p.ok && role === 'ceo', confirm: () => this.confirmPayment(i.id, p.id) })),
       waitOk: wait.length, edit: () => this.setState({ invEdit: i.id }), open: () => this.setState({ invSel: s.invSel === i.id ? null : i.id }), sel: s.invSel === i.id };
