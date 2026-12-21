@@ -121,8 +121,10 @@ test('a project moves through every department, step by step', async ({ page }) 
   await openAs(page, 'finance', 'invoices', {}, false);
   await btn(page, 'New invoice').click();
   const ed = page.getByRole('dialog');
-  await ed.getByRole('button', { name: 'Mlimani Bank', exact: true }).click();
-  await ed.getByRole('button', { name: 'Mlimani Bank · Flow Test Launch' }).click();
+  await ed.getByRole('searchbox', { name: 'Client' }).fill('Mlimani');
+  await ed.getByRole('option', { name: 'Mlimani Bank', exact: true }).click();
+  await ed.getByRole('searchbox', { name: 'Project' }).fill('Flow Test');
+  await ed.getByRole('option', { name: /^Flow Test Launch/ }).click();
   await expect(ed).toContainText('MB/PO/2026/0777');
   await ed.getByLabel('Item 1').fill('Stage and truss, 2 days');
   await ed.getByLabel('Rate 1').fill('3600000');
@@ -135,8 +137,12 @@ test('a project moves through every department, step by step', async ({ page }) 
   await page.getByRole('tab', { name: 'Invoices' }).click();
   await page.locator('[data-invoice="' + inv.id + '"] .fh-inv-row').click();
   await btn(page.locator('[data-invoice="' + inv.id + '"]'), 'Sign & stamp').click();
-  await toast(page, inv.id + ' signed and stamped');
-  const [pdf] = await Promise.all([page.context().waitForEvent('page'), btn(page.locator('[data-invoice="' + inv.id + '"]'), 'Open PDF').click()]);
+  await toast(page, 'signed and stamped');
+  // One tap downloads a real PDF file named by the TMS number and the client.
+  const [dlf] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.locator('[data-invoice="' + inv.id + '"] [data-download]').click()]);
+  expect(dlf.suggestedFilename()).toMatch(/^TMS.*Mlimani Bank\.pdf$/);
+  const fp = await dlf.path(); expect((await import('fs')).readFileSync(fp).subarray(0, 5).toString()).toBe('%PDF-');
+  const [pdf] = await Promise.all([page.context().waitForEvent('page'), page.locator('[data-invoice="' + inv.id + '"]').getByRole('button', { name: 'Open', exact: true }).click()]);
   await expect(pdf.locator('.po')).toContainText('MB/PO/2026/0777');
   await expect(pdf.locator('.po')).toContainText('TMS-07');
   await expect(pdf.locator('img.sigimg')).toHaveCount(1);

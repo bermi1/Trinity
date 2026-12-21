@@ -5,6 +5,7 @@
 // GM, who must approve before the signature and stamp appear; payments (partial allowed) count
 // once Finance records them and Management confirms.
 // Mixed into TrinityApp, so `this` is the app.
+import { htmlToPdfBlob, saveBlob } from '../lib/htmlPdf';
 import { dayKey } from './seed';
 
 export const COMPANY = {
@@ -208,6 +209,7 @@ export const financeMethods = {
     const id = this.nextId('INV', this.state.invoices);
     base.no = no || tmsNo(id);
     this.setState(x => ({ invoices: [Object.assign({ id, st: 'draft', at: dayKey(0), payments: [] }, base), ...x.invoices], invSel: id }));
+    if (base.p) this.autoStart(base.p, 'invoice ' + base.no);
     const sk = this.ROLES[SIGNERS[base.signer].role].k;
     if (sk !== this.me().k) this.remind(sk, 'Invoice to sign · ' + id, 'finance', 'fileText', d.c + ' · ' + this.fmtT(invTotals(base).total));
     this.toast('Invoice ' + base.no + ' created · waiting for ' + SIGNERS[base.signer].t + ' to sign');
@@ -309,8 +311,8 @@ export const financeMethods = {
   },
 
   // A printable invoice: modern layout, the CRDB invoice's content, stamp and signature only once signed.
-  printInvoice(id) {
-    const i = this.state.invoices.find(x => x.id === id); if (!i) return;
+  invoiceHtml(id) {
+    const i = this.state.invoices.find(x => x.id === id); if (!i) return '';
     const T = invTotals(i), n = v => Math.round(v).toLocaleString('en-US'), P = this.proj(i.p), S = SIGNERS[i.signer || 'ED'];
     // The purchase order comes from the project (recorded by Management or the PA); older invoices kept their own.
     const ALL = this.posOf(P).length ? this.posOf(P) : i.po ? [{ no: i.po, date: i.poDate || '', vendor: i.vendor || '' }] : [];
@@ -357,8 +359,38 @@ ${paid ? `<div><span>Paid</span><b>${n(paid)}</b></div><div><span>Balance due</s
 <div class=foot><span>${COMPANY.box}</span><span>${COMPANY.line}</span></div>
 </div>
 <script>${FIT_JS}</script></body></html>`;
+    return html;
+  },
+  printInvoice(id) {
+    const html = this.invoiceHtml(id); if (!html) return;
     const w = window.open('', '_blank'); if (!w) { this.toast('Allow pop-ups to open the invoice'); return; }
     w.document.open(); w.document.write(html); w.document.close();
+  },
+  // The invoice as a real PDF file, named by its number and client: one tap saves it (or shares it on a phone).
+  invoiceFileName(id) {
+    const i = this.state.invoices.find(x => x.id === id); if (!i) return 'Invoice.pdf';
+    return (invNo(i) + ' ' + (i.c || '')).replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim() + '.pdf';
+  },
+  async invoicePdf(id) {
+    const html = this.invoiceHtml(id); if (!html) throw new Error('Invoice not found');
+    return htmlToPdfBlob(html);
+  },
+  async downloadInvoice(id, share) {
+    const name = this.invoiceFileName(id);
+    try {
+      const blob = await this.invoicePdf(id);
+      if (share && navigator.share) {
+        const file = new File([blob], name, { type: 'application/pdf' });
+        try { await navigator.share({ files: [file], title: name.replace(/\.pdf$/, '') }); return ''; } catch (e) { if (e && e.name === 'AbortError') return ''; }
+      }
+      saveBlob(blob, name);
+      this.toast('Downloaded · ' + name);
+      return '';
+    } catch (e) {
+      console.error(e);
+      this.printInvoice(id);
+      return 'Could not make the PDF file here · opened the invoice to save instead';
+    }
   }
 };
 
@@ -373,7 +405,7 @@ export function financeVals(s) {
       pct: T.total ? Math.round(paid / T.total * 100) : 0, signer: SIGNERS[i.signer || 'ED'].t, signed: !!i.signed || !i.lines, needsSign: !cx && !!i.lines && !i.signed,
       canSign: !!i.lines && this.canSign(i), sign: () => this.signInvoice(i.id),
       canRemind: this.canRemindSign(i), remind: () => this.remindSign(i.id), signerName: this.invSigner(i) ? this.av(this.invSigner(i)).first : '',
-      remindedLine: (i.reminders || []).length ? 'Reminded ' + i.reminders.length + '× · last ' + i.reminders[i.reminders.length - 1].at + ' by ' + this.av(i.reminders[i.reminders.length - 1].by).first : '', send: () => this.sendInvoice(i.id), print: () => this.printInvoice(i.id),
+      remindedLine: (i.reminders || []).length ? 'Reminded ' + i.reminders.length + '× · last ' + i.reminders[i.reminders.length - 1].at + ' by ' + this.av(i.reminders[i.reminders.length - 1].by).first : '', send: () => this.sendInvoice(i.id), print: () => this.printInvoice(i.id), download: () => this.downloadInvoice(i.id), share: () => this.downloadInvoice(i.id, true),
       canPay: moneyTop && !cx && i.st !== 'paid' && i.st !== 'draft', pay: (a, r) => this.recordPayment(i.id, a, r),
       payments: (i.payments || []).map(p => ({ id: p.id, amt: this.fmtT(p.amt), at: p.at, ref: p.ref, rec: this.av(p.rec).n, ok: !!p.ok, okBy: p.ok ? this.av(p.ok).n : '', canOk: !cx && !p.ok && role === 'ceo', confirm: () => this.confirmPayment(i.id, p.id) })),
       waitOk: wait.length, edit: () => this.setState({ invEdit: i.id }), open: () => this.setState({ invSel: s.invSel === i.id ? null : i.id }), sel: s.invSel === i.id };
@@ -436,6 +468,27 @@ function prevRange(r) {
 }
 
 export const reportMethods = {
+  // What a project was asked for and what it has really cost, worked out from where the money is recorded
+  // (a project's stored `spent` only ever grew with store materials, so paid requests never reached it):
+  // requested = requests not rejected or cancelled; paid = what was actually paid on its requests (can be
+  // less than asked); book = cash book expenses tagged to the project that are not a request's payment;
+  // spent = paid + book + their transaction charges − change brought back + store materials (P.spent, in M).
+  projectMoney(pid) {
+    const s = this.state, P = (s.projects || []).find(p => p.id === pid) || {}, n = v => +v || 0;
+    const reqs = (s.reqs || []).filter(r => r && r.p === pid && r.id);
+    const live = reqs.filter(r => r.st !== 'rejected' && !r.cancelled), paidL = reqs.filter(r => r.st === 'paid');
+    const requested = live.reduce((a, r) => a + n(r.amt), 0);
+    const waiting = live.filter(r => r.st === 'pending' || r.st === 'approved').reduce((a, r) => a + n(r.amt), 0);
+    const paid = paidL.reduce((a, r) => a + n(r.paidAmt || r.amt), 0);
+    const back = paidL.filter(r => r.rec && r.rec.st === 'ok').reduce((a, r) => a + n(r.rec.back), 0);
+    const bookL = [...((s.petty || {}).entries || []).filter(e => !e.req), ...(s.ledger || [])].filter(e => e && e.p === pid && e.dir === 'out' && !e.void);
+    const book = bookL.reduce((a, e) => a + n(e.amt), 0);
+    const charges = paidL.reduce((a, r) => a + n(r.payFee), 0) + bookL.reduce((a, e) => a + n(e.fee), 0);
+    const store = Math.round(n(P.spent) * 1e6);
+    return { n: reqs.length, requested, waiting, paid, paidN: paidL.length, book, bookN: bookL.length, charges, back, store, spent: paid + book + charges - back + store };
+  },
+  // A project's real spending in millions (the unit of val and bud).
+  projSpentM(p) { return p && p.id ? this.projectMoney(p.id).spent / 1e6 : 0; },
   // All money in and out as one list: confirmed invoice payments, paid requests and Finance's own entries.
   cashEntries() {
     const s = this.state, out = [];

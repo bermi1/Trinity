@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { PageHead, Btn, Pill, Empty } from '../../ui/kit';
+import { canShareFile } from '../../lib/htmlPdf';
 import { Reports, CashBook, CashChart, Periods } from './FinanceReports';
 import { Obligations } from './Obligations';
 import FloatPage, { Receipts } from './FloatPage';
@@ -51,7 +52,9 @@ function InvoiceRow({ i }) {
   const [paying, setPaying] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [err, setErr] = useState('');
+  const [dl, setDl] = useState('');
   const s = ST[i.st] || ST.sent;
+  const fetchPdf = async share => { if (dl) return; setDl(share ? 'share' : 'down'); setErr(''); const m = await (share ? i.share() : i.download()); setDl(''); if (m) setErr(m); };
   return (
     <li className={'fh-inv' + (i.sel ? ' is-open' : '') + (i.cancelled ? ' is-cancelled' : '')} data-invoice={i.id}>
       <button type="button" className="fh-inv-row" onClick={i.open} aria-expanded={i.sel} style={i.cancelled ? { opacity: 0.6 } : undefined}>
@@ -67,7 +70,9 @@ function InvoiceRow({ i }) {
             <p className="bi-ret" data-cancelled-note><b>Cancelled</b> · {i.cancelInfo.at}{i.cancelInfo.by ? ' · by ' + i.cancelInfo.by : ''} · Reason: {i.cancelInfo.reason}. It no longer counts as owed or in the reports; its number {i.no} stays used.</p>
           ) : null}
           <div className="fh-row">
-            <Btn kind="ghost" onClick={i.print}>Open PDF</Btn>
+            <Btn kind="dark" onClick={() => fetchPdf(false)} disabled={!!dl} data-download>{dl === 'down' ? 'Preparing PDF…' : '⬇ Download PDF'}</Btn>
+            {canShareFile() ? <Btn kind="ghost" onClick={() => fetchPdf(true)} disabled={!!dl} data-share>{dl === 'share' ? 'Preparing…' : 'Share PDF'}</Btn> : null}
+            <Btn kind="ghost" onClick={i.print}>Open</Btn>
             {i.canSign ? <Btn kind="dark" onClick={i.sign}>Sign &amp; stamp</Btn> : null}
             {i.st === 'draft' && i.signed ? <Btn kind="dark" onClick={i.send}>Mark as sent</Btn> : null}
             {i.needsSign && !i.canSign ? <span className="k-sub">Edited or new · waiting for signature</span> : null}

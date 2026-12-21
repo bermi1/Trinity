@@ -69,9 +69,8 @@ export function projectVals(s) {
   if (flow === 'brief') { N.text = 'Client Service sends the design brief to Creative.'; if (this.canCS()) N.brief = () => this.openModal('brief', { p: P.id }); }
   if (flow === 'design') {
     const done = briefs.filter(b => b.st === 'done').length; N.text = 'Creative is designing · ' + done + ' of ' + briefs.length + ' design(s) approved by the Creative Manager.'; N.goDesigns = () => this.setState({ pvTab: 'designs' }); if (this.canCS()) N.brief = () => this.openModal('brief', { p: P.id });
-    if (N.move && done < briefs.length) N.moveBlock = 'Approve every design first (' + (briefs.length - done) + ' open)';
   }
-  if (flow === 'proposal') { N.text = 'Designs approved. Client Service uploads the proposal; it then goes to Operations for the budget.'; if (this.canCS()) N.upload = (f, note) => this.uploadProposal(P.id, f, note); }
+  if (flow === 'proposal') { N.text = 'Client Service uploads the proposal (optional) and sends the project to Operations for the budget.'; if (this.canCS()) N.upload = (f, note) => this.uploadProposal(P.id, f, note); }
   if (flow === 'budget') {
     N.text = B.st === 'returned' ? 'Sent back: ' + B.note : 'Operations chooses the Project Manager and prepares the internal budget and the project value.';
     N.returned = B.st === 'returned';
@@ -95,7 +94,8 @@ export function projectVals(s) {
   const exec = flow === 'execution' || flow === 'closed';
   if (!['brief', 'design'].includes(flow)) V.newBrief = null;
   if (flow !== 'execution') V.addTask = null;
-  if (!exec) { V.reqMoney = null; if (V.money) V.money.invoice = null; }
+  // Money can be requested at any step: a project request before execution moves the project on (autoStart).
+  if (!exec && V.money) V.money.invoice = null;
   if (V.clientPart && !(P.val > 0)) V.clientPart.value = 'Set in the budget';
   // The budget as Operations prepared it (for those who see money).
   if (can.budget && B.lines) {
@@ -113,9 +113,11 @@ export function projectVals(s) {
     list: POS.map(poRow), canAdd: this.canPO() && POS.length > 0 && POS.length < 3, add: f => this.recordPO(P.id, f, POS.length),
     can: this.canPO(), save: f => this.recordPO(P.id, f, 0), early: !PO && flow === 'execution' };
   V.proposalFile = P.proposal ? { name: P.proposal.name, by: this.av(P.proposal.by).n, at: P.proposal.at, note: P.proposal.note || '', open: () => this.openDoc({ n: P.proposal.name, url: P.proposal.url, path: P.proposal.path }) } : null;
+  // Spending is worked out from the paid requests and the cash book (see projectMoney), never a stored total.
+  const PM = this.projectMoney(P.id), spentM = PM.spent / 1e6;
   if (can.budget && P.bud) {
-    const u = P.bud ? P.spent / P.bud : 0;
-    V.budget = { bud: this.fmtM(P.bud || 0), spent: this.fmtM(P.spent || 0), left: this.fmtM(Math.max(0, (P.bud || 0) - (P.spent || 0))), pct: Math.round(u * 100), over: u > 1 };
+    const u = P.bud ? spentM / P.bud : 0;
+    V.budget = { bud: this.fmtM(P.bud || 0), spent: this.fmtM(spentM), left: this.fmtM(Math.max(0, (P.bud || 0) - spentM)), pct: Math.round(u * 100), over: u > 1 };
   }
 
   // Tasks: the PM, the Operations Manager and the top see all; everyone else sees their own.
@@ -131,11 +133,14 @@ export function projectVals(s) {
   V.reqs = reqs.map(r => ({ id: r.id, what: this.reqWhat(r), who: this.av(r.who).n, amt: this.fmtT(r.amt), items: this.reqItemsView(r).map(x => x.text).join(' · '), status: this.moneyStatus(r), tone: this.reqTone(r),
     open: () => this.go('requests', { reqSel: r.id, reqFilter: 'all' }) }));
   V.reqsTitle = can.allReqs ? 'Money requests' : 'Your requests on this project';
+  // Totals for those who see the project's money: asked (not rejected or cancelled), paid, still waiting,
+  // and what was paid straight from the cash book for this project.
+  V.reqSum = (can.money || can.budget) && (PM.n || PM.bookN) ? { requested: this.fmtT(PM.requested), paid: this.fmtT(PM.paid), waiting: this.fmtT(PM.waiting), book: PM.bookN ? this.fmtT(PM.book) : '', spent: this.fmtT(PM.spent) } : null;
   V.reqMoney = () => this.openModal('reqProject', { p: P.id });
 
   if (can.money) {
     const inv = (s.invoices || []).filter(i => i.p === P.id), invoiced = inv.filter(i => i.st !== 'cancelled').reduce((a, b) => a + b.v, 0);
-    V.money = { val: this.fmtM(P.val), invoiced: this.fmtM(invoiced), margin: can.profit ? (P.val ? Math.round((P.val - Math.max(P.bud, P.spent)) / P.val * 100) : 0) + '%' : '',
+    V.money = { val: this.fmtM(P.val), invoiced: this.fmtM(invoiced), margin: can.profit ? (P.val ? Math.round((P.val - Math.max(P.bud, spentM)) / P.val * 100) : 0) + '%' : '',
       invoices: inv.map(i => ({ id: i.id, v: this.fmtM(i.v), st: i.st, due: i.due })), invoice: () => this.openModal('invoice', { p: P.id }) };
   }
   // Activity: what each department added, newest first, plus notes people log on the project.

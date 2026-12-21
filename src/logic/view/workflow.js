@@ -42,20 +42,20 @@ export function pageVals(s, IC, ST, narrow) {
   const vis = this.visibleProjects(), seeMoney = ['ceo','gm','finance'].includes(s.role || 'ceo') || this.isManagerOf('operations');
   V.projMoney = seeMoney;
   V.projChips = [['all','All'],['on','On track'],['risk','At risk'],['late','Delayed'],['done','Completed']].map(([k,l]) => ({l:l + ' · ' + (k === 'all' ? vis.length : vis.filter(p => p.st === k).length), on:() => this.setState({projFilter:k}), bg:pf === k ? '#2B1459' : '#fff', c:pf === k ? '#fff' : '#17152A', bd:pf === k ? '#2B1459' : '#E8E4EF'}));
-  V.projRows = vis.filter(p => pf === 'all' || p.st === pf).map(p => { const pm = this.av(p.pm), u = p.bud ? p.spent / p.bud : 0; return Object.assign({id:p.id, name:p.name, client:p.client, pmName:pm.n, pmC:pm.c, pmI:pm.i, prog:p.prog + '%', progW:p.prog + '%', progC:ST[p.st].c, used:Math.round(u*100) + '%', usedC:u > 1 ? '#B23A46' : u > .85 ? '#8A6414' : '#17152A', val:this.fmtM(p.val), due:p.due, ev:eventLine(p), on:() => this.go('project',{projectId:p.id})}, pill([ST[p.st].l, ST[p.st].bg, ST[p.st].fg])); });
+  V.projRows = vis.filter(p => pf === 'all' || p.st === pf).map(p => { const pm = this.av(p.pm), u = p.bud ? this.projSpentM(p) / p.bud : 0; return Object.assign({id:p.id, name:p.name, client:p.client, pmName:pm.n, pmC:pm.c, pmI:pm.i, prog:p.prog + '%', progW:p.prog + '%', progC:ST[p.st].c, used:Math.round(u*100) + '%', usedC:u > 1 ? '#B23A46' : u > .85 ? '#8A6414' : '#17152A', val:this.fmtM(p.val), due:p.due, ev:eventLine(p), on:() => this.go('project',{projectId:p.id})}, pill([ST[p.st].l, ST[p.st].bg, ST[p.st].fg])); });
   V.projEmpty = V.projRows.length === 0;
   V.newProject = () => this.openModal('project');
 
   // Project detail
   const P = this.proj(s.projectId);
   if (P.id) {
-    const pm = this.av(P.pm), u = P.bud ? P.spent / P.bud : 0;
+    const pm = this.av(P.pm), spentM = this.projSpentM(P), u = P.bud ? spentM / P.bud : 0;
     const ptasks = s.tasks.filter(t => t.p === P.id);
-    V.P = Object.assign({id:P.id, name:P.name, client:P.client, pmName:pm.n, due:P.due, prog:P.prog + '%', val:this.fmtM(P.val), margin:(P.val ? Math.round((P.val - Math.max(P.bud, P.spent)) / P.val * 100) : 0) + '%',
+    V.P = Object.assign({id:P.id, name:P.name, client:P.client, pmName:pm.n, due:P.due, prog:P.prog + '%', val:this.fmtM(P.val), margin:(P.val ? Math.round((P.val - Math.max(P.bud, spentM)) / P.val * 100) : 0) + '%',
       stageLabel:'Stage ' + this.stageOf(P) + ' of ' + this.STAGES.length + ' · ' + this.STAGES[this.stageOf(P) - 1],
       stages:this.STAGES.map((l,i) => ({l, col:i + 1 < this.stageOf(P) || P.st === 'done' ? '#2B1459' : i + 1 === this.stageOf(P) ? '#B49A5A' : '#EDE9F3', c:i + 1 === this.stageOf(P) ? '#17152A' : '#6E6A7C', fw:i + 1 === this.stageOf(P) ? 700 : 500})),
-      spent:this.fmtM(P.spent), bud:this.fmtM(P.bud), remaining:this.fmtM(Math.max(0, P.bud - P.spent)), over:P.spent > P.bud, overBy:this.fmtM(P.spent - P.bud), spentW:Math.min(100, u*100) + '%', barC:u > 1 ? '#D9535F' : '#2B1459', usedPct:Math.round(u*100) + '% used',
-      profit:this.fmtM(P.val - Math.max(P.bud, P.spent)), invoiced:this.fmtM(s.invoices.filter(i => i.p === P.id && i.st !== 'cancelled').reduce((a,b) => a + b.v, 0)),
+      spent:this.fmtM(spentM), bud:this.fmtM(P.bud), remaining:this.fmtM(Math.max(0, P.bud - spentM)), over:spentM > P.bud, overBy:this.fmtM(spentM - P.bud), spentW:Math.min(100, u*100) + '%', barC:u > 1 ? '#D9535F' : '#2B1459', usedPct:Math.round(u*100) + '% used',
+      profit:this.fmtM(P.val - Math.max(P.bud, spentM)), invoiced:this.fmtM(s.invoices.filter(i => i.p === P.id && i.st !== 'cancelled').reduce((a,b) => a + b.v, 0)),
       tasks:ptasks.map(t => { const a = this.av(t.who), m = this.tst(t.st); return {t:t.t, who:a.n, due:t.due, stl:m[0], stbg:m[1], stfg:m[2], done:t.st === 'done', chkBg:t.st === 'done' ? '#2E9B63' : '#fff', chkBd:t.st === 'done' ? '#2E9B63' : '#D5CFE0', td:t.st === 'done' ? 'line-through' : 'none', toggle:() => this.setState(x => ({tasks:x.tasks.map(y => y.id === t.id ? Object.assign({}, y, {st:y.st === 'done' ? 'prog' : 'done'}) : y)}))}; }),
       tasksEmpty:ptasks.length === 0, openCount:ptasks.filter(t => t.st !== 'done').length + ' open',
       reqs:this.visibleReqs(s).filter(r => r.p === P.id).map(r => Object.assign({id:r.id, who:this.av(r.who).n, amt:this.fmtT(r.amt), cat:r.cat, items:this.reqItemsView(r).map(x => x.text).join(' · '), on:() => this.go('requests',{reqSel:r.id, reqFilter:'all'})}, pill(this.rst(r)))),
@@ -110,7 +110,7 @@ export function pageVals(s, IC, ST, narrow) {
   // A request opened on purpose (row tap, "Open the request", a notification) is scrolled into view once.
   V.reqFocus = s.reqFocus || null; V.reqFocusDone = () => { if (this.state.reqFocus) this.setState({reqFocus:null}); };
   if (sel) {
-    const rp = this.proj(sel.p), ru = rp.bud ? rp.spent / rp.bud : 0, after = rp.bud ? (rp.spent + sel.amt/1e6) / rp.bud : 0;
+    const rp = this.proj(sel.p), rsp = this.projSpentM(rp), ru = rp.bud ? rsp / rp.bud : 0, after = rp.bud ? (rsp + sel.amt/1e6) / rp.bud : 0;
     const ppl = [0,1,2,3,4,5].map(i => this.approverAt(sel, i));
     const chain = this.CHAIN.map((l,i) => {
       let st = i < sel.step ? 'done' : i === sel.step ? 'cur' : 'todo';

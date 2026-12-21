@@ -7,6 +7,10 @@
 //   approval   the GM approves, then Management (either can send it back with a reason)
 //   execution  heads and the PM assign tasks; people finish them with a short report, routed up
 //   closed     the PM closes it when every task is done
+// Only the money steps are firm (budget, approval, PO, invoices, requests). Brief, Design and Proposal are
+// optional paperwork: the designs need not all be approved to move on, the proposal file is optional, and a
+// project still at one of them moves itself to execution once a project request, an invoice or a PO shows
+// the work is under way (see autoStart).
 // Mixed into TrinityApp, so `this` is the app.
 import { dayKey } from './seed';
 
@@ -121,18 +125,29 @@ export const flowMethods = {
       if (cs && cs !== this.me().k) this.remind(cs, 'Designs approved: upload the proposal · ' + p.client, 'project', 'fileText', p.name);
     }
   },
+  // The proposal file is optional: without one the project goes on to Operations for the budget all the same.
   async uploadProposal(pid, file, note) {
     const p = this.state.projects.find(x => x.id === pid); if (!p) return 'Project not found';
     if (!this.canCS()) return 'Client Service uploads the proposal';
     if (this.flowOf(p) !== 'proposal') return 'The proposal comes after the designs are approved';
-    if (!file) return 'Attach the proposal file';
-    let info; try { info = await this.storeFile(file); } catch (e) { return 'Upload failed · ' + (e.message || e); }
-    const c = this.stepNote(pid, 'budget', 'Proposal uploaded · ' + file.name + ' · sent to Operations for the budget', note);
-    this.setProject(pid, { flow: 'budget', proposal: Object.assign({ by: this.me().k, at: dayKey(0), note: c }, info) });
+    let info = null;
+    if (file) { try { info = await this.storeFile(file); } catch (e) { return 'Upload failed · ' + (e.message || e); } }
+    const c = this.stepNote(pid, 'budget', (file ? 'Proposal uploaded · ' + file.name : 'No proposal file') + ' · sent to Operations for the budget', note);
+    this.setProject(pid, Object.assign({ flow: 'budget' }, info ? { proposal: Object.assign({ by: this.me().k, at: dayKey(0), note: c }, info) } : {}));
     const om = this.managerOf('operations');
     if (om && om !== this.me().k) this.remind(om, 'Budget needed: choose the PM and prepare the internal budget · ' + p.client, 'project', 'wallet', p.name + (c ? ' · ' + c : ''));
-    this.toast('Proposal uploaded · sent to Operations for the budget');
+    this.toast((file ? 'Proposal uploaded' : 'Moved on') + ' · sent to Operations for the budget');
     return '';
+  },
+  // Work under way proves the paperwork steps: a project still at Brief, Design or Proposal moves itself to
+  // execution when a project request, an invoice or a PO is made on it. Budget and Approval are left alone
+  // (they set the value and the budget). Returns true when it moved.
+  autoStart(pid, why) {
+    const p = pid && this.state.projects.find(x => x.id === pid); if (!p) return false;
+    if (!['brief', 'design', 'proposal'].includes(this.flowOf(p))) return false;
+    this.pnote(pid, ['Moved to Execution automatically', why, 'earlier steps skipped'].filter(Boolean).join(' · '), { step: 'execution', auto: true });
+    this.setProject(pid, { flow: 'execution' });
+    return true;
   },
 
   // The internal budget can also be attached as a file (Excel or PDF prepared by Operations).
@@ -199,8 +214,9 @@ export const flowMethods = {
   },
 
   // "Move to <next step>" from the project page, with an optional comment. Brief and Design can be moved
-  // by hand (a brief given in a meeting, designs done outside the system); the later steps keep their
-  // own action, because each needs something (the proposal file, the budget, the approvals, tasks done).
+  // by hand (a brief given in a meeting, designs done outside the system, or not every design approved yet:
+  // open designs stay open); the later steps keep their own action (the proposal step, the budget, the
+  // approvals, tasks done).
   flowNext(p) { const i = FLOW.indexOf(this.flowOf(p)); return i >= 0 && i < FLOW.length - 1 ? FLOW[i + 1] : ''; },
   canMoveOn(p) {
     const f = this.flowOf(p);
@@ -219,10 +235,6 @@ export const flowMethods = {
     if (f === 'approval') return this.approveBudget(pid, comment);
     if (f === 'execution') return this.closeProject(pid, comment);
     if (!this.canMoveOn(p)) return f === 'brief' ? 'Client Service moves the project to Design' : 'Client Service or the Creative Manager moves the project to Proposal';
-    if (f === 'design') {
-      const open = this.state.tasks.filter(t => t.kind === 'brief' && t.p === pid && t.st !== 'done').length;
-      if (open) return open + ' design(s) not approved yet';
-    }
     const c = this.stepNote(pid, to, '', comment);
     this.setProject(pid, { flow: to });
     const sub = p.name + (c ? ' · ' + c : '') + ' · by ' + this.me().n;
@@ -253,6 +265,7 @@ export const flowMethods = {
     list[i] = po;
     this.setProject(pid, { pos: list, po: list[0] });
     this.pnote(pid, 'Purchase order received · ' + po.no + (po.vendor ? ' · vendor no. ' + po.vendor : ''));
+    this.autoStart(pid, 'PO ' + po.no + ' received');
     [this.ROLES.finance.k, this.ROLES.ceo.k, p.pm].filter((k, i, a) => k && k !== this.me().k && a.indexOf(k) === i)
       .forEach(k => this.remind(k, 'PO received · ' + p.client, 'project', 'fileText', po.no + ' · ' + p.name + (k === this.ROLES.finance.k ? ' · ready to invoice' : '')));
     this.toast('Purchase order saved · ' + po.no);
