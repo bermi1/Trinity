@@ -64,6 +64,9 @@ describe('Job cards', () => {
 
   it('editing a stamped card takes the stamp off; one step back undoes a mistake', () => {
     const a = withProject(app('finance'));
+    const G = a.navGroups('finance');
+    expect(G[0][1].map(i => i[0])).toEqual(['float', 'requests', 'finance']);
+    expect(G[1][1].some(i => i[0] === 'jobcards')).toBe(true);
     const r = a.newJobCard({ p: PRJ.id });
     expect(a.stampJobCard(r.id)).toBe('');
     expect(a.saveJobCard(r.id, { lines: [{ desc: 'Music', qty: '1', st: 'Done' }] })).toBe('');

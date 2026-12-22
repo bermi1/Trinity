@@ -561,7 +561,9 @@ export default class TrinityApp extends Logic {
     if (pjIn || ['ceo','gm','pa','creative','clientservice'].includes(role) || (role === 'staff' && ['creative','clientservice'].includes(pjK))) G = G.map(([t, items, more], gi) => [t, gi === 0 && !items.some(i => i[0] === 'printjobs') ? (pjIn ? [['printjobs', 'Printing desk', 'printer', (s.printJobs || []).filter(j => j.who === this.me().k && j.st === 'new').length], ...items] : [...items.slice(0, 2), ['printjobs', 'Printing desk', 'printer'], ...items.slice(2)]) : items, more]);
     // Job cards: after a project or an invoice, the card the client signs before payment. Next to Invoices / Projects.
     if (this.canJobCards() && !G.some(g => g[1].some(i => i[0] === 'jobcards'))) {
-      const hit = g => ['finance', 'invoices', 'projects'].map(k => g[1].findIndex(i => i[0] === k)).find(x => x >= 0);
+      // Finance keeps its three money items: job cards sit in her day, after My work.
+      const keys = role === 'finance' ? ['today'] : ['finance', 'invoices', 'projects'];
+      const hit = g => keys.map(k => g[1].findIndex(i => i[0] === k)).find(x => x >= 0);
       const gi = [G.findIndex(g => !g[2] && hit(g) != null), G.findIndex(g => hit(g) != null)].find(x => x >= 0);
       const jcN = (s.jobCards || []).filter(j => j.st === 'signed').length;
       if (gi != null) G = G.map((g, k) => { if (k !== gi) return g; const at = hit(g); return [g[0], [...g[1].slice(0, at + 1), ['jobcards', 'Job cards', 'clipboard', jcN], ...g[1].slice(at + 1)], g[2]]; });
