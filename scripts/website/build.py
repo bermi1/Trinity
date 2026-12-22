@@ -146,7 +146,7 @@ def build():
     svc = ''.join(f'<a class="svc rv" href="{{R}}services/#{s["id"]}"><figure><img src="{{R}}assets/{s["img"]}" alt="" loading="lazy"></figure>'
                   f'<div><h3>{e(s["t"])}</h3><p>{e(s["p"])}</p></div></a>' for s in SERVICES)
     home = f'''<section class="hero">
-<video class="reel" muted loop playsinline preload="none" poster="{{R}}assets/video/reel-poster.webp" data-src="{{R}}assets/video/reel.mp4" aria-hidden="true"></video>
+<img class="hero-img" src="{{R}}assets/kilimo-hall.webp" alt="" aria-hidden="true" fetchpriority="high">
 <div class="shade" aria-hidden="true"></div>
 <div class="wrap hcopy">
 <p class="label">Events · Exhibitions · Branding</p>
@@ -154,13 +154,10 @@ def build():
 <p class="lead">{e(SUMMARY)}</p>
 <div class="btns"><a class="btn gold" href="{{R}}work/">See our work{ARROW}</a><a class="btn ghost" href="{WA_LINK}" rel="noopener">WhatsApp us</a></div>
 </div>
-<button class="play" id="reelBtn" aria-label="Pause the video" aria-pressed="false"><span></span></button>
 </section>
-{proof()}
 <section class="sec" id="work">
-<div class="wrap">{head('Selected work', 'Recent projects', 'work/', 'All work')}</div>
-<div class="strip-wrap"><div class="strip" id="strip">{strip}</div>
-<div class="wrap strip-ctl"><button class="sbtn" data-dir="-1" aria-label="Previous projects">{ARROW}</button><button class="sbtn" data-dir="1" aria-label="Next projects">{ARROW}</button></div></div>
+<div class="wrap">{head('Selected work', 'Recent projects', 'work/', 'All work')}
+<div class="tiles">{''.join(card(w, 'tile') for w in WORK[:6])}</div></div>
 </section>
 <section class="sec alt" id="services">
 <div class="wrap">{head('What we do', 'Four services, one crew', 'services/', 'All services')}
@@ -169,22 +166,6 @@ def build():
 <section class="sec" id="clients">
 <div class="wrap">{head('Trusted by', 'Brands and institutions we work for', 'clients/', 'All clients')}
 {logos(10)}</div>
-</section>
-<section class="sec about-teaser">
-<div class="wrap split">
-<figure class="rv"><img src="{{R}}assets/chan-3.webp" alt="Trinity Mark crew at the Celebrate Africa booth" loading="lazy"></figure>
-<div class="rv"><p class="label">Who we are</p><h2>From the first idea to the last guest out.</h2>
-<p>Trinity Mark Solutions is a Dar es Salaam events and brand experience company. We plan, design, print, build and run live moments for banks, brands, government and civil society, with our own ambassadors, ushers and production crews.</p>
-<a class="more" href="{{R}}about/">About Trinity{ARROW}</a></div>
-</div>
-</section>
-<section class="profile-band">
-<div class="wrap">
-<div class="pmark" aria-hidden="true"><div class="logo3d" data-logo3d></div></div>
-<div class="rv"><p class="label">Company profile</p><h2>Everything about Trinity, in one PDF.</h2>
-<p>Services, recent work and clients, ready to share with your team.</p>
-<a class="btn gold" href="{{R}}assets/trinity-mark-profile.pdf" download>Download the profile (PDF)</a></div>
-</div>
 </section>
 {cta()}'''
     pages.append(page('', 'Trinity Mark Solutions | Events, exhibitions and branding in Tanzania',

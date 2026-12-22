@@ -302,3 +302,12 @@ p{margin:0 0 1em;color:var(--muted)}
 .case-hero .shade{background:linear-gradient(180deg,rgba(11,20,38,.65) 0%,rgba(11,20,38,0) 28%),linear-gradient(0deg,rgba(11,20,38,1) 0%,rgba(11,20,38,.55) 34%,rgba(11,20,38,0) 64%)}
 .wa{background:#0F7B47}
 .wa:hover{background:#0C6A3D}
+
+/* calm pass: still hero photo, softer motion */
+.hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;filter:brightness(.6) saturate(.9)}
+.hero{max-height:900px}
+.js .rv{transform:translate3d(0,12px,0);transition:opacity 1s ease,transform 1s var(--ease)}
+.frame:hover img,.tile:hover img{transform:scale(1.025)}
+.svc:hover{transform:none}
+.sec{padding:clamp(64px,8vw,104px) 0}
+.logos>span{min-width:0}
