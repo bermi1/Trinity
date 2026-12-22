@@ -378,3 +378,14 @@ p{margin:0 0 1em;color:var(--muted)}
 .leaders{display:flex;flex-wrap:wrap;justify-content:center;gap:28px}
 .leader{flex:0 1 300px;text-align:center}
 @media (max-width:600px){.leaders{gap:14px}.leader{flex:0 1 calc(50% - 7px)}.leader h3{font-size:16px}.leader p{font-size:11px;letter-spacing:.12em}}
+/* Instagram films: poster first, Instagram player on tap */
+.films{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.film{margin:0}
+.film-play,.film iframe{display:block;width:100%;aspect-ratio:9/14;border:0;border-radius:var(--r);background:var(--surface);overflow:hidden;position:relative;padding:0;cursor:pointer}
+.film-play img{width:100%;height:100%;object-fit:cover;filter:brightness(.72);transition:filter .4s,transform .6s}
+.film-play:hover img{filter:brightness(.85);transform:scale(1.03)}
+.film-mark{position:absolute;inset:0;display:grid;place-items:end center;padding-bottom:22%;color:var(--gold);font-size:12px;letter-spacing:.2em;text-transform:uppercase;background:linear-gradient(160deg,#1A345F,#0B1426)}
+.film-play .play{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;display:grid;place-items:center;background:rgba(196,171,110,.92);color:#0B1426}
+.film figcaption{margin-top:10px;font-size:13.5px;opacity:.8}
+@media (max-width:1020px){.films{grid-template-columns:1fr 1fr}}
+@media (max-width:600px){.films{gap:12px}}

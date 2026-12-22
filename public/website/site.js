@@ -54,3 +54,15 @@
       : 'https://wa.me/' + f.dataset.wa + '?text=' + text;
   });
 })();
+
+// Instagram films: load the player only when someone taps play.
+document.querySelectorAll('.film-play').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var f = document.createElement('iframe');
+    f.src = 'https://www.instagram.com/reel/' + b.dataset.reel + '/embed/';
+    f.title = b.getAttribute('aria-label').replace('Play the ', '');
+    f.allow = 'autoplay; encrypted-media; fullscreen';
+    f.setAttribute('allowfullscreen', '');
+    b.replaceWith(f);
+  });
+});
