@@ -10,7 +10,7 @@ ADDRESS = '26 Hekima Street, Dar es Salaam, Tanzania'
 INSTAGRAM = 'https://www.instagram.com/trinity_mark__solutions_/'
 BRAND_LINE = 'We build the moments people remember.'
 HERO_H1 = 'Events, exhibitions and branding, built end to end.'
-HERO_LEAD = 'We plan, design, print, build and run live moments for Tanzania’s banks, brands and institutions, with our own crews.'
+HERO_LEAD = 'From the first concept to the last guest out, one Trinity team plans, designs, prints, builds and runs it for Tanzania’s banks, brands and institutions.'
 MOTTO = 'Turning ideas into impactful experiences.'
 SUMMARY = ('Events, exhibitions, branding and activations for Tanzania’s banks, brands and institutions, '
            'designed and built by our own crews.')
@@ -33,7 +33,7 @@ WORK = [
        facts=[('Year', '2026'), ('Format', 'Open-air, full day'), ('Scope', 'Stage, branding, programme')]),
   dict(slug='kilimo-sasa-launch-2026', t='Imbeju Kilimo Sasa Launch', client='CRDB Bank Foundation & Rabo Foundation', y='2026',
        where='Dar es Salaam', kind='Launch & smart registration',
-       imgs=['kilimo-hall.webp', 'kilimo-stage.webp', 'kilimo-registration.webp'],
+       imgs=['kilimo-hall.webp', 'kilimo-stage.webp', 'kilimo-registration.webp'], cover='kilimo-registration.webp',
        brief='Launch an agriculture programme to partners and farmers, with every guest registered quickly and the room telling the farmers’ story.',
        built=['A white stage with a full LED wall, podium and partner backdrops', 'QR self check-in kiosk and branded registration desk',
               'A chandelier ballroom dressed with banquet tables', 'Farmer-story backdrops around the room'],
@@ -90,13 +90,13 @@ WORK = [
 ]
 
 SERVICES = [
-  dict(id='events', t='Events & conferences', img='setup-tables.webp', short='Launches, AGMs, ceremonies',
+  dict(id='events', t='Events & conferences', img='kilimo-hall.webp', chip='setup-hall.webp', short='Launches, AGMs, ceremonies',
        p='Conferences, AGMs, launches and ceremonies. We plan the programme, build the stage, run sound and protocol, and look after every guest.'),
-  dict(id='exhibitions', t='Exhibitions & stands', img='chan-3.webp', short='Booths and pavilions',
+  dict(id='exhibitions', t='Exhibitions & stands', img='chan-3.webp', chip='chan-3.webp', short='Booths and pavilions',
        p='Booths, pavilions and branded stands designed for heavy footfall, built in-house and installed on time.'),
-  dict(id='branding', t='Branding & printing', img='supacup-setup.webp', short='Arches, walls, stadium wraps',
+  dict(id='branding', t='Branding & printing', img='supacup-setup.webp', chip='bonanza-1.webp', short='Arches, walls, stadium wraps',
        p='Stadium wraps, backdrops, arches, signage and lit brand walls, printed and fitted by our own crews.'),
-  dict(id='activations', t='Brand activations', img='supacup-ushers.webp', short='Ushers, ambassadors, fan zones',
+  dict(id='activations', t='Brand activations', img='supacup-ushers.webp', chip='supercup-2.webp', short='Ushers, ambassadors, fan zones',
        p='Roadshows, fan zones and staff days, with trained ambassadors, ushers and hostesses who represent your brand.'),
 ]
 
@@ -104,6 +104,18 @@ CLIENT_LOGOS = [('CRDB Bank','crdb'),('Huawei','huawei'),('Tecno Mobile','tecno'
   ('NBC Bank','nbc'),('Tanzania Commercial Bank','tcb'),('UNDP','undp'),('CAF African Nations Championship','caf-chan'),
   ('Government of Tanzania','government'),('KKKT','kkkt'),('Puma Energy','puma'),('Yara','yara'),('Jameson','jameson'),
   ("Jack Daniel's",'jack-daniels'),('Sayona','sayona'),('Raha','raha'),('WeFarm','wefarm'),('TMX','tmx'),('Darling','darling')]
+
+LEADERS = [
+  dict(n='Thadeo Trazias', r='Managing Director', img='lead-thadeo.webp'),
+  dict(n='Godfrey Maxmillian', r='General Manager', img='lead-godfrey.webp'),
+]
+
+WHY = [
+  ('One accountable team', 'We plan, design, build and run it, so you deal with one partner from the brief to the breakdown.'),
+  ('Built in-house', 'Our own printing, fabrication and equipment keep quality and timing in our hands.'),
+  ('Live and digital', 'We pair the moment in the room with digital touches, from QR check-in to content for your channels.'),
+  ('Ready for scale', 'From a branch launch to a national stadium, backed by our own equipment and trusted banking partners.'),
+]
 
 TEAM = [
   dict(t='Brand ambassadors', img='chan-1.webp', p='Trained teams who represent your brand and talk to your audience.'),

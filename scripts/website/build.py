@@ -116,7 +116,7 @@ def head(label, h2, link=None, linktext=None):
 
 
 def card(w, cls='frame'):
-    return (f'<a class="{cls} rv" href="{{R}}work/{w["slug"]}/"><figure><img src="{{R}}assets/{w["imgs"][0]}" '
+    return (f'<a class="{cls} rv" href="{{R}}work/{w["slug"]}/"><figure><img src="{{R}}assets/{w.get("cover", w["imgs"][0])}" '
             f'alt="{e(w["t"])}" loading="lazy"></figure><div class="cap"><span class="meta">{e(w["kind"])} · {w["y"]}</span>'
             f'<b>{e(w["t"])}</b><span class="cl">{e(w["client"])}</span></div></a>')
 
@@ -146,26 +146,27 @@ def build():
     svc = ''.join(f'<a class="svc rv" href="{{R}}services/#{s["id"]}"><figure><img src="{{R}}assets/{s["img"]}" alt="" loading="lazy"></figure>'
                   f'<div><h3>{e(s["t"])}</h3><p>{e(s["p"])}</p></div></a>' for s in SERVICES)
     home = f'''<section class="hero">
-<img class="hero-img" src="{{R}}assets/kilimo-hall.webp" alt="" aria-hidden="true" fetchpriority="high">
+<img class="hero-img" src="{{R}}assets/kilimo-hall.webp" srcset="{{R}}assets/kilimo-hall-640.webp 640w, {{R}}assets/kilimo-hall.webp 1325w" sizes="100vw" alt="" aria-hidden="true" fetchpriority="high">
 <div class="shade" aria-hidden="true"></div>
 <div class="wrap hcopy">
 <p class="label">Dar es Salaam, Tanzania</p>
 <h1>{e(HERO_H1)}</h1>
 <p class="lead">{e(HERO_LEAD)}</p>
 <div class="btns"><a class="btn gold" href="{{R}}work/">See our work{ARROW}</a><a class="btn ghost" href="{WA_LINK}" rel="noopener">WhatsApp us</a></div>
+<p class="trusted">Trusted by CRDB Bank, Huawei, Halotel, NBC, UNDP and KKKT</p>
 </div>
 </section>
-<section class="glance" aria-label="What Trinity does"><div class="wrap">{''.join(f'<a href="{{R}}services/#{s_["id"]}"><img src="{{R}}assets/{s_["img"]}" alt="" loading="lazy"><span><b>{e(s_["t"])}</b><small>{e(s_["short"])}</small></span></a>' for s_ in SERVICES)}</div></section>
+<section class="glance" aria-label="What Trinity does"><div class="wrap">{''.join(f'<a href="{{R}}services/#{s_["id"]}"><img src="{{R}}assets/{s_["chip"]}" alt="" loading="lazy"><span><b>{e(s_["t"])}</b><small>{e(s_["short"])}</small></span></a>' for s_ in SERVICES)}</div></section>
 <section class="sec" id="work">
 <div class="wrap">{head('Selected work', 'Recent projects', 'work/', 'All work')}
 <div class="tiles">{''.join(card(w, 'tile') for w in [x for x in WORK if not x.get('soft')][:6])}</div></div>
 </section>
-<section class="sec alt" id="services">
-<div class="wrap">{head('What we do', 'Four services, one crew', 'services/', 'All services')}
-<div class="svcs">{svc}</div></div>
+<section class="sec alt" id="why">
+<div class="wrap">{head('Why Trinity', 'One partner from the brief to the breakdown', 'about/', 'About us')}
+<div class="why">{''.join(f'<div class="rv"><b>{e(a)}</b><p>{e(b)}</p></div>' for a, b in WHY)}</div></div>
 </section>
 <section class="sec" id="clients">
-<div class="wrap">{head('Trusted by', 'Brands and institutions we work for', 'clients/', 'All clients')}
+<div class="wrap">{head('Clients', 'Brands and institutions we work for', 'clients/', 'All clients')}
 {logos(10)}</div>
 </section>
 {cta()}'''
@@ -207,7 +208,7 @@ def build():
 <div><p class="label">0{k+1}</p><h2>{e(s["t"])}</h2><p>{e(s["p"])}</p><a class="more" href="{{R}}contact/">Ask about {e(s["t"].lower())}{ARROW}</a></div></article>'''
                    for k, s in enumerate(SERVICES))
     steps = ''.join(f'<li class="rv"><b>{e(a)}</b><span>{e(b)}</span></li>' for a, b in STEPS)
-    body = f'''<section class="phero"><div class="wrap"><p class="label">Services</p><h1>Four services, one crew.</h1>
+    body = f'''<section class="phero"><div class="wrap"><p class="label">Services</p><h1>Everything your event needs, under one roof.</h1>
 <p class="lead">We design, print, build and run it ourselves, so one team answers for the whole event.</p></div></section>
 <section class="sec tight"><div class="wrap srows">{rows}</div></section>
 <section class="sec alt"><div class="wrap">{head('How we work', 'Four steps from brief to show day')}<ol class="steps">{steps}</ol></div></section>{cta()}'''
@@ -222,16 +223,17 @@ def build():
                       'Clients of Trinity Mark Solutions include CRDB Bank, Huawei, Tecno, Halotel, Absa, NBC, UNDP, KKKT, Puma Energy and Yara.',
                       body, active='clients/'))
     # ---------- About ----------
+    leaders = ''.join(f'<div class="leader rv"><figure><img src="{{R}}assets/{l["img"]}" alt="{e(l["n"])}, {e(l["r"])}, Trinity Mark Solutions" loading="lazy"></figure><h3>{e(l["n"])}</h3><p>{e(l["r"])}</p></div>' for l in LEADERS)
     team = ''.join(f'<div class="person rv"><figure><img src="{{R}}assets/{t["img"]}" alt="{e(t["t"])} at a Trinity event" loading="lazy"></figure><h3>{e(t["t"])}</h3><p>{e(t["p"])}</p></div>' for t in TEAM)
     body = f'''<section class="phero"><div class="wrap"><p class="label">About Trinity</p><h1>{e(BRAND_LINE)}</h1>
 <p class="lead">{e(MOTTO)}</p></div></section>
 <section class="sec tight"><div class="wrap split">
 <div class="rv"><h2>Who we are</h2>
-<p>Trinity Mark Solutions is an events and brand experience company based in Dar es Salaam. We turn strategic ideas into live moments that people remember, for banks, brands, government institutions and civil society.</p>
-<p>We also advise on communication and go-to-market, and our supply arm sources branded goods and materials through trusted partners.</p></div>
+<p>Trinity Mark Solutions is an events and brand experience company in Dar es Salaam. We turn a brief into a live moment people remember, for banks, brands, government and civil society.</p>
+<p>One team handles the whole job: strategy and concept, design, printing and fabrication, the build, and the crews who run the day. Behind the events, we also advise on communication and go-to-market, and supply branded goods through trusted partners.</p></div>
 <figure class="rv"><img src="{{R}}assets/kinondoni-1.webp" alt="A launch evening set up by Trinity Mark" loading="lazy"></figure>
 </div></section>
-<section class="sec alt"><div class="wrap">{head('Our people', 'The crews who run the day')}<div class="team">{team}</div></div></section>
+<section class="sec alt"><div class="wrap">{head('Our leadership', 'The people behind every Trinity event')}<div class="leaders">{leaders}</div></div></section>
 <section class="sec"><div class="wrap">{head('How we work', 'Four steps from brief to show day')}<ol class="steps">{''.join(f'<li class="rv"><b>{e(a)}</b><span>{e(b)}</span></li>' for a, b in STEPS)}</ol></div></section>
 {cta()}'''
     pages.append(page('about/', 'About | Trinity Mark Solutions',
@@ -245,7 +247,7 @@ def build():
 <div class="two"><label>Your name<input name="name" autocomplete="name" required></label>
 <label>Organisation<input name="org" autocomplete="organization"></label></div>
 <div class="two"><label>Phone or email<input name="reach" required></label>
-<label>Event date<input name="date" type="date"></label></div>
+<label>Event date<input name="date" placeholder="e.g. 14 March 2027"></label></div>
 <label>What do you need?<select name="need"><option>Event or conference</option><option>Exhibition stand</option><option>Branding and printing</option><option>Brand activation</option><option>Something else</option></select></label>
 <label>Tell us more<textarea name="msg" rows="5" placeholder="Guests, venue, budget, anything you already know"></textarea></label>
 <div class="btns"><button class="btn gold" type="submit" name="via" value="wa">Send on WhatsApp</button><button class="btn ghost" type="submit" name="via" value="email">Send by email</button></div>
@@ -255,7 +257,6 @@ def build():
 <div><dt>Call or WhatsApp</dt><dd><a href="tel:{PHONE.replace(' ', '')}">{PHONE}</a><br><a href="tel:{PHONE_2.replace(' ', '')}">{PHONE_2}</a></dd></div>
 <div><dt>Email</dt><dd><a href="mailto:{EMAIL}">{EMAIL}</a></dd></div>
 <div><dt>Office</dt><dd>{e(ADDRESS)}</dd></div></dl>
-<div class="map"><iframe title="Map to the Trinity Mark office" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=Hekima+Street+Dar+es+Salaam&amp;output=embed"></iframe></div>
 <a class="more" href="https://www.google.com/maps/search/?api=1&amp;query=26+Hekima+Street+Dar+es+Salaam" rel="noopener">Open in Google Maps{ARROW}</a></aside>
 </div></section>'''
     pages.append(page('contact/', 'Contact | Trinity Mark Solutions',
