@@ -278,6 +278,7 @@ export default function ProjectView({ v }) {
           {P.reqMoney ? <Btn kind="ghost" onClick={P.reqMoney}>Request money</Btn> : null}
           {P.newBrief ? <Btn kind="ghost" onClick={P.newBrief}>Send design brief</Btn> : null}
           {P.money && P.money.invoice ? <Btn kind="ghost" onClick={P.money.invoice}>Create invoice</Btn> : null}
+          {P.jobCard ? <Btn kind="ghost" onClick={P.jobCard}>Make job card</Btn> : null}
         </div>
       </div>
 
@@ -348,6 +349,9 @@ export default function ProjectView({ v }) {
                   ))}
                 </ul>
               ) : <Empty>No money requests.</Empty>
+            ) : null}
+            {tab === 'jobcards' && P.jobCards ? (
+              P.jobCards.length ? <ul className="mr-list">{P.jobCards.map(j => <li key={j.id}><button type="button" onClick={j.open}><span><b>{j.no}</b><small>{j.date} · {j.lines} line{j.lines === 1 ? '' : 's'}</small></span><span className="mr-right"><span className="k-sub">{j.stepL}</span></span></button></li>)}</ul> : <Empty>No job card yet. After the work (or the invoice), make one for the client to sign.</Empty>
             ) : null}
             {tab === 'invoices' && P.money ? (
               P.money.invoices.length ? <ul className="mr-list">{P.money.invoices.map(i => <li key={i.id}><button type="button"><span><b>{i.id}</b><small>Due {i.due}</small></span><span className="mr-right"><b>{i.v}</b><span className="k-sub">{i.st}</span></span></button></li>)}</ul> : <Empty>No invoices yet.</Empty>

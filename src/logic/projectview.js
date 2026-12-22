@@ -4,6 +4,7 @@
 // Mixed into TrinityApp, so `this` is the app.
 import { ST } from './constants';
 import { tzTime } from './finance';
+import { JC_ST } from './jobCards';
 import { FLOW, FLOW_L, FLOW_OWNER, sumLines, eventFields, fmtDay } from './flow';
 
 export function projectVals(s) {
@@ -143,6 +144,12 @@ export function projectVals(s) {
     V.money = { val: this.fmtM(P.val), invoiced: this.fmtM(invoiced), margin: can.profit ? (P.val ? Math.round((P.val - Math.max(P.bud, spentM)) / P.val * 100) : 0) + '%' : '',
       invoices: inv.map(i => ({ id: i.id, v: this.fmtM(i.v), st: i.st, due: i.due })), invoice: () => this.openModal('invoice', { p: P.id }) };
   }
+  // Job cards on this project: the card the client signs after the work, before payment.
+  if (this.canJcOn && this.canJcOn(P)) {
+    const jcs = (s.jobCards || []).filter(j => j.p === P.id);
+    V.jobCards = jcs.map(j => ({ id: j.id, no: j.no, c: j.c, date: j.date, step: this.jcStep(j), stepL: JC_ST[this.jcStep(j)], lines: (j.lines || []).length, open: () => this.go('jobcards', { jcSel: j.id, jcFilter: 'all' }) }));
+    V.jobCard = exec ? () => this.startJobCard({ p: P.id }) : null;
+  }
   // Activity: what each department added, newest first, plus notes people log on the project.
   const ev = [];
   const lead = (s.leads || []).find(l => l.job === P.id);
@@ -169,7 +176,8 @@ export function projectVals(s) {
     ...(V.briefs ? [['designs', 'Designs', String(V.briefs.length)]] : []),
     ['tasks', can.allTasks ? 'Tasks' : 'My tasks', String(V.tasks.filter(t => !t.done).length)],
     ['money', can.allReqs ? 'Requests' : 'My requests', String(V.reqs.length)],
-    ...(V.money ? [['invoices', 'Invoices', String(V.money.invoices.length)]] : [])
+    ...(V.money ? [['invoices', 'Invoices', String(V.money.invoices.length)]] : []),
+    ...(V.jobCards ? [['jobcards', 'Job cards', String(V.jobCards.length)]] : [])
   ].map(([k, l, n]) => ({ k, l, n }));
   return { PV: V };
 }

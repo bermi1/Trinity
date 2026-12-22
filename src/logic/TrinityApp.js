@@ -33,6 +33,7 @@ import { reportChannel, reportingVals } from './reports';
 import { pettyMethods, pettyVals } from './petty';
 import { staffAskMethods, staffAskVals } from './staffAsks';
 import { printJobMethods, printJobVals } from './printJobs';
+import { jobCardMethods, jobCardVals } from './jobCards';
 import { briefingMethods, briefingVals } from './briefing';
 import { payrollMethods, payrollVals } from './payroll';
 
@@ -558,6 +559,15 @@ export default class TrinityApp extends Logic {
     // Printing desk: Printing's own job board (first for Printing); Creative, Client Service and Management can send jobs in.
     const pjK = this.deptOf(this.me().k), pjIn = role === 'production' || pjK === 'production';
     if (pjIn || ['ceo','gm','pa','creative','clientservice'].includes(role) || (role === 'staff' && ['creative','clientservice'].includes(pjK))) G = G.map(([t, items, more], gi) => [t, gi === 0 && !items.some(i => i[0] === 'printjobs') ? (pjIn ? [['printjobs', 'Printing desk', 'printer', (s.printJobs || []).filter(j => j.who === this.me().k && j.st === 'new').length], ...items] : [...items.slice(0, 2), ['printjobs', 'Printing desk', 'printer'], ...items.slice(2)]) : items, more]);
+    // Job cards: after a project or an invoice, the card the client signs before payment. Next to Invoices / Projects.
+    if (this.canJobCards() && !G.some(g => g[1].some(i => i[0] === 'jobcards'))) {
+      // Finance keeps its three money items: job cards sit in her day, after My work.
+      const keys = role === 'finance' ? ['today'] : ['finance', 'invoices', 'projects'];
+      const hit = g => keys.map(k => g[1].findIndex(i => i[0] === k)).find(x => x >= 0);
+      const gi = [G.findIndex(g => !g[2] && hit(g) != null), G.findIndex(g => hit(g) != null)].find(x => x >= 0);
+      const jcN = (s.jobCards || []).filter(j => j.st === 'signed').length;
+      if (gi != null) G = G.map((g, k) => { if (k !== gi) return g; const at = hit(g); return [g[0], [...g[1].slice(0, at + 1), ['jobcards', 'Job cards', 'clipboard', jcN], ...g[1].slice(at + 1)], g[2]]; });
+    }
     // Memos sit with each person's everyday pages, with a count of the ones waiting on them.
     const meK = this.me().k, memoN = (s.memos || []).filter(m => m.st !== 'done' && (m.who === meK || (!m.who && (m.to === meK || this.isManagerOf(m.dept))))).length;
     const dayGroup = role === 'finance' ? Math.max(0, G.findIndex(g => g[0] === 'My day')) : 0;
@@ -1054,4 +1064,4 @@ export default class TrinityApp extends Logic {
   rst(r) { if (r.st === 'rejected') return ['Rejected','#FBEDEE','#B23A46']; if (r.st === 'paid') return r.rec && r.rec.st === 'ok' ? ['Paid · accounted for','#E6F4EC','#1F7549'] : ['Paid · to account for','#E6F4EC','#1F7549']; if (r.st === 'approved') return ['Awaiting payment','#E9EFFA','#3559A8']; if (this.state && this.awaitingMe(r)) return ['Awaiting you','#FBF1DD','#8A6414']; return ['At ' + this.CHAIN[r.step],'#F1EEF6','#5A2FA8']; }
 }
 
-Object.assign(TrinityApp.prototype, { renderVals, pageVals, pageVals2, overlayVals, storeVals, todayVals, deptVals, crmVals, projectVals, financeVals, reportVals, homeVals, targetVals, teamVals, attendanceVals, myCheckinVals, memoVals, officeVals, reportingVals, pettyVals, floatVals, payVals, briefingVals, payrollVals, staffAskVals, printJobVals }, staffAskMethods, printJobMethods, storeMethods, floatMethods, adminMethods, todoMethods, deptMethods, crmMethods, projectMethods, financeMethods, reportMethods, officeMethods, reqFlowMethods, flowMethods, reportChannel, pettyMethods, briefingMethods, payrollMethods, targetMethods, teamMethods, attendanceMethods, memoMethods);
+Object.assign(TrinityApp.prototype, { renderVals, pageVals, pageVals2, overlayVals, storeVals, todayVals, deptVals, crmVals, projectVals, financeVals, reportVals, homeVals, targetVals, teamVals, attendanceVals, myCheckinVals, memoVals, officeVals, reportingVals, pettyVals, floatVals, payVals, briefingVals, payrollVals, staffAskVals, printJobVals, jobCardVals }, staffAskMethods, printJobMethods, jobCardMethods, storeMethods, floatMethods, adminMethods, todoMethods, deptMethods, crmMethods, projectMethods, financeMethods, reportMethods, officeMethods, reqFlowMethods, flowMethods, reportChannel, pettyMethods, briefingMethods, payrollMethods, targetMethods, teamMethods, attendanceMethods, memoMethods);

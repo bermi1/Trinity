@@ -565,6 +565,13 @@
 .fh-line small { font-size: 11px; color: #6E6A7C; font-weight: 600; }
 .fh-line-tot { align-self: center; justify-self: end; font-size: 14px; white-space: nowrap; }
 @media (max-width: 560px) { .fh-line { grid-template-columns: 1fr 1fr 1fr 30px; } .fh-rate { grid-column: span 3; } .fh-line-tot { grid-column: 1 / -1; } }
+.fh-line.jc-line { grid-template-columns: 140px 1fr 80px 120px 30px; }
+.jc-line select { width: 100%; height: 40px; border: 1.5px solid #E8E4EF; border-radius: 10px; padding: 0 8px; font: inherit; font-size: 14px; background: #fff; }
+@media (max-width: 560px) {
+  .fh-line.jc-line { grid-template-columns: 1fr 1fr 30px; }
+  .jc-line > label:nth-of-type(1) { grid-column: 1; grid-row: 2; } .jc-line > label:nth-of-type(3) { grid-column: 2; grid-row: 2; } .jc-line > .td-x, .jc-line > span { grid-column: 3; grid-row: 2; }
+  .jc-line > label:nth-of-type(4) { grid-column: 1 / -1; grid-row: 3; } .jc-line > label:nth-of-type(2) { grid-column: 1 / -1; grid-row: 4; }
+}
 .fh-addline { justify-self: start; border: 1.5px dashed #CBBFE3; background: #F7F3FD; color: #5A2FA8; border-radius: 10px; padding: 9px 14px; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
 .fh-sum { display: grid; gap: 6px; background: #F7F5FB; border-radius: 14px; padding: 14px 16px; margin: 6px 0 12px; font-size: 14px; }
 .fh-sum > div { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
