@@ -9,6 +9,8 @@ EMAIL = 'info@trinitymark.co.tz'
 ADDRESS = '26 Hekima Street, Dar es Salaam, Tanzania'
 INSTAGRAM = 'https://www.instagram.com/trinity_mark__solutions_/'
 BRAND_LINE = 'We build the moments people remember.'
+HERO_H1 = 'Events, exhibitions and branding, built end to end.'
+HERO_LEAD = 'We plan, design, print, build and run live moments for Tanzania’s banks, brands and institutions, with our own crews.'
 MOTTO = 'Turning ideas into impactful experiences.'
 SUMMARY = ('Events, exhibitions, branding and activations for Tanzania’s banks, brands and institutions, '
            'designed and built by our own crews.')
@@ -31,7 +33,7 @@ WORK = [
        facts=[('Year', '2026'), ('Format', 'Open-air, full day'), ('Scope', 'Stage, branding, programme')]),
   dict(slug='kilimo-sasa-launch-2026', t='Imbeju Kilimo Sasa Launch', client='CRDB Bank Foundation & Rabo Foundation', y='2026',
        where='Dar es Salaam', kind='Launch & smart registration',
-       imgs=['kilimo-stage.webp', 'kilimo-registration.webp', 'kilimo-hall.webp'],
+       imgs=['kilimo-hall.webp', 'kilimo-stage.webp', 'kilimo-registration.webp'],
        brief='Launch an agriculture programme to partners and farmers, with every guest registered quickly and the room telling the farmers’ story.',
        built=['A white stage with a full LED wall, podium and partner backdrops', 'QR self check-in kiosk and branded registration desk',
               'A chandelier ballroom dressed with banquet tables', 'Farmer-story backdrops around the room'],
@@ -50,19 +52,19 @@ WORK = [
        facts=[('Year', '2024'), ('City', 'Arusha'), ('Scope', 'Stage, branding, hostesses')]),
   dict(slug='kkkt-fundraising-2025', t='KKKT Fundraising Ceremony', client='KKKT', y='2025',
        where='Diamond Jubilee, Dar es Salaam', kind='National ceremony',
-       imgs=['kkkt-1.webp'],
+       imgs=['kkkt-1.webp'], soft=True,
        brief='A national fundraising ceremony led by the Archbishop, with President H.E. Dr. Samia Suluhu Hassan as guest of honour.',
        built=['Stage and hall set-up for a state-level guest list', 'Protocol and guest flow', 'Branding throughout the venue'],
        facts=[('Year', '2025'), ('Venue', 'Diamond Jubilee Hall'), ('Guest of honour', 'H.E. the President')]),
   dict(slug='kinondoni-branch-launch-2025', t='Kinondoni Branch Launch', client='CRDB Bank', y='2025',
        where='Dar es Salaam', kind='Brand launch',
-       imgs=['kinondoni-1.webp'],
+       imgs=['kinondoni-1.webp'], soft=True,
        brief='Open a new branch with an evening launch that carried the bank’s colours into every corner of the room.',
        built=['A green-lit ballroom with chandeliers', 'Branded seating and stage', 'Launch programme management'],
        facts=[('Year', '2025'), ('Format', 'Evening launch'), ('Scope', 'Venue, stage, programme')]),
   dict(slug='smart-mifugo-launch-2025', t='Smart Mifugo Launch', client='CRDB Insurance', y='2025',
        where='Dar es Salaam', kind='Product launch',
-       imgs=['mifugo-1.webp'],
+       imgs=['mifugo-1.webp'], soft=True,
        brief='Launch a livestock insurance platform with a set that made the product instantly clear.',
        built=['A themed ranch stage set', 'Product launch staging and branding'],
        facts=[('Year', '2025'), ('Product', 'Livestock insurance'), ('Scope', 'Themed set, stage')]),
@@ -88,13 +90,13 @@ WORK = [
 ]
 
 SERVICES = [
-  dict(id='events', t='Events & conferences', img='kilimo-hall.webp',
+  dict(id='events', t='Events & conferences', img='setup-tables.webp', short='Launches, AGMs, ceremonies',
        p='Conferences, AGMs, launches and ceremonies. We plan the programme, build the stage, run sound and protocol, and look after every guest.'),
-  dict(id='exhibitions', t='Exhibitions & stands', img='chan-3.webp',
+  dict(id='exhibitions', t='Exhibitions & stands', img='chan-3.webp', short='Booths and pavilions',
        p='Booths, pavilions and branded stands designed for heavy footfall, built in-house and installed on time.'),
-  dict(id='branding', t='Branding & printing', img='bonanza-1.webp',
+  dict(id='branding', t='Branding & printing', img='supacup-setup.webp', short='Arches, walls, stadium wraps',
        p='Stadium wraps, backdrops, arches, signage and lit brand walls, printed and fitted by our own crews.'),
-  dict(id='activations', t='Brand activations', img='supacup-ushers.webp',
+  dict(id='activations', t='Brand activations', img='supacup-ushers.webp', short='Ushers, ambassadors, fan zones',
        p='Roadshows, fan zones and staff days, with trained ambassadors, ushers and hostesses who represent your brand.'),
 ]
 

@@ -149,15 +149,16 @@ def build():
 <img class="hero-img" src="{{R}}assets/kilimo-hall.webp" alt="" aria-hidden="true" fetchpriority="high">
 <div class="shade" aria-hidden="true"></div>
 <div class="wrap hcopy">
-<p class="label">Events · Exhibitions · Branding</p>
-<h1>{e(BRAND_LINE)}</h1>
-<p class="lead">{e(SUMMARY)}</p>
+<p class="label">Dar es Salaam, Tanzania</p>
+<h1>{e(HERO_H1)}</h1>
+<p class="lead">{e(HERO_LEAD)}</p>
 <div class="btns"><a class="btn gold" href="{{R}}work/">See our work{ARROW}</a><a class="btn ghost" href="{WA_LINK}" rel="noopener">WhatsApp us</a></div>
 </div>
 </section>
+<section class="glance" aria-label="What Trinity does"><div class="wrap">{''.join(f'<a href="{{R}}services/#{s_["id"]}"><img src="{{R}}assets/{s_["img"]}" alt="" loading="lazy"><span><b>{e(s_["t"])}</b><small>{e(s_["short"])}</small></span></a>' for s_ in SERVICES)}</div></section>
 <section class="sec" id="work">
 <div class="wrap">{head('Selected work', 'Recent projects', 'work/', 'All work')}
-<div class="tiles">{''.join(card(w, 'tile') for w in WORK[:6])}</div></div>
+<div class="tiles">{''.join(card(w, 'tile') for w in [x for x in WORK if not x.get('soft')][:6])}</div></div>
 </section>
 <section class="sec alt" id="services">
 <div class="wrap">{head('What we do', 'Four services, one crew', 'services/', 'All services')}
@@ -187,7 +188,7 @@ def build():
                       for k, im in enumerate(w['imgs']))
         facts = ''.join(f'<div><dt>{e(a)}</dt><dd>{e(b)}</dd></div>' for a, b in w['facts'])
         built = ''.join(f'<li>{e(b)}</li>' for b in w['built'])
-        body = f'''<section class="case-hero"><img class="bg" src="{{R}}assets/{w["imgs"][0]}" alt="" aria-hidden="true" fetchpriority="high"><div class="shade"></div>
+        body = f'''<section class="case-hero{' plain' if w.get('soft') else ''}">{'' if w.get('soft') else f'<img class="bg" src="{{R}}assets/{w["imgs"][0]}" alt="" aria-hidden="true" fetchpriority="high">'}<div class="shade"></div>
 <div class="wrap"><a class="back" href="{{R}}work/">All work</a><p class="label">{e(w["kind"])} · {w["y"]}</p><h1>{e(w["t"])}</h1>
 <p class="lead">{e(w["client"])} · {e(w["where"])}</p></div></section>
 <section class="sec tight"><div class="wrap case">
