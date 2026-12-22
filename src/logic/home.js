@@ -1,5 +1,7 @@
 // The company home (Management, GM, Finance): a few figures, what needs attention, pipeline,
 // projects by stage, cash this month and recent activity.
+import { niceDue } from '../lib/dates';
+
 export function homeVals(s) {
   const role = s.role || 'ceo';
   // The PA sees Management's overview, to run Management's day.
@@ -8,15 +10,17 @@ export function homeVals(s) {
   const myAppr = this.visibleReqs(s).filter(r => r.st === 'pending' && this.awaitingMe(r));
   const unpaid = (s.invoices || []).filter(i => i.st !== 'paid' && i.st !== 'draft' && i.st !== 'cancelled');
   const owed = unpaid.reduce((a, i) => a + i.v * 1e6 - (i.payments || []).filter(p => p.ok).reduce((x, p) => x + p.amt, 0), 0);
-  const att = [
+  const attAll = [
     ...live.filter(p => this.canApproveBudget(p)).map(p => ({ tag: 'Budget', tone: 'purple', t: 'Approve budget · ' + p.client, s: p.name + ' · ' + this.fmtT((p.budget || {}).value || 0), on: () => this.go('project', { projectId: p.id }) })),
-    ...myAppr.slice(0, 4).map(r => ({ tag: 'Approve', tone: 'amber', t: this.reqWhat(r) + ' · ' + this.fmtT(r.amt), s: this.av(r.who).n, on: () => this.go('requests', { reqSel: r.id, reqFilter: 'me' }) })),
+    ...myAppr.map(r => ({ tag: 'Approve', tone: 'amber', t: this.reqWhat(r) + ' · ' + this.fmtT(r.amt), s: this.av(r.who).n, on: () => this.go('requests', { reqSel: r.id, reqFilter: 'me' }) })),
     ...(s.invoices || []).filter(i => i.lines && !i.signed && this.canSign(i)).map(i => ({ tag: 'Sign', tone: 'purple', t: 'Invoice ' + i.id + ' · ' + i.c, s: this.fmtM(i.v), on: () => this.finGo('invoices', { invSel: i.id }) })),
     ...(role === 'ceo' ? (s.invoices || []).filter(i => i.st !== 'cancelled' && (i.payments || []).some(p => !p.ok)).map(i => ({ tag: 'Confirm', tone: 'green', t: 'Payment received · ' + i.c, s: i.id, on: () => this.finGo('invoices', { invSel: i.id }) })) : []),
     ...unpaid.filter(i => i.st === 'overdue').map(i => ({ tag: 'Overdue', tone: 'red', t: i.c + ' · ' + this.fmtM(i.v), s: i.id + ' · ' + i.due, on: () => this.finGo('invoices', { invSel: i.id }) })),
-    ...live.filter(p => p.st === 'late' || p.st === 'risk').map(p => ({ tag: p.st === 'late' ? 'Delayed' : 'At risk', tone: 'red', t: p.client + ' · ' + p.name, s: 'Due ' + p.due + ' · PM ' + (p.pm ? this.av(p.pm).n : 'not chosen'), on: () => this.go('project', { projectId: p.id }) })),
+    ...live.filter(p => p.st === 'late' || p.st === 'risk').map(p => ({ tag: p.st === 'late' ? 'Delayed' : 'At risk', tone: 'red', t: p.client + ' · ' + p.name, s: 'Due ' + niceDue(p.due) + ' · PM ' + (p.pm ? this.av(p.pm).n : 'not chosen'), on: () => this.go('project', { projectId: p.id }) })),
     ...live.filter(p => this.flowOf(p) === 'budget').map(p => ({ tag: 'Budget', tone: 'amber', t: p.client + ' · ' + p.name, s: 'With Operations for the budget', on: () => this.go('project', { projectId: p.id }) }))
-  ].slice(0, 7);
+  ];
+  // The heading counts everything that needs attention; the list shows the first seven.
+  const att = attAll.slice(0, 7);
   const stages = ['New', 'Contacted', 'Meeting', 'Proposal sent', 'Negotiation'].map((l, i) => { const ls = open.filter(x => this.leadStage(x) === i); return { l, n: ls.length, v: ls.reduce((a, b) => a + (b.v || 0), 0) }; });
   const pmax = Math.max(1, ...stages.map(x => x.n));
   const pstages = [['Brief & design', ['brief', 'design']], ['Proposal & budget', ['proposal', 'budget']], ['Approval', ['approval']], ['Execution', ['execution']]].map(([l, fs]) => ({ l, n: live.filter(p => fs.includes(this.flowOf(p))).length }));
@@ -61,11 +65,11 @@ export function homeVals(s) {
   const mkpis = (() => {
     if (!mgmt) return null;
     const waitN = myAppr.length + (fl ? fl.asks.length : 0), waitT = myAppr.reduce((a, b) => a + b.amt, 0);
-    const out = [{ l: 'Waiting for you', v: String(waitN), s: waitN ? [myAppr.length ? this.fmtT(waitT) : '', fl && fl.asks.length ? fl.asks.length + ' float request' + (fl.asks.length === 1 ? '' : 's') : ''].filter(Boolean).join(' · ') : 'All clear', warn: waitN > 0, on: () => this.go('requests') }];
+    const out = [{ l: 'Waiting for you', v: String(waitN), s: waitN ? [myAppr.length ? myAppr.length + (myAppr.length === 1 ? ' approval · ' : ' approvals · ') + this.fmtC(waitT) : '', fl && fl.asks.length ? fl.asks.length + ' float request' + (fl.asks.length === 1 ? '' : 's') : ''].filter(Boolean).join(' · ') : 'All clear', warn: waitN > 0, on: () => this.go('requests') }];
     if (this.canInvoice() && this.cashEntries) {
       const m = (this.fToday ? this.fToday() : new Date().toISOString()).slice(0, 7), rows = this.cashEntries().filter(e => (e.at || '').slice(0, 7) === m);
       const tin = rows.filter(e => e.dir === 'in').reduce((a, e) => a + e.amt, 0), tout = rows.filter(e => e.dir === 'out').reduce((a, e) => a + e.amt, 0);
-      out.push({ l: 'Money in this month', v: this.fmtT(tin), s: 'Out ' + this.fmtT(tout), on: () => this.finGo('reports') });
+      out.push({ l: 'Money in this month', v: this.fmtC(tin), s: 'Out ' + this.fmtC(tout), on: () => this.finGo('reports') });
     }
     out.push(kpis[2], { l: 'Active projects', v: String(live.length), s: live.filter(p => p.st === 'late' || p.st === 'risk').length + ' at risk or delayed', warn: live.some(p => p.st === 'late' || p.st === 'risk'), on: () => this.go('projects') });
     return out;
@@ -76,7 +80,7 @@ export function homeVals(s) {
       hello: (hr < 12 ? 'Good morning, ' : hr < 17 ? 'Good afternoon, ' : 'Good evening, ') + me.n.split(' ')[0],
       date: new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }),
       kpis,
-      att, stages: stages.map(x => Object.assign(x, { w: Math.round(x.n / pmax * 100), vt: '' })),
+      att, attN: attAll.length, stages: stages.map(x => Object.assign(x, { w: Math.round(x.n / pmax * 100), vt: '' })),
       po: (() => { const ps = live.filter(p => ['approval', 'execution'].includes(this.flowOf(p))); const miss = ps.filter(p => !p.po); return { got: ps.length - miss.length, miss: miss.length, list: miss.slice(0, 5).map(p => ({ t: p.client + ' · ' + p.name, s: this.flowOf(p) === 'execution' ? 'Work started without a PO' : 'Waiting for approval', on: () => this.go('project', { projectId: p.id }) })) }; })(),
       float: fl, pstages, customers: (s.customers || []).length, won: (s.leads || []).filter(l => this.leadStage(l) === 5).length,
       team: { sent: Object.keys(s.reportsToday || {}).length, total: (s.staff || []).length },

@@ -92,7 +92,7 @@ export default function HomeDash({ v }) {
   );
   const att = (
     <section className="hd-card hd-att">
-      <header><h3>Needs attention</h3><span>{H.att.length}</span></header>
+      <header><h3>Needs attention</h3><span>{H.attN != null ? H.attN : H.att.length}</span></header>
       {H.att.length ? (
         <ul>
           {H.att.map((a, i) => (

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { PageHead, Btn, Pill, Empty } from '../../ui/kit';
+import { IC } from '../../logic/constants';
 import { canShareFile } from '../../lib/htmlPdf';
 import { Reports, CashBook, CashChart, Periods } from './FinanceReports';
 import { Obligations } from './Obligations';
@@ -70,7 +71,7 @@ function InvoiceRow({ i }) {
             <p className="bi-ret" data-cancelled-note><b>Cancelled</b> · {i.cancelInfo.at}{i.cancelInfo.by ? ' · by ' + i.cancelInfo.by : ''} · Reason: {i.cancelInfo.reason}. It no longer counts as owed or in the reports; its number {i.no} stays used.</p>
           ) : null}
           <div className="fh-row">
-            <Btn kind="dark" onClick={() => fetchPdf(false)} disabled={!!dl} data-download>{dl === 'down' ? 'Preparing PDF…' : '⬇ Download PDF'}</Btn>
+            <Btn kind="dark" icon={IC.download} onClick={() => fetchPdf(false)} disabled={!!dl} data-download>{dl === 'down' ? 'Preparing PDF…' : 'Download PDF'}</Btn>
             {canShareFile() ? <Btn kind="ghost" onClick={() => fetchPdf(true)} disabled={!!dl} data-share>{dl === 'share' ? 'Preparing…' : 'Share PDF'}</Btn> : null}
             <Btn kind="ghost" onClick={i.print}>Open</Btn>
             {i.canSign ? <Btn kind="dark" onClick={i.sign}>Sign &amp; stamp</Btn> : null}

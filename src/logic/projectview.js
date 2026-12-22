@@ -5,6 +5,7 @@
 import { ST } from './constants';
 import { tzTime } from './finance';
 import { JC_ST } from './jobCards';
+import { niceDue } from '../lib/dates';
 import { FLOW, FLOW_L, FLOW_OWNER, sumLines, eventFields, fmtDay } from './flow';
 
 export function projectVals(s) {
@@ -14,7 +15,7 @@ export function projectVals(s) {
   const face = k => { const a = this.av(k); return { k, n: a.n, i: a.i, c: a.c, ph: a.ph }; };
   const st = ST[P.st] || ST.on;
   const V = {
-    id: P.id, name: P.name, client: P.client, due: P.due, prog: P.prog || 0, st: { l: st.l, bg: st.bg, fg: st.fg },
+    id: P.id, name: P.name, client: P.client, due: niceDue(P.due), prog: P.prog || 0, st: { l: st.l, bg: st.bg, fg: st.fg },
     pm: P.pm ? pm.n : 'Not chosen yet', pmSet: !!P.pm, can,
     stages: this.STAGES.map((l, i) => ({ l, done: i + 1 < stage || P.st === 'done', cur: i + 1 === stage && P.st !== 'done' })),
     stageLabel: this.STAGES[stage - 1], back: () => this.go('projects')

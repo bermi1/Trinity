@@ -55,7 +55,7 @@ export default function MobileLogin({ v }) {
           <a href="#" onClick={v.forgot}>Forgot password?</a>
         </div>
 
-        <p className="m-first-hint"><b>First time?</b> Type your first name, and use your first name in small letters as the password. You will then choose your own password.</p>
+        <p className="m-first-hint"><b>First time?</b> Type your first name and the starting password your manager gave you. You will then choose your own password.</p>
 
         {err ? <div className="m-alert" role="alert">{err}</div> : null}
 

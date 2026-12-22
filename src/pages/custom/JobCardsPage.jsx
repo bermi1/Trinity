@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { PageHead, Btn, Pill, Empty } from '../../ui/kit';
+import Icon from '../../mobile/Icon';
+import { IC } from '../../logic/constants';
 import { canShareFile } from '../../lib/htmlPdf';
 import { SearchPick } from './FinanceHub';
 
@@ -94,7 +96,7 @@ function SignedForm({ j, J }) {
       </div>
       <label className="bi-up">
         <input type="file" accept=".pdf,image/*" onChange={e => { const x = e.target.files && e.target.files[0]; e.target.value = ''; if (x) file(x); }} aria-label="Photo or scan of the signed card" />
-        {busy ? 'Uploading…' : f.file ? '✓ ' + f.file.name : '📎 Photo or scan of the signed card'}
+        {busy ? 'Uploading…' : f.file ? '✓ ' + f.file.name : <><Icon d={IC.paperclip} size={15} width={2} /> Photo or scan of the signed card</>}
       </label>
       {err ? <span className="fm-err" role="alert">{err}</span> : null}
       <div className="fh-row"><Btn kind="dark" onClick={() => { const m = j.sign(f); if (m) setErr(m); }} disabled={busy}>Mark as signed</Btn></div>
@@ -122,7 +124,7 @@ function Card({ j, J }) {
         <div style={{ marginTop: 12 }}>
           <ol style={S.steps} aria-label="Steps">{STEPS.map((l, k) => <li key={l} style={S.step(k < j.stepN ? 1 : k === j.stepN ? 2 : 0)} aria-current={k === j.stepN ? 'step' : undefined}>{k < j.stepN ? '✓ ' : ''}{l}</li>)}</ol>
           <div className="fh-row">
-            <Btn kind="dark" onClick={() => pdf(false)} disabled={!!dl} data-jc-download>{dl === 'down' ? 'Preparing PDF…' : '⬇ Download PDF'}</Btn>
+            <Btn kind="dark" icon={IC.download} onClick={() => pdf(false)} disabled={!!dl} data-jc-download>{dl === 'down' ? 'Preparing PDF…' : 'Download PDF'}</Btn>
             {canShareFile() ? <Btn kind="ghost" onClick={() => pdf(true)} disabled={!!dl}>{dl === 'share' ? 'Preparing…' : 'Share PDF'}</Btn> : null}
             <Btn kind="ghost" onClick={j.print} data-jc-open>Open / print</Btn>
             {j.doStamp ? <Btn kind="dark" onClick={run(j.doStamp)} data-jc-stamp>Stamp &amp; issue</Btn> : null}
@@ -136,7 +138,7 @@ function Card({ j, J }) {
           {err ? <div className="fm-err" role="alert">{err}</div> : null}
           {j.needsStamp ? <p className="k-sub">Waiting for Management, the GM or Finance to stamp it. The stamp appears on the PDF only after stamping.</p> : null}
           {j.st === 'issued' ? <p className="k-sub">Stamped {j.stamp}. Print it, give it to the client to sign, then record the signature below.</p> : null}
-          {j.signed ? <p className="k-sub">Signed by <b>{j.signed.name}</b> on {j.signed.at}{j.signed.file ? <> · <button type="button" className="me-cancel" onClick={j.signed.file.open}>📎 {j.signed.file.name}</button></> : ' · no copy attached'}</p> : null}
+          {j.signed ? <p className="k-sub">Signed by <b>{j.signed.name}</b> on {j.signed.at}{j.signed.file ? <> · <button type="button" className="me-cancel" onClick={j.signed.file.open}><Icon d={IC.paperclip} size={15} width={2} /> {j.signed.file.name}</button></> : ' · no copy attached'}</p> : null}
           {j.sentPay ? <p className="k-sub">Sent for payment {j.sentPay}{j.inv ? ' · invoice ' + j.inv.no : ' · no invoice yet: Finance makes it'}.</p> : null}
           {j.sign ? <SignedForm j={j} J={J} /> : null}
           {edit || (j.st === 'draft' && j.canEdit) ? <Editor key={j.id + j.st} j={j} J={J} done={edit ? () => setEdit(false) : null} /> : null}
@@ -152,16 +154,16 @@ export default function JobCardsPage({ v }) {
   const [adding, setAdding] = useState(false);
   if (!J) return <Empty>Job cards are for Management, the GM, Finance, Operations and project managers.</Empty>;
   return (
-    <>
+    <div className="jc-page">
       <PageHead kicker="Projects" title="Job cards" sub="After a project or invoice: a stamped job card, signed by the client, then sent for payment.">
         <Btn kind="dark" onClick={() => setAdding(true)} data-jc-add>New job card</Btn>
       </PageHead>
-      <div className="fh-kpis" style={{ marginBottom: 14 }}>
-        {[['Drafts', J.nums.draft], ['With the client', J.nums.issued], ['Signed · to send', J.nums.signed], ['Sent for payment', J.nums.payment]].map(([l, n]) => <div key={l} className="fh-kpi"><span>{l}</span><b>{n}</b></div>)}
+      <div className="jc-nums">
+        {[['Drafts', J.nums.draft], ['With the client', J.nums.issued], ['Signed · to send', J.nums.signed], ['Sent for payment', J.nums.payment]].map(([l, n]) => <div key={l}><span>{l}</span><b>{n}</b></div>)}
       </div>
       {adding ? <NewCard J={J} close={() => setAdding(false)} /> : null}
       <div className="k-chips fh-filter" style={{ marginBottom: 12 }}>{[['open', 'Open'], ['payment', 'Sent for payment'], ['paid', 'Paid'], ['all', 'All']].map(([k, l]) => <button key={k} type="button" className={J.filter === k ? 'is-on' : ''} onClick={() => J.setFilter(k)}>{l}</button>)}</div>
       {J.list.length ? <ul style={{ padding: 0, margin: 0 }}>{J.list.map(j => <Card key={j.id} j={j} J={J} />)}</ul> : <Empty>{J.filter === 'open' ? 'No open job cards. Make one from an invoice or a project.' : 'No job cards here.'}</Empty>}
-    </>
+    </div>
   );
 }

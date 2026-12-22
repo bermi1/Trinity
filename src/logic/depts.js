@@ -3,6 +3,7 @@
 // Mixed into TrinityApp, so `this` is the app.
 import { DEPTS, OLD_DEPT } from './constants';
 import { dayKey } from './seed';
+import { niceDue } from '../lib/dates';
 
 // Design briefs: New → In design (designer uploads) → With Creative Manager → Approved.
 // Approved designs go to the GM, Management and the Client Service person who sent the brief.
@@ -209,7 +210,7 @@ export function deptVals(s) {
       ...s.projects.filter(p => this.flowOf(p) === 'proposal').map(p => ({ t: p.client + ' · ' + p.name, s: 'Designs approved · upload the proposal', go: () => this.go('project', { projectId: p.id }) }))
     ];
     V.followUps = [
-      ...s.projects.filter(p => p.st === 'risk' || p.st === 'late').map(p => ({ t: p.client + ' · ' + p.name, s: (p.st === 'late' ? 'Delayed' : 'At risk') + ' · due ' + p.due, go: () => this.go('project', { projectId: p.id }) })),
+      ...s.projects.filter(p => p.st === 'risk' || p.st === 'late').map(p => ({ t: p.client + ' · ' + p.name, s: (p.st === 'late' ? 'Delayed' : 'At risk') + ' · due ' + niceDue(p.due), go: () => this.go('project', { projectId: p.id }) })),
       ...s.leads.filter(l => st(l) < 5 && (st(l) >= 3 || l.next === 'Today')).map(l => ({ t: l.c + ' · ' + l.t, s: (st(l) >= 3 ? 'Proposal with the client' : 'Follow up today') + ' · ' + this.av(l.owner).n, go: () => this.setState({ page: 'clients', leadSel: l.id }) }))
     ].slice(0, 8);
     V.briefs = briefs.filter(b => b.st !== 'done').map(briefRow);
@@ -231,7 +232,7 @@ export function deptVals(s) {
       { l: 'Delayed', v: String(s.projects.filter(p => p.st === 'late').length), warn: s.projects.some(p => p.st === 'late') },
       { l: 'Open team tasks', v: String(this.teamOf('operations').reduce((a, k) => a + openTasks(k), 0)) }
     ];
-    V.delivering = live.map(p => ({ id: p.id, t: p.name, client: p.client, pm: this.av(p.pm).n, due: p.due, stage: p.pm ? 'PM ' + this.av(p.pm).first : 'No PM', late: p.st === 'late', risk: p.st === 'risk', go: () => this.go('project', { projectId: p.id }) }));
+    V.delivering = live.map(p => ({ id: p.id, t: p.name, client: p.client, pm: this.av(p.pm).n, due: niceDue(p.due), stage: p.pm ? 'PM ' + this.av(p.pm).first : 'No PM', late: p.st === 'late', risk: p.st === 'risk', go: () => this.go('project', { projectId: p.id }) }));
     V.request = () => this.openModal('req');
   }
   // Any other department (Printing, …): the team's day at a glance.

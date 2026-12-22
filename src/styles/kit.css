@@ -421,7 +421,7 @@
 .bi-doc { display: grid; place-items: center; aspect-ratio: 16 / 10; border-radius: 8px; background: #EFE8FA; color: #5A2FA8; font-weight: 700; font-size: 12px; letter-spacing: .1em; }
 .bi-acts, .bi-back { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .bi-back .ff-search { flex: 1 1 200px; }
-.bi-up { position: relative; display: inline-flex; align-items: center; height: 40px; padding: 0 14px; border: 1.5px dashed #B49A5A; border-radius: 10px; background: #FBF6EA; color: #8A6414; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.bi-up { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border: 1.5px dashed #B49A5A; border-radius: 10px; background: #FBF6EA; color: #8A6414; font-size: 13.5px; font-weight: 700; cursor: pointer; }
 .bi-up input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .bi-people { margin-top: 2px; }
 
@@ -1789,6 +1789,7 @@
   .hd-mgrid > .hd-col, .hd-mgrid > .hd-col:last-child { display: contents; }
   .hd-mgrid .hd-float { order: 1; } .hd-mgrid .hd-att { order: 2; } .hd-mgrid .hd-projc { order: 3; }
   .hd-mgrid .hd-pipec { order: 4; } .hd-mgrid .hd-poc { order: 5; } .hd-mgrid .hd-teamc { order: 6; }
+  .hd-kpis.is-m { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .hd-kpis.is-m .hd-kpi:last-child:nth-child(odd) { grid-column: 1 / -1 !important; }
   .hd-stages > button { padding: 8px 10px; }
   .hd-stages > button b { font-size: 17px; }
@@ -1827,3 +1828,11 @@
 .py-st.is-reversed { background: #F4E8E8; color: #9B2C2C; }
 .py-run:has(.py-st.is-reversed) .py-table { opacity: .6; }
 .py-rev { margin-top: 12px; padding: 14px; border: 1px solid #F0D9D9; border-radius: 14px; background: #FDF8F8; display: grid; gap: 8px; }
+
+/* Job cards: four small counts, two by two on phones. */
+.jc-page { min-width: 0; overflow-x: clip; }
+.jc-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.jc-nums div { background: #fff; border: 1px solid #ECE8F3; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.jc-nums span { font-size: 12px; color: #6E6A7C; font-weight: 600; }
+.jc-nums b { font-size: 22px; color: #17152A; }
+@media (max-width: 700px) { .jc-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .jc-nums b { font-size: 18px; } }
