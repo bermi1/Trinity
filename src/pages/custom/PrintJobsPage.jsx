@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Card, Btn, Empty } from '../../ui/kit';
+import Icon from '../../mobile/Icon';
+import { IC } from '../../logic/constants';
 
 // Printing desk: one big "New job" button, four lists, one main button per job (it moves the job to its next step).
 // Tap a job for its details: sizes, material, wastage, cost and the Excel of materials.
@@ -21,7 +23,7 @@ function Upload({ label, onFile, busy }) {
   return (
     <label className="bi-up">
       <input type="file" accept=".xlsx,.xls,.xlsm,.csv,.ods,.pdf,image/*" onChange={e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) onFile(f); }} aria-label={label} />
-      {busy ? 'Uploading…' : label}
+      <Icon d={IC.paperclip} size={15} width={2} /> {busy ? 'Uploading…' : label}
     </label>
   );
 }
@@ -58,7 +60,7 @@ function NewJob({ P, close }) {
             </select>
           </F>
         ) : null}
-        <Upload label={f.file ? '✓ ' + f.file.name : '📎 Excel of materials & costs (optional)'} onFile={file} busy={busy} />
+        <Upload label={f.file ? '✓ ' + f.file.name : 'Excel of materials & costs (optional)'} onFile={file} busy={busy} />
         {err ? <span className="fm-err" role="alert">{err}</span> : null}
         <div className="mr-acts"><Btn kind="dark" onClick={save} style={S.big}>Save job</Btn><Btn kind="ghost" onClick={close}>Cancel</Btn></div>
       </div>
@@ -82,7 +84,7 @@ function Job({ j, P }) {
           <b style={{ fontSize: 15 }}>{j.desc}</b>
           <span style={S.tag(j.st === 'done' ? COL.done : j.st === 'ready' ? COL.ready : j.day ? COL.ongoing : COL.todo)}>{j.step}{j.day ? ' · day ' + j.day : ''}</span>
           {j.late ? <span style={S.tag('#B23A46')}>Late</span> : null}
-          {j.files.length ? <span style={S.tag('#6E6A7C')}>📎 {j.files.length}</span> : null}
+          {j.files.length ? <span style={S.tag('#6E6A7C')}>{j.files.length} file{j.files.length === 1 ? '' : 's'}</span> : null}
           <div className="k-sub">{j.pn}</div>
           {line ? <div className="k-sub">{line}</div> : null}
           {P.head || !P.inP ? <div className="k-sub">{j.who}{j.by ? ' · from ' + j.by : ''}</div> : null}
@@ -107,8 +109,8 @@ function Job({ j, P }) {
               ) : null}
             </>
           ) : null}
-          {j.files.map((x, i) => <Btn key={i} kind="ghost" onClick={x.open}>{'📎 ' + x.name}</Btn>)}
-          {j.canEdit ? <Upload label="📎 Add Excel of materials & costs" onFile={file} busy={busy} /> : null}
+          {j.files.map((x, i) => <Btn key={i} kind="ghost" icon={IC.paperclip} onClick={x.open}>{x.name}</Btn>)}
+          {j.canEdit ? <Upload label="Add Excel of materials & costs" onFile={file} busy={busy} /> : null}
           {err ? <span className="fm-err" role="alert">{err}</span> : null}
           <div className="mr-acts">
             {j.canEdit && j.st !== 'done' ? <Btn kind="dark" onClick={save}>Save</Btn> : null}

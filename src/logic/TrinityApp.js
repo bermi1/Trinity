@@ -250,7 +250,7 @@ export default class TrinityApp extends Logic {
   signInEmail(typed) { const t = String(typed || '').trim().toLowerCase(); return t.includes('@') ? t : t.replace(/[^a-z]/g, '') + '@trinitymark.co.tz'; }
   passwordSignIn(email, pw, role, quick) {
     withTimeout(supabase.auth.signInWithPassword({email, password:pw})).then(({data, error}) => {
-      if (error) { this.setState({signingIn:false, loginErr:error.message === 'Invalid login credentials' ? (quick ? 'This demo account is not available any more.' : 'Wrong name or password. First time? Your password is your first name in small letters.') : /fetch|network/i.test(error.message) || !error.status ? OFFLINE : error.message}); return; }
+      if (error) { this.setState({signingIn:false, loginErr:error.message === 'Invalid login credentials' ? (quick ? 'This demo account is not available any more.' : 'Wrong name or password. First time? Use the starting password your manager gave you.') : /fetch|network/i.test(error.message) || !error.status ? OFFLINE : error.message}); return; }
       return this.enter(data.user, role, true, quick);
     }).catch(err => { console.error(err); this.setState({signingIn:false, loginErr:OFFLINE}); });
   }
@@ -515,7 +515,7 @@ export default class TrinityApp extends Logic {
   dataKeys() { return this._dk || (this._dk = Object.keys(this.seed())); }
   navGroups(role) {
     const s = this.state, R = this.ROLES[role];
-    const unread = this.myNotes(s).filter(n => !n.read).length, vreqs = this.visibleReqs(s), myReq = vreqs.filter(q => q.st === 'pending' && q.step === 4).length, openTasks = s.tasks.filter(t => t.st !== 'done').length;
+    const unread = this.myNotes(s).filter(n => !n.read).length, vreqs = this.visibleReqs(s), myReq = vreqs.filter(q => q.st === 'pending' && this.awaitingMe(q)).length, openTasks = s.tasks.filter(t => t.st !== 'done').length;
     const srqN = s.requisitions.filter(q => q.st === 'pending' || q.st === 'partial').length;
     const rptN = (s.reports || []).filter(r => r.by !== this.me().k && this.reportVisibleTo(r, this.me().k) && !(r.readBy || {})[this.me().k]).length;
     const recN = vreqs.filter(q => q.st === 'paid' && q.rec && q.rec.st === 'submitted').length;
@@ -524,8 +524,9 @@ export default class TrinityApp extends Logic {
     const mob = ['ceomobile','Mobile app','phone',0,{mobileRole:role}];
     const company = [['briefing','Monday Briefing','presentation'],['calendar','Calendar','calendar'],['projects','Projects','folder'],['documents','Documents','paperclip'],['notifications','Notifications','bell',unread],mob,['settings','Settings','settings']];
     const N = {
-      ceo:[['Every day',[['dashboard','Dashboard','grid'],['today','My work','checkSquare',myOpen],['briefing','Monday Briefing','presentation'],['meetings','Calendar','calendar'],['reporting','Reports','fileText',rptN],['requests','Approvals','banknote',myReq],['projects','Projects','folder'],['clients','Clients & leads','users'],['team','Team & departments','users'],['attendance','Staff attendance','clock'],['event','Event registration','clipboard'],['finance','Finance & Invoices','chart'],['payroll','Payroll','user']]],
-        ['More',[['calendar','Calendar','calendar'],['notifications','Notifications','bell',unread],['proposals','Sales & Proposals','clipboard'],['production','Production','printer'],['procurement','Procurement','cart'],['store','Store & Inventory','package'],['requisitions','Store requisitions','clipboard',srqN],['movements','Stock ledger','receipt'],['logistics','Logistics','truck'],['staff','Staff & Reports','user'],['rooms','Meeting rooms','calendar'],['documents','Documents','paperclip'],['ceomobile','Mobile apps','phone',0,{mobileRole:'ceo'}],['field','Field capture app','camera'],...(this.canSetup() ? [['company','Company setup','settings']] : []),...(this.canManageStaff() ? [['users','Users & access','shield']] : []),['settings','Settings','settings']], true]],
+      ceo:[['Every day',[['dashboard','Dashboard','grid'],['today','My work','checkSquare',myOpen],['briefing','Monday Briefing','presentation'],['meetings','Calendar','calendar'],['reporting','Reports','fileText',rptN],['requests','Approvals','banknote',myReq],['projects','Projects','folder'],['clients','Clients & leads','users'],['finance','Finance & Invoices','chart'],['payroll','Payroll','user']]],
+        // Used now and then: under More, so the everyday menu stays short.
+        ['More',[['team','Team & departments','users'],['attendance','Staff attendance','clock'],['event','Event registration','clipboard'],['calendar','Calendar','calendar'],['notifications','Notifications','bell',unread],['proposals','Sales & Proposals','clipboard'],['production','Production','printer'],['procurement','Procurement','cart'],['store','Store & Inventory','package'],['requisitions','Store requisitions','clipboard',srqN],['movements','Stock ledger','receipt'],['logistics','Logistics','truck'],['staff','Staff & Reports','user'],['rooms','Meeting rooms','calendar'],['documents','Documents','paperclip'],['ceomobile','Mobile apps','phone',0,{mobileRole:'ceo'}],['field','Field capture app','camera'],...(this.canSetup() ? [['company','Company setup','settings']] : []),...(this.canManageStaff() ? [['users','Users & access','shield']] : []),['settings','Settings','settings']], true]],
       staff:[['My work',[['staffportal','My Day','home'],['meetings','Calendar','calendar'],['reporting','Reports','fileText',rptN],['payslips','My payslips','wallet'],['today','My work','checkSquare',myOpen],['requests','My requests','banknote'],['field','Field capture','camera']]],
         ['More',[['briefing','Monday Briefing','presentation'],['calendar','Calendar','calendar'],['projects','Projects','folder'],['rooms','Meeting rooms','calendar'],['documents','Documents','paperclip'],['notifications','Notifications','bell',unread],mob,['settings','Settings','settings']], true]],
       // Finance every day: the Float, paying and approving, and checking receipts. Invoices, the Finance
@@ -552,7 +553,7 @@ export default class TrinityApp extends Logic {
     // Printing is an ordinary department for now: its home, My work, Projects and requests.
     N.production = [['Printing',[['dept','Printing','home'],['today','My work','checkSquare',myOpen],['projects','Projects','folder'],myReqs]],['More',deptMore,true]];
     // The General Manager sees what Management sees, without company setup and accounts.
-    N.gm = N.ceo.map(([t, items, more]) => [t, items.filter(i => !['company','field','ceomobile'].includes(i[0])).map(i => (i[0] === 'requests' ? ['requests','Approvals','banknote',vreqs.filter(q => q.st === 'pending' && q.step === 2).length] : i[0] === 'finance' ? ['finance','Invoices','fileText'] : i)), more]);
+    N.gm = N.ceo.map(([t, items, more]) => [t, items.filter(i => !['company','field','ceomobile'].includes(i[0])).map(i => (i[0] === 'requests' ? ['requests','Approvals','banknote',myReq] : i[0] === 'finance' ? ['finance','Invoices','fileText'] : i)), more]);
     let G = N[role] || N.ceo;
     // Client Service team members on the staff portal also get their own clients & leads (targets show on My work).
     if (role === 'staff' && this.isCsStaff && this.isCsStaff()) G = G.map(([t, items, more], gi) => [t, gi === 0 ? [...items.slice(0, 1), ['clients', 'My clients & leads', 'users'], ...items.slice(1)] : items, more]);
@@ -566,14 +567,14 @@ export default class TrinityApp extends Logic {
       const hit = g => keys.map(k => g[1].findIndex(i => i[0] === k)).find(x => x >= 0);
       const gi = [G.findIndex(g => !g[2] && hit(g) != null), G.findIndex(g => hit(g) != null)].find(x => x >= 0);
       const jcN = (s.jobCards || []).filter(j => j.st === 'signed').length;
-      if (gi != null) G = G.map((g, k) => { if (k !== gi) return g; const at = hit(g); return [g[0], [...g[1].slice(0, at + 1), ['jobcards', 'Job cards', 'clipboard', jcN], ...g[1].slice(at + 1)], g[2]]; });
+      if (gi != null) G = G.map((g, k) => { if (k !== gi) return g; const at = hit(g); return [g[0], [...g[1].slice(0, at + 1), ['jobcards', 'Job cards', 'receipt', jcN], ...g[1].slice(at + 1)], g[2]]; });
     }
     // Memos sit with each person's everyday pages, with a count of the ones waiting on them.
     const meK = this.me().k, memoN = (s.memos || []).filter(m => m.st !== 'done' && (m.who === meK || (!m.who && (m.to === meK || this.isManagerOf(m.dept))))).length;
     const dayGroup = role === 'finance' ? Math.max(0, G.findIndex(g => g[0] === 'My day')) : 0;
-    if (role !== 'store') G = G.map(([t, items, more], gi) => [t, gi === dayGroup && !items.some(i => i[0] === 'memos') ? [...items.slice(0, 2), ['memos', 'Memos', 'fileText', memoN], ...items.slice(2)] : items, more]);
+    if (role !== 'store') G = G.map(([t, items, more], gi) => [t, gi === dayGroup && !items.some(i => i[0] === 'memos') ? [...items.slice(0, 2), ['memos', 'Memos', 'send', memoN], ...items.slice(2)] : items, more]);
     // My check-in: everyone checks themselves in and out with their own face, right after their home page.
-    if (role !== 'store') G = G.map(([t, items, more], gi) => [t, gi === dayGroup && !items.some(i => i[0] === 'checkin') ? [...items.slice(0, 1), ['checkin', 'My check-in', 'clock'], ...items.slice(1)] : items, more]);
+    if (role !== 'store') G = G.map(([t, items, more], gi) => [t, gi === dayGroup && !items.some(i => i[0] === 'checkin') ? [...items.slice(0, 1), ['checkin', 'My check-in', 'mapPin'], ...items.slice(1)] : items, more]);
     // Sections the administrator switched off are hidden everywhere.
     // Notifications open from the bell (and the Alerts tab on phones), not from the side menu.
     G = G.map(([t, items, more]) => [t, items.filter(i => !this.isOff(i[0]) && i[0] !== 'notifications' && i[0] !== 'settings' && !(i[0] === 'briefing' && !this.canBriefing()) && !(s.embed && i[0] === 'ceomobile')), more]).filter(g => g[1].length);
@@ -587,7 +588,9 @@ export default class TrinityApp extends Logic {
   }
 
   fmtT(n) { return 'TZS ' + Math.round(n).toLocaleString('en-US'); }
-  fmtM(v) { return 'TZS ' + (+v).toFixed(1) + 'M'; }
+  // Short money for tiles and lists: TZS 134.1M, TZS 1.35B (full figures stay in tables and documents).
+  fmtM(v) { return this.fmtC((+v || 0) * 1e6); }
+  fmtC(n) { const a = Math.abs(+n || 0), s = n < 0 ? '−' : ''; if (a >= 1e9) return 'TZS ' + s + (a / 1e9).toFixed(2).replace(/\.?0+$/, '') + 'B'; if (a >= 1e6) return 'TZS ' + s + (a / 1e6).toFixed(1) + 'M'; return 'TZS ' + s + Math.round(a).toLocaleString('en-US'); }
   now() { return new Date().toTimeString().slice(0,5); }
   av(k) { const p = (this.people && this.people[k]) || this.PPL[k] || [String(k || '—'),'#6E6A7C']; return {i:k,n:p[0],c:p[1],first:p[0].split(' ')[0],ph:((this.state && this.state.photos) || {})[k] || ''}; }
   // A profile picture: shrunk to 160×160 in the browser before it is saved.

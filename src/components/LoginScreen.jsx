@@ -94,7 +94,7 @@ export default function LoginScreen({ v }) {
                 </a>
               </div>
               <p className="tm-first-hint" style={{ margin: "0", fontSize: "12.5px", color: "#6E6A7C", background: "#F6F3FB", borderRadius: "8px", padding: "10px 12px", lineHeight: "1.45" }}>
-                <b style={{ color: "#2B1459" }}>First time?</b> Type your first name, and use your first name in small letters as the password. You will then choose your own password.
+                <b style={{ color: "#2B1459" }}>First time?</b> Type your first name and the starting password your manager gave you. You will then choose your own password.
               </p>
               {v.loginErr ? (
                 <>

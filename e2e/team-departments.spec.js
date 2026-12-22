@@ -24,7 +24,7 @@ test('sign-in screen asks for the first name and explains the first password', a
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await expect(page.getByLabel('First name or email')).toBeVisible();
-  await expect(page.getByText('use your first name in small letters as the password')).toBeVisible();
+  await expect(page.getByText('the starting password your manager gave you')).toBeVisible();
 });
 
 test('team: the General Manager saves a phone number', async ({ page }) => {

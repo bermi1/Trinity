@@ -252,6 +252,8 @@ body:has(.m-app), body:has(.m-login) { overscroll-behavior-y: none; background: 
 /* The page title is in the header, so the page's own kicker and subtitle go on phones. */
 .m-screen .k-kicker, .m-screen .k-head-text p, .m-screen .k-head .k-sub { display: none; }
 .m-screen .k-head h1 { font-size: 20px; }
+/* The header already names the page: no second title under it on phones. */
+.m-screen .k-head-text h1, .m-screen .pg-title { display: none; }
 .m-screen .dk-val { font-size: 18px !important; white-space: nowrap !important; }
 .m-screen .dk-val > span { display: inline !important; }
 .m-screen .dk-spark { display: none; }
