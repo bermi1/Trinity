@@ -555,9 +555,9 @@ export default class TrinityApp extends Logic {
     let G = N[role] || N.ceo;
     // Client Service team members on the staff portal also get their own clients & leads (targets show on My work).
     if (role === 'staff' && this.isCsStaff && this.isCsStaff()) G = G.map(([t, items, more], gi) => [t, gi === 0 ? [...items.slice(0, 1), ['clients', 'My clients & leads', 'users'], ...items.slice(1)] : items, more]);
-    // Printing jobs: for Printing, Creative and Management (Creative and Management assign work to Printing).
-    const pjK = this.deptOf(this.me().k);
-    if (['ceo','gm','pa','creative','production'].includes(role) || (role === 'staff' && ['creative','production'].includes(pjK))) G = G.map(([t, items, more], gi) => [t, gi === 0 && !items.some(i => i[0] === 'printjobs') ? [...items.slice(0, 2), ['printjobs', 'Printing jobs', 'printer', role === 'production' || pjK === 'production' ? (s.printJobs || []).filter(j => j.who === this.me().k && j.st !== 'done').length : 0], ...items.slice(2)] : items, more]);
+    // Printing desk: Printing's own job board (first for Printing); Creative, Client Service and Management can send jobs in.
+    const pjK = this.deptOf(this.me().k), pjIn = role === 'production' || pjK === 'production';
+    if (pjIn || ['ceo','gm','pa','creative','clientservice'].includes(role) || (role === 'staff' && ['creative','clientservice'].includes(pjK))) G = G.map(([t, items, more], gi) => [t, gi === 0 && !items.some(i => i[0] === 'printjobs') ? (pjIn ? [['printjobs', 'Printing desk', 'printer', (s.printJobs || []).filter(j => j.who === this.me().k && j.st === 'new').length], ...items] : [...items.slice(0, 2), ['printjobs', 'Printing desk', 'printer'], ...items.slice(2)]) : items, more]);
     // Memos sit with each person's everyday pages, with a count of the ones waiting on them.
     const meK = this.me().k, memoN = (s.memos || []).filter(m => m.st !== 'done' && (m.who === meK || (!m.who && (m.to === meK || this.isManagerOf(m.dept))))).length;
     const dayGroup = role === 'finance' ? Math.max(0, G.findIndex(g => g[0] === 'My day')) : 0;

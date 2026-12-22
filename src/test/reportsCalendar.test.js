@@ -42,12 +42,12 @@ describe('portals', () => {
     expect(a.renderVals().mobileTabs.map(t => t.l)).toEqual(['Requests', 'Reports', 'Calendar', 'More']);
   });
 
-  it('Printing is an ordinary department: department home, no print floor', () => {
+  it('Printing opens on its Printing desk; the department home stays in the menu; no old print floor', () => {
     const a = app('production');
-    expect(a.ROLES.production.home).toBe('dept');
+    expect(a.ROLES.production.home).toBe('printjobs');
     const pages = a.navFor('production').map(i => i[0]);
     expect(pages).toContain('dept');
     expect(pages).not.toContain('printshop');
-    expect(a.allowedPage('production', 'printshop')).toBe('dept');
+    expect(a.allowedPage('production', 'printshop')).toBe('printjobs');
   });
 });
