@@ -102,7 +102,7 @@ body{{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.65 Montserr
         if not os.path.exists(os.path.join(OUT, 'assets', name + '-640.webp')): return full
         pre = full[len('<img src="'):full.index('assets/')]
         return (full + f' srcset="{pre}assets/{name}-640.webp 640w, {pre}assets/{name}.webp 1400w" '
-                'sizes="(max-width: 700px) 92vw, (max-width: 1100px) 50vw, 600px"')
+                'sizes="(max-width: 700px) 92vw, (max-width: 1100px) 50vw, 800px"')
     doc = re.sub(r'<img src="([./]*)assets/([a-z0-9-]+)\.webp"', srcset, doc)
     dest = os.path.join(OUT, path, 'index.html')
     os.makedirs(os.path.dirname(dest), exist_ok=True)
@@ -206,7 +206,7 @@ def build():
                       for k, im in enumerate(w['imgs']))
         facts = ''.join(f'<div><dt>{e(a)}</dt><dd>{e(b)}</dd></div>' for a, b in w['facts'])
         built = ''.join(f'<li>{e(b)}</li>' for b in w['built'])
-        body = f'''<section class="case-hero"><img src="{{R}}assets/{w["imgs"][0]}" alt="" aria-hidden="true"><div class="shade"></div>
+        body = f'''<section class="case-hero"><img class="bg" src="{{R}}assets/{w["imgs"][0]}" alt="" aria-hidden="true" fetchpriority="high"><div class="shade"></div>
 <div class="wrap"><a class="back" href="{{R}}work/">All work</a><p class="label">{e(w["kind"])} · {w["y"]}</p><h1>{e(w["t"])}</h1>
 <p class="lead">{e(w["client"])} · {e(w["where"])}</p></div></section>
 <section class="sec tight"><div class="wrap case">
