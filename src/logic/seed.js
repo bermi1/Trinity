@@ -285,6 +285,7 @@ export function seed() {
   ],
   newUpdate:{who:'SK', t:'', pres:false},
   attendance:[],
+  checkFails:[],
   faces:[],
   visitors:[
     {id:'V1',name:'James Mollel',co:'Serengeti Telecom',phone:'+255 713 220 114',purpose:'Contract review',host:'SK',date:dayKey(0),time:'09:15',st:'in'},

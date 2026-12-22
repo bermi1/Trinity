@@ -58,6 +58,17 @@ export const attendanceMethods = {
     this.toast(own ? 'Your face is registered' : 'Face registered · ' + this.av(k).first);
     return '';
   },
+  // A check-in or check-out that did not go through on someone's own phone: who, when, which step stopped it and the
+  // message they saw (plus how far from the office and how sure the GPS was, when known). Only successful check-ins were
+  // stored before, so when staff said "check-in doesn't work" nobody could see why. The GM sees today's on Staff attendance.
+  noteCheckFail(info) {
+    const me = this.me(), k = me && me.k;
+    if (!k || !info || !info.msg) return;
+    const num = v => (v == null || v === '' || isNaN(+v) ? null : Math.round(+v));
+    const rec = { id: 'CF' + Date.now().toString(36) + k, k, date: dayKey(0), time: this.now(), how: info.how === 'finger' ? 'finger' : 'face',
+      step: String(info.step || 'other').slice(0, 20), msg: String(info.msg).slice(0, 240), dist: num(info.dist), acc: num(info.acc) };
+    this.setState(x => ({ checkFails: [rec, ...(x.checkFails || [])].slice(0, 300) }));
+  },
   // After a confident match at check-in, the fresh reading is kept too (up to 5, the registered ones first),
   // so the face is recognised quicker and in more kinds of light next time.
   learnFace(k, d) {
@@ -212,7 +223,12 @@ export function attendanceVals(s) {
       place: site ? site + (dist != null ? ' · ' + fmtM(dist) : '') : has ? (away ? 'away · ' : '') + lat + ',' + lng : '', acc: acc != null ? acc : null, map: has ? mapLink(lat, lng) : '' }; };
   const feed = recs.flatMap(r => [ev(r, 'in'), ...(r.out ? [ev(r, 'out')] : [])])
     .sort((a, b) => b.t.localeCompare(a.t)).map(e => Object.assign(e, { n: this.av(e.k).n, late: e.kind === 'in' && e.t > LATE_AFTER }));
-  return { ATT: { liveOn: this.liveOn(), kiosk, see, today, people, feed, lateAfter: LATE_AFTER,
+  const STEP = { camera: 'Camera', face: 'Face not matched', live: 'Head turn', location: 'Location', finger: 'Fingerprint', save: 'Not allowed', start: 'Face check-in did not start' };
+  const fails = see ? (s.checkFails || []).filter(f => f.date === today).map(f => ({ id: f.id, k: f.k, n: this.av(f.k).n, time: f.time, how: f.how === 'finger' ? 'Fingerprint' : 'Face',
+    step: STEP[f.step] || 'Other', msg: f.msg, place: f.dist != null ? fmtM(f.dist) + ' from the office' + (f.acc != null ? ' (±' + fmtM(f.acc) + ')' : '') : '' })).sort((a, b) => b.time.localeCompare(a.time)) : [];
+  const ready = new Set((s.faces || []).filter(f => (f.ds || []).length || (f.fp || []).length).map(f => f.k));
+  const notSetUp = see ? people.filter(p => !ready.has(p.k)).map(p => p.n) : [];
+  return { ATT: { liveOn: this.liveOn(), kiosk, see, today, people, feed, lateAfter: LATE_AFTER, fails, notSetUp,
     counts: { in: people.filter(p => p.st === 'in').length, left: people.filter(p => p.st === 'left').length, out: people.filter(p => p.st === 'out').length, late: people.filter(p => p.late).length, away: people.filter(p => p.away).length },
     clock: (k, photo, o) => this.clock(k, photo, Object.assign({}, o || {}, { face: true })),
     SITES: see && this.canSetSites() ? this.siteVals() : null,
@@ -236,6 +252,7 @@ export function myCheckinVals(s) {
     sites: this.officeSites().map(x => ({ name: x.name, r: x.r || SITE_R })), mayAway: this.mayBeAway(k),
     where: loc => whereIs(loc, this.officeSites()),
     duties: this.dayDuties(k), openWork: () => this.go('today'),
+    fail: info => this.noteCheckFail(info),
     clockMe: (photo, o) => this.clock(k, photo, Object.assign({}, o || {}, { face: true })) } };
 }
 
