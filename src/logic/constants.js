@@ -57,7 +57,7 @@ export const ROLES = {
   finance:{k:'RT',n:'Rose Temba',t:'Finance Officer',label:'Finance',home:'float',email:'rose.t@trinitymark.co.tz'},
   reception:{k:'AM',n:'Aisha Mbwana',t:'Front Office',label:'Reception',home:'reception',email:'reception@trinitymark.co.tz'},
   store:{k:'FH',n:'Fatma Hassan',t:'Storekeeper',label:'Store',home:'storekeeper',email:'store@trinitymark.co.tz'},
-  production:{k:'JA',n:'Juma Ally',t:'Print Production Lead',label:'Printing',home:'dept',email:'print@trinitymark.co.tz'},
+  production:{k:'JA',n:'Juma Ally',t:'Print Production Lead',label:'Printing',home:'printjobs',email:'print@trinitymark.co.tz'},
   pa:{k:'UK',n:'Upendo Kileo',t:'Personal Assistant to the MD',label:'Personal Assistant',home:'meetings',email:'pa@trinitymark.co.tz'}
 };
 export const TABS = {

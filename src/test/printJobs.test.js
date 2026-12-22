@@ -3,63 +3,71 @@ import TrinityApp from '../logic/TrinityApp';
 
 const app = role => { const a = new TrinityApp(); a.confirm = () => true; a.setState({ role }); return a; };
 
-describe('Printing jobs', () => {
-  it('Creative assigns to Printing; Printing moves New → Ongoing → Done and Creative is told', () => {
-    const a = app('creative'), cr = a.me().k, pr = a.ROLES.production.k;
-    expect(a.navFor('creative').some(i => i[0] === 'printjobs')).toBe(true);
-    expect(a.addPrintJob({ desc: '', pn: 'X', who: pr })).toMatch(/description/);
-    expect(a.addPrintJob({ desc: 'Banners', who: pr })).toMatch(/project/);
+describe('Printing desk', () => {
+  it('Printing adds a job and one button walks it: Start printing → Finishing → Ready → Delivered ✅', () => {
+    const a = app('production');
+    expect(a.navFor('production')[0][0]).toBe('printjobs');
+    expect(a.ROLES.production.home).toBe('printjobs');
+    expect(a.addPrintJob({ pn: 'X', desc: '' })).toMatch(/what to print/);
+    expect(a.addPrintJob({ desc: 'Banners' })).toMatch(/project or write the customer/);
     const p = a.state.projects[0];
-    expect(a.addPrintJob({ p: p.id, desc: '3 roll-up banners', date: '2026-12-20', qty: '3', measures: '85 x 200 cm', cost: '450,000', who: pr })).toBe('');
-    const j = a.pjs()[0];
-    expect(j).toMatchObject({ st: 'new', qty: 3, cost: 450000, measures: '85 x 200 cm', who: pr, by: cr });
-    expect(a.state.notes.some(n => n.to === pr && /Print job for you/.test(n.t))).toBe(true);
-    expect(a.movePrintJob(j.id, 'ongoing')).toMatch(/Only the person/);
-
-    a.setState({ role: 'production' });
-    expect(a.navFor('production').some(i => i[0] === 'printjobs')).toBe(true);
-    const V = a.renderVals().PJ;
-    expect(V.assign).toBe(false);
-    expect(V.cols[0].list).toHaveLength(1);
-    expect(a.movePrintJob(j.id, 'ongoing')).toBe('');
-    expect(a.editPrintJob(j.id, { cost: '480000' })).toBe('');
-    expect(a.renderVals().PJ.cols[1].list[0].costN).toBe(480000);
-    expect(a.movePrintJob(j.id, 'done')).toBe('');
+    expect(a.addPrintJob({ p: p.id, desc: 'Roll-up banners', qty: '3', measures: '85 x 200 cm', due: '2026-12-30', cost: '450,000' })).toBe('');
+    expect(a.pjs()[0]).toMatchObject({ st: 'received', qty: 3, cost: 450000, who: a.me().k, pn: p.client + ' · ' + p.name });
+    const step = () => { const V = a.renderVals().PJ, j = [...V.cols[0].list, ...V.cols[1].list, ...V.cols[2].list][0]; const l = j.main.l; j.main.go(); return l; };
+    expect([step(), step(), step(), step()]).toEqual(['Start printing', 'Finishing', 'Ready', 'Delivered ✅']);
     expect(a.pjs()[0].st).toBe('done');
-    expect(a.state.notes.some(n => n.to === cr && /Print job done/.test(n.t))).toBe(true);
+    const V = a.renderVals().PJ;
+    expect(V.nums.doneMonth).toBe(1);
+    expect(V.cols[3].list[0].main).toBe(null);
+    V.cols[3].list[0].undo();
+    expect(a.pjs()[0].st).toBe('ready');
+    expect(a.editPrintJob(a.pjs()[0].id, { material: 'Vinyl 6 m²', waste: '0.5 m²' })).toBe('');
+    const rows = a.printReportRows(a.pjs()[0].date.slice(0, 7));
+    expect(rows[1].slice(5, 7)).toEqual(['Vinyl 6 m²', '0.5 m²']);
+    expect(a.sendPrintDay()).toMatch(/in production 0 · ready 1/);
   });
 
-  it('Printing can record a job received from Creative; other departments cannot assign', () => {
-    const a = app('production');
-    expect(a.addPrintJob({ pn: 'CRDB backdrop', desc: 'Backdrop 6x3m', from: a.ROLES.creative.k })).toBe('');
-    expect(a.pjs()[0]).toMatchObject({ who: a.me().k, by: a.ROLES.creative.k, st: 'new' });
+  it('Creative sends a job in: it lands with the Printing head, who is told; Creative cannot move it', () => {
+    const a = app('creative'), head = a.printHead();
+    expect(a.navFor('creative').some(i => i[0] === 'printjobs')).toBe(true);
+    expect(a.addPrintJob({ pn: 'CRDB', desc: 'Backdrop 6x3m' })).toBe('');
+    const j = a.pjs()[0];
+    expect(j.who).toBe(head);
+    expect(a.state.notes.some(n => n.to === head && /New print job/.test(n.t))).toBe(true);
+    expect(j.st).toBe('new');
+    expect(a.renderVals().PJ.cols[0].list[0].main).toBe(null);
+    expect(a.stepPrintJob(j.id)).toMatch(/Only Printing/);
+    a.setState({ role: 'production' });
+    expect(a.renderVals().PJ.cols[0].list[0].main.l).toBe('Receive');
+    expect(a.stepPrintJob(j.id)).toBe('');
+    expect(a.state.notes.some(n => /Print job received/.test(n.t))).toBe(true);
+    expect(a.movePrintJob(j.id, 'done')).toBe('');
+    expect(a.state.notes.some(n => /Print job delivered/.test(n.t))).toBe(true);
+  });
+
+  it('Finance has no Printing desk; the month report lists jobs with a total', () => {
     const b = app('finance');
-    expect(b.addPrintJob({ pn: 'X', desc: 'Y', who: b.ROLES.production.k })).toMatch(/Only Creative or Management/);
     expect(b.renderVals().PJ).toBe(null);
     expect(b.navFor('finance').some(i => i[0] === 'printjobs')).toBe(false);
-    expect(app('ceo').navFor('ceo').some(i => i[0] === 'printjobs')).toBe(true);
-  });
-
-  it('only spreadsheets, PDFs or photos under 10 MB can be attached', () => {
     const a = app('production');
-    const P = a.renderVals().PJ;
-    expect(P.fileProblem({ name: 'costs.xlsx', size: 1000 })).toBe('');
-    expect(P.fileProblem({ name: 'virus.exe', size: 10 })).toMatch(/Excel/);
-    expect(P.fileProblem({ name: 'big.xlsx', size: 11 * 1048576 })).toMatch(/too big/);
+    a.addPrintJob({ pn: 'Walk-in', desc: 'Stickers', qty: 100, cost: 50000 });
+    a.addPrintJob({ pn: 'Walk-in', desc: 'Flyers', qty: 500, cost: 120000 });
+    const rows = a.printReportRows(a.pjs()[0].date.slice(0, 7));
+    expect(rows[0][0]).toBe('Date');
+    expect(rows[rows.length - 1]).toEqual(['Total', '', '2 jobs', '', '', '', '', 170000]);
+    expect(a.renderVals().PJ.fileProblem({ name: 'costs.xlsx', size: 1000 })).toBe('');
+    expect(a.renderVals().PJ.fileProblem({ name: 'x.exe', size: 1 })).toMatch(/Excel/);
   });
 });
 
-describe('Printing jobs page', () => {
-  it('renders the three sections with a job', async () => {
+describe('Printing desk page', () => {
+  it('renders the big New job button, the numbers and three lists', async () => {
     const { renderToString } = await import('react-dom/server');
     const { createElement } = await import('react');
     const Page = (await import('../pages/custom/PrintJobsPage')).default;
-    const a = app('creative');
-    a.addPrintJob({ pn: 'CRDB', desc: 'Roll-ups', qty: 2, who: a.ROLES.production.k });
+    const a = app('production');
+    a.addPrintJob({ pn: 'CRDB', desc: 'Roll-ups', qty: 2 });
     const html = renderToString(createElement(Page, { v: a.renderVals() }));
-    expect(html).toContain('Printing jobs');
-    expect(html).toContain('Roll-ups');
-    expect(html).toContain('Ongoing');
-    expect(html).toContain('Done ✅');
+    ['Printing desk', '+ New job', 'Roll-ups', 'To do', 'Ongoing', 'Ready', 'Done ✅', 'Start printing', 'Send today’s report'].forEach(t => expect(html).toContain(t));
   });
 });
