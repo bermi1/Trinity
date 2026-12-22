@@ -371,3 +371,10 @@ p{margin:0 0 1em;color:var(--muted)}
   .hero-img{object-position:68% 60%}
   .wa{right:14px;bottom:14px}
 }
+
+/* leadership, centred */
+.lead-sec .head{justify-content:center;text-align:center}
+.lead-sec .head>div{margin:0 auto}
+.leaders{display:flex;flex-wrap:wrap;justify-content:center;gap:28px}
+.leader{flex:0 1 300px;text-align:center}
+@media (max-width:600px){.leaders{gap:14px}.leader{flex:0 1 calc(50% - 7px)}.leader h3{font-size:16px}.leader p{font-size:11px;letter-spacing:.12em}}

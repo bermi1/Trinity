@@ -108,6 +108,7 @@ CLIENT_LOGOS = [('CRDB Bank','crdb'),('Huawei','huawei'),('Tecno Mobile','tecno'
 LEADERS = [
   dict(n='Thadeo Trazias', r='Managing Director', img='lead-thadeo.webp'),
   dict(n='Godfrey Maxmillian', r='General Manager', img='lead-godfrey.webp'),
+  dict(n='Obeid Kaniemba', r='Creative Director', img='lead-obeid.webp'),
 ]
 
 WHY = [

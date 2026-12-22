@@ -233,7 +233,7 @@ def build():
 <p>One team handles the whole job: strategy and concept, design, printing and fabrication, the build, and the crews who run the day. Behind the events, we also advise on communication and go-to-market, and supply branded goods through trusted partners.</p></div>
 <figure class="rv"><img src="{{R}}assets/kinondoni-1.webp" alt="A launch evening set up by Trinity Mark" loading="lazy"></figure>
 </div></section>
-<section class="sec alt"><div class="wrap">{head('Our leadership', 'The people behind every Trinity event')}<div class="leaders">{leaders}</div></div></section>
+<section class="sec alt lead-sec"><div class="wrap">{head('Our leadership', 'The people behind every Trinity event')}<div class="leaders">{leaders}</div></div></section>
 <section class="sec"><div class="wrap">{head('How we work', 'Four steps from brief to show day')}<ol class="steps">{''.join(f'<li class="rv"><b>{e(a)}</b><span>{e(b)}</span></li>' for a, b in STEPS)}</ol></div></section>
 {cta()}'''
     pages.append(page('about/', 'About | Trinity Mark Solutions',
