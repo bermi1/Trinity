@@ -139,6 +139,15 @@ def proof():
     # TODO(Trinity): add years in business, events delivered and guests served once confirmed.
 
 
+def reels(n):
+    def one(c, t, img):
+        bg = f'<img src="{{R}}assets/{img}" alt="" loading="lazy">' if img else '<span class="film-mark">Trinity on film</span>'
+        return (f'<figure class="film rv"><button class="film-play" type="button" data-reel="{c}" aria-label="Play the {e(t)} video">'
+                f'{bg}<span class="play" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span></button>'
+                f'<figcaption>{e(t)}</figcaption></figure>')
+    return '<div class="films">' + ''.join(one(*r) for r in REELS[:n]) + '</div>'
+
+
 def build():
     pages = []
     # ---------- Home ----------
@@ -161,6 +170,10 @@ def build():
 <div class="wrap">{head('Selected work', 'Recent projects', 'work/', 'All work')}
 <div class="tiles">{''.join(card(w, 'tile') for w in [x for x in WORK if not x.get('soft')][:6])}</div></div>
 </section>
+<section class="sec" id="film">
+<div class="wrap">{head('On film', 'See our events in motion', 'work/#film', 'More videos')}
+{reels(4)}</div>
+</section>
 <section class="sec alt" id="why">
 <div class="wrap">{head('Why Trinity', 'One partner from the brief to the breakdown', 'about/', 'About us')}
 <div class="why">{''.join(f'<div class="rv"><b>{e(a)}</b><p>{e(b)}</p></div>' for a, b in WHY)}</div></div>
@@ -178,7 +191,8 @@ def build():
     grid = ''.join(card(w, 'tile') for w in WORK)
     body = f'''<section class="phero"><div class="wrap"><p class="label">Our work</p><h1>Projects we have built.</h1>
 <p class="lead">Stadiums, launches, ceremonies and staff days across Tanzania. Open any project to see the brief and what we built.</p></div></section>
-<section class="sec tight"><div class="wrap"><div class="tiles">{grid}</div></div></section>{cta()}'''
+<section class="sec tight"><div class="wrap"><div class="tiles">{grid}</div></div></section>
+<section class="sec alt" id="film"><div class="wrap">{head('On film', 'Our events in motion')}{reels(8)}</div></section>{cta()}'''
     pages.append(page('work/', 'Our work | Trinity Mark Solutions',
                       'Case studies from Trinity Mark Solutions: stadium branding, launches, national ceremonies, staff activations and venue set-ups in Tanzania.',
                       body, active='work/'))
@@ -233,7 +247,7 @@ def build():
 <p>One team handles the whole job: strategy and concept, design, printing and fabrication, the build, and the crews who run the day. Behind the events, we also advise on communication and go-to-market, and supply branded goods through trusted partners.</p></div>
 <figure class="rv"><img src="{{R}}assets/kinondoni-1.webp" alt="A launch evening set up by Trinity Mark" loading="lazy"></figure>
 </div></section>
-<section class="sec alt"><div class="wrap">{head('Our leadership', 'The people behind every Trinity event')}<div class="leaders">{leaders}</div></div></section>
+<section class="sec alt lead-sec"><div class="wrap">{head('Our leadership', 'The people behind every Trinity event')}<div class="leaders">{leaders}</div></div></section>
 <section class="sec"><div class="wrap">{head('How we work', 'Four steps from brief to show day')}<ol class="steps">{''.join(f'<li class="rv"><b>{e(a)}</b><span>{e(b)}</span></li>' for a, b in STEPS)}</ol></div></section>
 {cta()}'''
     pages.append(page('about/', 'About | Trinity Mark Solutions',
