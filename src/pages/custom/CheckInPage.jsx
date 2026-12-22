@@ -57,13 +57,25 @@ export default function CheckInPage({ v }) {
     return '';
   }
 
+  // Shows why a check-in did not go through, and keeps a note of it for the GM (which step, the message, and how far
+  // from the office the phone was), so a problem staff run into can be seen and fixed.
+  function failed(how, step, error, where) {
+    setMsg({ error });
+    const ok = where && !where.error;
+    try { C.fail({ how, step, msg: error, dist: ok && where.w ? where.w.dist : null, acc: ok ? where.acc : null }); } catch (e) { /* the note is extra */ }
+  }
+
   async function startCam() {
     setCamErr('');
     try {
       const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 360 } }, audio: false });
       if (!alive.current) { s.getTracks().forEach(t => t.stop()); return; }
       stream.current = s; setCam(true);
-    } catch (e) { setCamErr('Camera not available · ' + (e.message || 'permission denied')); }
+    } catch (e) {
+      const m = 'Camera not available · ' + (e.message || 'permission denied');
+      setCamErr(m);
+      if (C.hasFace) { try { C.fail({ how: 'face', step: 'camera', msg: m }); } catch (e2) { /* the note is extra */ } }
+    }
   }
   function stopCam() { if (stream.current) stream.current.getTracks().forEach(t => t.stop()); stream.current = null; if (alive.current) setCam(false); }
   const ready = () => !!(video.current && video.current.videoWidth);
@@ -120,22 +132,27 @@ export default function CheckInPage({ v }) {
       }
       if (!alive.current) return;
       setNote('');
-      if (!hit) { setMsg({ error: seen ? 'Face did not match. Try again in good light, or use your fingerprint' : 'No face seen. Look straight at the camera in good light and try again' }); return; }
+      if (!hit) { failed('face', 'face', seen ? 'Face did not match. Try again in good light, or use your fingerprint' : 'No face seen. Look straight at the camera in good light and try again'); return; }
       const res = C.liveOn ? await runLiveness(video.current, { challenge: makeChallenge(), alive: () => alive.current && ready() && Date.now() < end, onStep: setChal }) : { ok: true };
       if (!alive.current) return;
       const fin = res.ok && ready() ? await readFace(video.current, true) : null;
       setChal(null);
-      if (!res.ok || !fin || !bestMatch(fin.d, [C.myFace])) { setMsg({ error: FAIL }); return; }
+      if (!res.ok || !fin || !bestMatch(fin.d, [C.myFace])) { failed('face', 'live', FAIL); return; }
       setNote(needLoc ? 'Checking where you are…' : '');
       const where = await wherePromise;
       if (!alive.current) return;
       setNote('');
       const bad = locProblem(where);
-      if (bad) { setMsg({ error: bad }); return; }
+      if (bad) { failed('face', 'location', bad, where); return; }
       const m = C.clockMe(snap(), { live: !!C.liveOn, loc: placeOf(where) });
-      if (!m.error) C.learn(pack(hit.d));
+      if (m.error) { failed('face', 'save', m.error, where); return; }
+      C.learn(pack(hit.d));
       setMsg(m);
-    } catch (e) { setNote('Face check-in could not start · ' + (e.message || e)); } finally { if (alive.current) { setBusy(''); setChal(null); } }
+    } catch (e) {
+      const m = 'Face check-in could not start · ' + (e.message || e);
+      setNote(m);
+      try { C.fail({ how: 'face', step: 'start', msg: m }); } catch (e2) { /* the note is extra */ }
+    } finally { if (alive.current) { setBusy(''); setChal(null); } }
   }
 
   // Check in or out with the fingerprint: the phone reads the finger (about a second), the location is found meanwhile.
@@ -146,14 +163,16 @@ export default function CheckInPage({ v }) {
       const wherePromise = whereNow();
       const r = await checkFinger(C.fingers);
       if (!alive.current) return;
-      if (r.error) { setMsg({ error: r.error }); return; }
+      if (r.error) { failed('finger', 'finger', r.error); return; }
       setNote(needLoc ? 'Checking where you are…' : '');
       const where = await wherePromise;
       if (!alive.current) return;
       setNote('');
       const bad = locProblem(where);
-      if (bad) { setMsg({ error: bad }); return; }
-      setMsg(C.clockFinger({ loc: placeOf(where) }));
+      if (bad) { failed('finger', 'location', bad, where); return; }
+      const m = C.clockFinger({ loc: placeOf(where) });
+      if (m.error) { failed('finger', 'save', m.error, where); return; }
+      setMsg(m);
     } finally { if (alive.current) setBusy(''); }
   }
   async function addFinger() {
