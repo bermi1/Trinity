@@ -32,9 +32,12 @@ WA_LINK = f'https://wa.me/{WA}?text=' + 'Hello%20Trinity%20Mark%2C%20I%27d%20lik
 import re
 IMG_RE=re.compile(r'<img src="(\{R\}|\.\./)*\{?R?\}?assets/([a-z0-9-]+)\.webp"')
 
+BASE = os.environ.get('WEBSITE_BASE', '/website/')
+
+
 def page(path, title, desc, body, og='assets/wellness-group.webp', active='', noindex=False):
     depth = path.count('/')  # 'work/caf/' -> 2
-    r = '../' * depth
+    r = BASE  # absolute paths, so pages work with or without a trailing slash
     canon = SITE + '/' + path
     navl = ''.join(f'<a href="{r}{h}"{" aria-current=\"page\"" if h == active else ""}>{t}</a>' for h, t in NAV)
     doc = f'''<!DOCTYPE html>
