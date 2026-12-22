@@ -82,6 +82,12 @@ function InvoiceRow({ i }) {
             {i.canCancel && !cancelling ? <Btn kind="ghost" onClick={() => { if (i.cancelBlock) setErr(i.cancelBlock); else { setPaying(false); setCancelling(true); } }}>Cancel invoice</Btn> : null}
             {i.canRestore ? <Btn kind="ghost" onClick={() => { const m = i.restore(); if (m) setErr(m); }}>Restore{i.cancelInfo.was ? ' (back to ' + i.cancelInfo.was + ')' : ''}</Btn> : null}
           </div>
+          {i.jc ? (
+            <div className="fh-row" data-inv-jobcard>
+              {i.jc.has ? <Btn kind="ghost" onClick={i.jc.open}>Job card {i.jc.no} · {i.jc.step}</Btn> : <Btn kind="dark" onClick={i.jc.make}>Make job card</Btn>}
+              {!i.jc.has ? <span className="k-sub">Next step: a stamped job card for the client to sign, then payment.</span> : null}
+            </div>
+          ) : null}
           {err ? <div className="fm-err" role="alert">{err}</div> : null}
           {cancelling ? <CancelForm i={i} onDone={() => setCancelling(false)} /> : null}
           {i.needsSign ? <p className="k-sub">Waiting for the {i.signer} to sign. The signature and company stamp appear on the PDF only after signing.{i.remindedLine ? ' ' + i.remindedLine + '.' : ''}</p> : null}

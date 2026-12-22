@@ -18,6 +18,7 @@ import TeamPage from './TeamPage';
 import AttendancePage from './AttendancePage';
 import CheckInPage from './CheckInPage';
 import PrintJobsPage from './PrintJobsPage';
+import JobCardsPage from './JobCardsPage';
 
 export default {
   requisitions: RequisitionsPage,
@@ -45,5 +46,6 @@ export default {
   team: TeamPage,
   attendance: AttendancePage,
   checkin: CheckInPage,
-  printjobs: PrintJobsPage
+  printjobs: PrintJobsPage,
+  jobcards: JobCardsPage
 };
