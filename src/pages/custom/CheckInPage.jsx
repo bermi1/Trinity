@@ -19,6 +19,9 @@ export default function CheckInPage({ v }) {
   const [fpOk, setFpOk] = useState(false);
   const needLoc = !!(C && C.sites.length);
   const locAt = useRef(0);
+  // Someone with no face or fingerprint who came to check in is asked to register first; once registered,
+  // the check-in carries on by itself ('face' or 'finger'), so they don't have to find the button again.
+  const goOn = useRef('');
 
   useEffect(() => {
     alive.current = true; preloadFace();
@@ -35,6 +38,13 @@ export default function CheckInPage({ v }) {
     return () => { alive.current = false; clearInterval(t); stopCam(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const faceNow = !!(C && C.hasFace), fpNow = C ? C.fingers.length : 0;
+  useEffect(() => {
+    if (!goOn.current || !C || C.status === 'left') return;
+    if (goOn.current === 'face' && faceNow && cam) { goOn.current = ''; checkMe(); }
+    else if (goOn.current === 'finger' && fpNow) { goOn.current = ''; fingerMe(); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [faceNow, fpNow, cam]);
   if (!C) return null;
 
   // Where the phone is, compared with the office sites: { lat, lng, acc, w: whereIs(...) } or { error }.
@@ -92,6 +102,7 @@ export default function CheckInPage({ v }) {
     setMsg(null);
     if (!cam || !ready()) { setNote(cam ? 'The camera is still starting. Try again in a moment.' : 'Turn on the camera first'); return; }
     if (!consent) { setNote('Tick the box to agree first'); return; }
+    const first = !C.hasFace && !C.fingers.length && C.status !== 'left';
     setBusy('reg'); setNote('Loading face check-in… (first time takes a few seconds)');
     const ds = [];
     try {
@@ -103,8 +114,8 @@ export default function CheckInPage({ v }) {
       if (!alive.current) return;
       if (ds.length < 3) { setNote('Could not see your face clearly. Face the camera in good light and try again.'); return; }
       const m = C.saveMyFace(ds, consent);
-      setNote(m || 'Saved. You can now check in with your face.');
-      if (!m) { setConsent(false); setRereg(false); }
+      setNote(m || (first ? 'Face registered. Checking you in now…' : 'Saved. You can now check in with your face.'));
+      if (!m) { setConsent(false); setRereg(false); if (first) goOn.current = 'face'; }
     } catch (e) { setNote('Face check-in could not start · ' + (e.message || e)); } finally { if (alive.current) setBusy(''); }
   }
 
@@ -177,16 +188,20 @@ export default function CheckInPage({ v }) {
   }
   async function addFinger() {
     setMsg(null); setNote('');
+    const first = !C.hasFace && !C.fingers.length && C.status !== 'left';
     setBusy('fpset');
     const r = await setupFinger(C.me.k, C.me.n, C.email);
     if (!alive.current) return;
     setBusy('');
     if (r.error) { setNote(r.error); return; }
-    setNote(C.saveFinger(r) || 'Fingerprint set up. Next time, tap “Check in with fingerprint”.');
+    const m = C.saveFinger(r);
+    setNote(m || (first ? 'Fingerprint set up. Checking you in now…' : 'Fingerprint set up. Next time, tap “Check in with fingerprint”.'));
+    if (!m && first) goOn.current = 'finger';
   }
 
   const hasFp = C.fingers.length > 0;
-  const showReg = (!C.hasFace && !hasFp) || rereg;
+  const needSetup = !C.hasFace && !hasFp;
+  const showReg = needSetup || rereg;
   const first = C.me.first;
   return (
     <div className="att ck">
@@ -233,7 +248,8 @@ export default function CheckInPage({ v }) {
 
       {showReg ? (
         <section className="ck-card" aria-label="Register my face">
-          <h2>{C.hasFace ? 'Re-register my face' : 'Register my face'}</h2>
+          <h2>{C.hasFace ? 'Re-register my face' : needSetup ? 'Register your face to check in' : 'Register my face'}</h2>
+          {needSetup && C.status !== 'left' ? <p className="ck-setup" role="status">You haven't registered your face yet, so you can't check in. Register it once now (a few seconds) and your check-in carries on straight after.{cam ? '' : ' Turn on the camera first.'}</p> : null}
           <p className="att-regnote">Look straight at the camera in good light. Three pictures are read and turned into numbers that describe your face; the pictures themselves are not kept.</p>
           <label className="att-consent"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /> I agree my face is used for check-in; only numbers are stored, not photos</label>
           <div className="ck-acts">
