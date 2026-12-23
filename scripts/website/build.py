@@ -35,6 +35,11 @@ IMG_RE=re.compile(r'<img src="(\{R\}|\.\./)*\{?R?\}?assets/([a-z0-9-]+)\.webp"')
 BASE = os.environ.get('WEBSITE_BASE', '/website/')
 
 
+INTRO = ('<div class="intro" id="intro" aria-hidden="true"><div class="ipat"></div><div class="icore">'
+         + MARK.replace('class="mark"', 'class="imark"')
+         + '<p class="iword"><span>TRINITY</span><small>MARK SOLUTIONS</small></p></div><i class="ibar"></i></div>')
+
+
 def page(path, title, desc, body, og='assets/wellness-group.webp', active='', noindex=False):
     depth = path.count('/')  # 'work/caf/' -> 2
     r = BASE  # absolute paths, so pages work with or without a trailing slash
@@ -59,7 +64,7 @@ def page(path, title, desc, body, og='assets/wellness-group.webp', active='', no
 <link rel="icon" href="{r}assets/brand/mark.svg" type="image/svg+xml">
 <link rel="preload" href="{r}assets/fonts/montserrat-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 
-<script>document.documentElement.classList.add('js')</script>
+<script>document.documentElement.classList.add('js');try{{if(sessionStorage.getItem('tms-intro')||matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('nointro')}}catch(e){{}}</script>
 <style>
 :root{{--bg:#0B1426;--ink:#F2F0EA}}
 @media (prefers-color-scheme:dark){{:root:not([data-theme="light"]){{--bg:#0B1426;--ink:#F2F0EA}}}}
@@ -70,7 +75,7 @@ body{{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.65 Montserr
 {f'<link rel="stylesheet" href="{r}logo3d.css">' if 'data-logo3d' in body else ''}
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
+{INTRO if path == '' else ''}<a class="skip" href="#main">Skip to content</a>
 <header class="nav" id="nav">
 <div class="wrap">
 <a class="brand" href="{r}" aria-label="Trinity Mark Solutions, home"><img src="{r}assets/brand/logo-white-354.webp" alt="Trinity Mark Solutions" width="177" height="34"></a>
@@ -83,7 +88,7 @@ body{{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.65 Montserr
 </main>
 <footer class="foot">
 <div class="wrap fgrid">
-<div class="fbrand">{MARK}<p class="fline">{e(BRAND_LINE)}</p><p class="fsub">{e(MOTTO)}</p></div>
+<div class="fbrand">{MARK}<p class="fline">{e(HERO_H1)}</p><p class="fsub">{e(MOTTO)}</p></div>
 <div><h2>Pages</h2><ul>{''.join(f'<li><a href="{r}{h}">{t}</a></li>' for h, t in NAV[1:])}<li><a href="{r}assets/trinity-mark-profile.pdf" download>Company profile (PDF)</a></li></ul></div>
 <div><h2>Services</h2><ul>{''.join(f'<li><a href="{r}services/#{s["id"]}">{e(s["t"])}</a></li>' for s in SERVICES)}</ul></div>
 <div><h2>Talk to us</h2><ul>
@@ -144,7 +149,7 @@ def proof():
 
 def reels(n):
     def one(c, t, img):
-        bg = f'<img src="{{R}}assets/{img}" alt="" loading="lazy">' if img else '<span class="film-mark">Trinity on film</span>'
+        bg = f'<span class="film-mark"><b>{e(t)}</b><small>Watch on film</small></span>'
         return (f'<figure class="film rv"><button class="film-play" type="button" data-reel="{c}" aria-label="Play the {e(t)} video">'
                 f'{bg}<span class="play" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span></button>'
                 f'<figcaption>{e(t)}</figcaption></figure>')
@@ -161,12 +166,11 @@ def build():
 <img class="hero-img" src="{{R}}assets/kilimo-hall.webp" srcset="{{R}}assets/kilimo-hall-640.webp 640w, {{R}}assets/kilimo-hall.webp 1325w" sizes="100vw" alt="" aria-hidden="true" fetchpriority="high">
 <div class="shade" aria-hidden="true"></div>
 <div class="wrap hcopy">
-<p class="label">Dar es Salaam, Tanzania</p>
-<h1>{e(HERO_H1)}</h1>
-<p class="lead">{e(HERO_LEAD)}</p>
+<p class="label">Events · Exhibitions · Branding</p>
+<h1>{e(BRAND_LINE)}</h1>
 <div class="btns"><a class="btn gold" href="{{R}}work/">See our work{ARROW}</a><a class="btn ghost" href="{WA_LINK}" rel="noopener">WhatsApp us</a></div>
-<p class="trusted">Trusted by CRDB Bank, Huawei, Halotel, NBC, UNDP and KKKT</p>
 </div>
+<div class="hpat" aria-hidden="true"></div>
 </section>
 <section class="glance" aria-label="What Trinity does"><div class="wrap">{''.join(f'<a href="{{R}}services/#{s_["id"]}"><img src="{{R}}assets/{s_["chip"]}" alt="" loading="lazy"><span><b>{e(s_["t"])}</b><small>{e(s_["short"])}</small></span></a>' for s_ in SERVICES)}</div></section>
 <section class="sec" id="work">
@@ -174,15 +178,11 @@ def build():
 <div class="slider" data-slider><div class="track" tabindex="0" aria-label="Recent projects, swipe to see more">{''.join(card(w, 'tile slide') for w in [x for x in WORK if not x.get('soft')][:10])}</div>
 <div class="sctl"><div class="sbar"><i></i></div><button class="sarr prev" type="button" aria-label="Previous projects">{ARROW}</button><button class="sarr next" type="button" aria-label="Next projects">{ARROW}</button></div></div></div>
 </section>
-<section class="sec" id="film">
-<div class="wrap">{head('On film', 'See our events in motion', 'work/#film', 'More videos')}
-{reels(4)}</div>
-</section>
-<section class="sec alt" id="why">
+<section class="sec light pat" id="why">
 <div class="wrap">{head('Why Trinity', 'One partner from the brief to the breakdown', 'about/', 'About us')}
 <div class="why swipe">{''.join(f'<div class="rv"><b>{e(a)}</b><p>{e(b)}</p></div>' for a, b in WHY)}</div></div>
 </section>
-<section class="sec" id="clients">
+<section class="sec light" id="clients">
 <div class="wrap">{head('Clients', 'Brands and institutions we work for', 'clients/', 'All clients')}
 {logos(10)}</div>
 </section>
@@ -243,7 +243,7 @@ def build():
     # ---------- About ----------
     leaders = ''.join(f'<div class="leader rv"><figure><img src="{{R}}assets/{l["img"]}" alt="{e(l["n"])}, {e(l["r"])}, Trinity Mark Solutions" loading="lazy"></figure><h3>{e(l["n"])}</h3><p>{e(l["r"])}</p></div>' for l in LEADERS)
     team = ''.join(f'<div class="person rv"><figure><img src="{{R}}assets/{t["img"]}" alt="{e(t["t"])} at a Trinity event" loading="lazy"></figure><h3>{e(t["t"])}</h3><p>{e(t["p"])}</p></div>' for t in TEAM)
-    body = f'''<section class="phero"><div class="wrap"><p class="label">About Trinity</p><h1>{e(BRAND_LINE)}</h1>
+    body = f'''<section class="phero"><div class="wrap"><p class="label">About Trinity</p><h1>One team, from the first idea to the last guest out.</h1>
 <p class="lead">{e(MOTTO)}</p></div></section>
 <section class="sec tight"><div class="wrap split">
 <div class="rv"><h2>Who we are</h2>

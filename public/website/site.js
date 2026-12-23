@@ -85,3 +85,12 @@ document.querySelectorAll('[data-slider]').forEach(function (s) {
   window.addEventListener('resize', upd);
   upd();
 });
+
+// Logo intro: remember it for this visit, and get it out of the way once played.
+(function () {
+  var i = document.getElementById('intro');
+  if (!i) return;
+  try { sessionStorage.setItem('tms-intro', '1'); } catch (e) {}
+  setTimeout(function () { i.classList.add('done'); }, 3000);
+  i.addEventListener('click', function () { i.classList.add('done'); });
+})();

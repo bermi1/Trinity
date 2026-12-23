@@ -17,7 +17,7 @@
 <link rel="icon" href="/website/assets/brand/mark.svg" type="image/svg+xml">
 <link rel="preload" href="/website/assets/fonts/montserrat-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 
-<script>document.documentElement.classList.add('js')</script>
+<script>document.documentElement.classList.add('js');try{if(sessionStorage.getItem('tms-intro')||matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('nointro')}catch(e){}</script>
 <style>
 :root{--bg:#0B1426;--ink:#F2F0EA}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0B1426;--ink:#F2F0EA}}
@@ -43,7 +43,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.65 Montserra
 </main>
 <footer class="foot">
 <div class="wrap fgrid">
-<div class="fbrand"><svg class="mark" viewBox="130 110 192 212" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M153 130 V186 Q153 214 182 214 H274 Q304 214 284 240 L214 298 Q205 306 196 298 L168 248"/><path d="M201 158 H266"/></svg><p class="fline">We build the moments people remember.</p><p class="fsub">Turning ideas into impactful experiences.</p></div>
+<div class="fbrand"><svg class="mark" viewBox="130 110 192 212" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M153 130 V186 Q153 214 182 214 H274 Q304 214 284 240 L214 298 Q205 306 196 298 L168 248"/><path d="M201 158 H266"/></svg><p class="fline">Events, exhibitions and branding, built end to end.</p><p class="fsub">Turning ideas into impactful experiences.</p></div>
 <div><h2>Pages</h2><ul><li><a href="/website/work/">Work</a></li><li><a href="/website/services/">Services</a></li><li><a href="/website/clients/">Clients</a></li><li><a href="/website/about/">About</a></li><li><a href="/website/contact/">Contact</a></li><li><a href="/website/assets/trinity-mark-profile.pdf" download>Company profile (PDF)</a></li></ul></div>
 <div><h2>Services</h2><ul><li><a href="/website/services/#events">Events &amp; conferences</a></li><li><a href="/website/services/#exhibitions">Exhibitions &amp; stands</a></li><li><a href="/website/services/#branding">Branding &amp; printing</a></li><li><a href="/website/services/#activations">Brand activations</a></li></ul></div>
 <div><h2>Talk to us</h2><ul>
