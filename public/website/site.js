@@ -94,3 +94,10 @@ document.querySelectorAll('[data-slider]').forEach(function (s) {
   setTimeout(function () { i.classList.add('done'); }, 3000);
   i.addEventListener('click', function () { i.classList.add('done'); });
 })();
+
+// Hide the floating WhatsApp button while the page's own contact band is on screen.
+(function () {
+  var wa = document.querySelector('.wa'), c = document.querySelector('.cta');
+  if (!wa || !c || !('IntersectionObserver' in window)) return;
+  new IntersectionObserver(function (es) { wa.classList.toggle('away', es[0].isIntersecting); }).observe(c);
+})();
