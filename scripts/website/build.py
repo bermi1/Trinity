@@ -106,7 +106,7 @@ body{{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.65 Montserr
         pre = full[len('<img src="'):full.index('assets/')]
         return (full + f' srcset="{pre}assets/{name}-640.webp 640w, {pre}assets/{name}.webp 1400w" '
                 'sizes="(max-width: 700px) 92vw, (max-width: 1100px) 50vw, 800px"')
-    doc = re.sub(r'<img src="([./]*)assets/([a-z0-9-]+)\.webp"', srcset, doc)
+    doc = re.sub(r'<img src="((?:\.\./|/website/)*)assets/([a-z0-9-]+)\.webp"', srcset, doc)
     dest = os.path.join(OUT, path, 'index.html')
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     open(dest, 'w').write(doc)
@@ -171,7 +171,8 @@ def build():
 <section class="glance" aria-label="What Trinity does"><div class="wrap">{''.join(f'<a href="{{R}}services/#{s_["id"]}"><img src="{{R}}assets/{s_["chip"]}" alt="" loading="lazy"><span><b>{e(s_["t"])}</b><small>{e(s_["short"])}</small></span></a>' for s_ in SERVICES)}</div></section>
 <section class="sec" id="work">
 <div class="wrap">{head('Selected work', 'Recent projects', 'work/', 'All work')}
-<div class="tiles">{''.join(card(w, 'tile') for w in [x for x in WORK if not x.get('soft')][:6])}</div></div>
+<div class="slider" data-slider><div class="track" tabindex="0" aria-label="Recent projects, swipe to see more">{''.join(card(w, 'tile slide') for w in [x for x in WORK if not x.get('soft')][:10])}</div>
+<div class="sctl"><div class="sbar"><i></i></div><button class="sarr prev" type="button" aria-label="Previous projects">{ARROW}</button><button class="sarr next" type="button" aria-label="Next projects">{ARROW}</button></div></div></div>
 </section>
 <section class="sec" id="film">
 <div class="wrap">{head('On film', 'See our events in motion', 'work/#film', 'More videos')}
@@ -179,7 +180,7 @@ def build():
 </section>
 <section class="sec alt" id="why">
 <div class="wrap">{head('Why Trinity', 'One partner from the brief to the breakdown', 'about/', 'About us')}
-<div class="why">{''.join(f'<div class="rv"><b>{e(a)}</b><p>{e(b)}</p></div>' for a, b in WHY)}</div></div>
+<div class="why swipe">{''.join(f'<div class="rv"><b>{e(a)}</b><p>{e(b)}</p></div>' for a, b in WHY)}</div></div>
 </section>
 <section class="sec" id="clients">
 <div class="wrap">{head('Clients', 'Brands and institutions we work for', 'clients/', 'All clients')}

@@ -66,3 +66,22 @@ document.querySelectorAll('.film-play').forEach(function (b) {
     b.replaceWith(f);
   });
 });
+
+// Work slider: arrows, progress bar, keyboard.
+document.querySelectorAll('[data-slider]').forEach(function (s) {
+  var t = s.querySelector('.track'), bar = s.querySelector('.sbar i'),
+      prev = s.querySelector('.prev'), next = s.querySelector('.next');
+  function step() { var c = t.firstElementChild; return c ? c.getBoundingClientRect().width + 20 : t.clientWidth; }
+  function upd() {
+    var max = t.scrollWidth - t.clientWidth, p = max > 0 ? t.scrollLeft / max : 1,
+        w = Math.max(.12, t.clientWidth / t.scrollWidth);
+    bar.style.width = (w * 100) + '%';
+    bar.style.transform = 'translateX(' + (p * (1 / w - 1) * 100) + '%)';
+    prev.disabled = t.scrollLeft < 4; next.disabled = t.scrollLeft > max - 4;
+  }
+  prev.addEventListener('click', function () { t.scrollBy({ left: -step(), behavior: 'smooth' }); });
+  next.addEventListener('click', function () { t.scrollBy({ left: step(), behavior: 'smooth' }); });
+  t.addEventListener('scroll', upd, { passive: true });
+  window.addEventListener('resize', upd);
+  upd();
+});
