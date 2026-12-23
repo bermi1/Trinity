@@ -149,7 +149,7 @@ def proof():
 
 def reels(n):
     def one(c, t, img):
-        bg = f'<span class="film-mark"><b>{e(t)}</b><small>Watch on film</small></span>'
+        bg = (f'<img src="{{R}}assets/{img}" alt="" loading="lazy">' if img else '') + f'<span class="film-mark{" over" if img else ""}"><b>{e(t)}</b><small>Watch on film</small></span>'
         return (f'<figure class="film rv"><button class="film-play" type="button" data-reel="{c}" aria-label="Play the {e(t)} video">'
                 f'{bg}<span class="play" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span></button>'
                 f'<figcaption>{e(t)}</figcaption></figure>')
@@ -203,8 +203,9 @@ def build():
     # ---------- Case studies ----------
     for i, w in enumerate(WORK):
         nxt = WORK[(i + 1) % len(WORK)]
+        gimgs = w['imgs'] if w.get('soft') else w['imgs'][1:]
         gal = ''.join(f'<figure class="rv"><img src="{{R}}assets/{im}" alt="{e(w["t"])}, photo {k+1}" loading="{"eager" if k == 0 else "lazy"}"></figure>'
-                      for k, im in enumerate(w['imgs']))
+                      for k, im in enumerate(gimgs))
         facts = ''.join(f'<div><dt>{e(a)}</dt><dd>{e(b)}</dd></div>' for a, b in w['facts'])
         built = ''.join(f'<li>{e(b)}</li>' for b in w['built'])
         body = f'''<section class="case-hero{' plain' if w.get('soft') else ''}">{'' if w.get('soft') else f'<img class="bg" src="{{R}}assets/{w["imgs"][0]}" alt="" aria-hidden="true" fetchpriority="high">'}<div class="shade"></div>
@@ -216,7 +217,7 @@ def build():
 <!-- TODO(Trinity): results in numbers (guests, days to build, reach) and a client quote. -->
 <a class="btn gold" href="{{R}}contact/">Plan something similar</a></aside>
 </div>
-<div class="wrap gallery g{len(w["imgs"])}">{gal}</div>
+{f'<div class="wrap gallery g{len(gimgs)}">{gal}</div>' if gimgs else ''}
 <div class="wrap nextp"><a href="{{R}}work/{nxt["slug"]}/"><span class="label">Next project</span><b>{e(nxt["t"])}</b>{ARROW}</a></div>
 </section>{cta()}'''
         pages.append(page(f'work/{w["slug"]}/', f'{w["t"]} | Trinity Mark Solutions',
@@ -229,14 +230,14 @@ def build():
     body = f'''<section class="phero"><div class="wrap"><p class="label">Services</p><h1>Everything your event needs, under one roof.</h1>
 <p class="lead">We design, print, build and run it ourselves, so one team answers for the whole event.</p></div></section>
 <section class="sec tight"><div class="wrap srows">{rows}</div></section>
-<section class="sec alt"><div class="wrap">{head('How we work', 'Four steps from brief to show day')}<ol class="steps">{steps}</ol></div></section>{cta()}'''
+<section class="sec light pat"><div class="wrap">{head('How we work', 'Four steps from brief to show day')}<ol class="steps">{steps}</ol></div></section>{cta()}'''
     pages.append(page('services/', 'Services | Trinity Mark Solutions',
                       'Events and conferences, exhibitions and stands, branding and printing, and brand activations, delivered by Trinity Mark Solutions in Tanzania.',
                       body, og='assets/kilimo-hall.webp', active='services/'))
     # ---------- Clients ----------
     body = f'''<section class="phero"><div class="wrap"><p class="label">Clients</p><h1>Brands and institutions we work for.</h1>
 <p class="lead">Banks, telecoms, global drinks brands, government, the church and development partners.</p></div></section>
-<section class="sec tight"><div class="wrap">{logos()}</div></section>{cta()}'''
+<section class="sec light"><div class="wrap">{logos()}</div></section>{cta()}'''
     pages.append(page('clients/', 'Clients | Trinity Mark Solutions',
                       'Clients of Trinity Mark Solutions include CRDB Bank, Huawei, Tecno, Halotel, Absa, NBC, UNDP, KKKT, Puma Energy and Yara.',
                       body, active='clients/'))
@@ -251,8 +252,8 @@ def build():
 <p>One team handles the whole job: strategy and concept, design, printing and fabrication, the build, and the crews who run the day. Behind the events, we also advise on communication and go-to-market, and supply branded goods through trusted partners.</p></div>
 <figure class="rv"><img src="{{R}}assets/kinondoni-1.webp" alt="A launch evening set up by Trinity Mark" loading="lazy"></figure>
 </div></section>
-<section class="sec alt lead-sec"><div class="wrap">{head('Our leadership', 'The people behind every Trinity event')}<div class="leaders">{leaders}</div></div></section>
-<section class="sec"><div class="wrap">{head('How we work', 'Four steps from brief to show day')}<ol class="steps">{''.join(f'<li class="rv"><b>{e(a)}</b><span>{e(b)}</span></li>' for a, b in STEPS)}</ol></div></section>
+<section class="sec light pat lead-sec"><div class="wrap">{head('Our leadership', 'The people behind every Trinity event')}<div class="leaders">{leaders}</div></div></section>
+
 {cta()}'''
     pages.append(page('about/', 'About | Trinity Mark Solutions',
                       'Trinity Mark Solutions is a Dar es Salaam events and brand experience company with its own ambassadors, ushers and production crews.',

@@ -238,11 +238,11 @@ TODOS = [
 ]
 
 # Instagram reels shown on the site (embedded, played from Instagram).
-REELS = [('DhOJdmXpYom', 'Branch Managers Conference 2026', 'bm-conf-2026-640.webp'),
-         ('Dg71QPDoL0a', 'Supa Cup Grand Finale 2026', 'supacup-arch-640.webp'),
-         ('De8giy4s5GB', 'Instaprenyua 2026', 'insta-hall-640.webp'),
-         ('DfH6VPEt3o9', 'Half Time Show 2026', 'halftime-set-640.webp'),
-         ('Dd02j49RgHo', 'Nandy Festival 2026', 'nandy-konekt-640.webp'),
+REELS = [('DhOJdmXpYom', 'Branch Managers Conference 2026', ''),
+         ('Dg71QPDoL0a', 'Supa Cup Grand Finale 2026', 'supacup-ushers-640.webp'),
+         ('De8giy4s5GB', 'Instaprenyua 2026', 'insta-build-640.webp'),
+         ('DfH6VPEt3o9', 'Half Time Show 2026', 'halftime-stage-640.webp'),
+         ('Dd02j49RgHo', 'Nandy Festival 2026', 'nandy-konekt-2-640.webp'),
          ('Dc6BPaNNnUw', 'Nsekela Cup Final 2026', ''),
          ('DdWunXPtFtT', 'Tanzania Green Summit 2026', ''),
          ('DakOvY5tvL4', 'Vijana Uchumi Challenge 2026', '')]
