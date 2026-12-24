@@ -437,7 +437,7 @@ export function financeVals(s) {
     customers: (s.customers || []).map(c => ({ v: c.n, l: c.n, tin: c.tin || '', vrn: c.vrn || '' })),
     poFor: pid => { const P = s.projects.find(p => p.id === pid); return this.posOf(P).map(x => x.no + ' · ' + x.date + (x.vendor ? ' · vendor ' + x.vendor : '')).join('  |  '); },
     // Ongoing projects (in execution) and closed (completed) projects can be invoiced; an invoice being edited keeps its own project.
-    projects: s.projects.filter(p => p.st === 'done' || this.flowOf(p) === 'execution' || this.flowOf(p) === 'closed' || (s.invEdit && s.invEdit !== 'new' && (s.invoices.find(x => x.id === s.invEdit) || {}).p === p.id))
+    projects: s.projects.filter(p => !p.off && (p.st === 'done' || this.flowOf(p) === 'execution' || this.flowOf(p) === 'closed' || (s.invEdit && s.invEdit !== 'new' && (s.invoices.find(x => x.id === s.invEdit) || {}).p === p.id)))
       .map(p => ({ v: p.id, l: p.name, c: p.client, pos: this.posOf(p).map(x => ({ no: x.no, date: x.date || '', vendor: x.vendor || '' })) })),
     totals: invTotals
   };

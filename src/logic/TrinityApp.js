@@ -222,11 +222,11 @@ export default class TrinityApp extends Logic {
         const path = (crypto.randomUUID ? crypto.randomUUID() : Date.now()) + '/' + name.replace(/[^\w.\- ]+/g, '_');
         const { error } = await supabase.storage.from('documents').upload(path, file, {contentType:file.type || undefined});
         if (error) throw error;
-        info = {path, size:file.size, mime:file.type};
+        info = {name, path, size:file.size, mime:file.type};
       } else {
         if (file.size > 2 * 1048576) throw new Error('In the demo, files must be under 2 MB');
         const url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(file); });
-        info = {url, size:file.size, mime:file.type};
+        info = {name, url, size:file.size, mime:file.type};
       }
       this.setState(x => ({form:Object.assign({}, x.form, {_file:info, _uploading:false})}));
     } catch (err) {
@@ -714,7 +714,11 @@ export default class TrinityApp extends Logic {
     const PO = this.state.projects.filter(p => p.st !== 'done').map(p => ({v:p.id,l:p.client + ' · ' + p.name}));
     const PP = Object.keys(this.PPL).map(k => ({v:k,l:this.PPL[k][0]}));
     const O = a => a.map(x => ({v:x,l:x}));
+    // Details of a new client, shown when “+ New client” is chosen.
+    const NC = [{k:'nc_n',l:'New client · company name',ph:'e.g. Azam Media Ltd',req:1},{k:'nc_contact',l:'Contact person',ph:'Name'},{k:'nc_phone',l:'Phone',ph:'+255 7xx xxx xxx'},{k:'nc_email',l:'Email',ph:'name@company.co.tz'},{k:'nc_tin',l:'TIN',ph:'100-000-000'},{k:'nc_vrn',l:'VRN',ph:'10-000000-X'},{k:'nc_box',l:'P.O. Box',ph:'e.g. P.O. Box 268'},{k:'nc_city',l:'City',ph:'Dar es Salaam'}].map(x => Object.assign(x, {when:fm => fm.client === NEW_CLIENT}));
+    const CLIENTS = [{v:NEW_CLIENT,l:'+ New client'}, ...(this.state.customers || []).map(c => ({v:c.n,l:c.n}))];
     const defs = {
+      past:{title:'Add past job',sub:'For a job that is already finished. It is saved as Completed, and Finance can invoice it straight away.',submit:'Save past job',fields:[{k:'client',l:'Client',opts:CLIENTS,req:1,kind:'pick'}, ...NC, {k:'name',l:'Job name',ph:'e.g. Branch opening, Nyanzaga',req:1},{k:'doneOn',l:'Date the job was done',type:'date',req:1},{k:'venue',l:'Venue',ph:'e.g. Mlimani City Hall'},{k:'poNo',l:'PO number',ph:'e.g. 4500076716'},{k:'poDate',l:'PO date',type:'date'},{k:'vendor',l:'Vendor number',ph:'Our number at the client'},{k:'file',l:'PO file (PDF or photo)',type:'file',accept:'.pdf,image/*'},{k:'val',l:'Agreed value (TZS)',type:'number'}]},
       task:{title:'New task',sub:'Every task is linked to a project, an owner and a deadline. The person is notified.',submit:'Create task',fields:[{k:'t',l:'Task',ph:'e.g. Print 500 flyers',req:1},{k:'p',l:'Project',opts:PO},{k:'who',l:'Assign to',opts:this.assignable().map(k => ({v:k, l:this.av(k).n}))},{k:'due',l:'Deadline',ph:'e.g. Fri 25'},{k:'pri',l:'Priority',opts:[{v:'high',l:'High'},{v:'med',l:'Medium'},{v:'low',l:'Low'}]}]},
       req:{title:'Request money',sub:'Choose the kind of request.',submit:'Continue',fields:[{k:'type',l:'Type of request',opts:[{v:'project',l:'Project request'},{v:'internal',l:'Internal office request'},{v:'emergency',l:'Emergency request'},...((this.state.role || 'ceo') === 'ceo' ? [{v:'management',l:'Management request'}] : [])]}]},
       work:{title:'New work',sub:'Record work that came in and choose who in Client Service follows it up. They are notified.',submit:'Create lead',fields:[{k:'c',l:'Client',ph:'Company name',req:1},{k:'t',l:'What do they need?',ph:'e.g. Roadshow in 6 regions',req:1},{k:'owner',l:'Follow-up by',opts:(this.isTop() || this.isManagerOf('clientservice') ? this.teamOf('clientservice') : [this.me().k]).map(k => ({v:k,l:this.av(k).n}))},{k:'src',l:'Came in by',opts:O(SOURCES)},{k:'v',l:'Estimated value (TZS M)',type:'number',ph:'e.g. 80'},{k:'venue',l:'Venue',ph:'e.g. Serena Hotel, Dar es Salaam'},{k:'setupDate',l:'Setup date',type:'date'},{k:'pax',l:'Pax (number of guests)',im:'numeric',ph:'e.g. 250'},{k:'contact',l:'Contact person',ph:'Name and phone'},{k:'note',l:'Notes',ph:'What was asked, deadlines, budget'}]},
@@ -727,7 +731,7 @@ export default class TrinityApp extends Logic {
       reqMgmt:{title:'Management request',sub:'Finance checks, then pays.',submit:'Submit request',fields:[{k:'title',l:'Title',ph:'e.g. Client meeting expenses',req:1},{k:'items',l:'Items',type:'items',ph:'500000',req:1},{k:'purpose',l:'Purpose',ph:'What is it for?',req:1},...this.payFields()]},
       lead:{title:'New lead',sub:'Leads move Lead → Qualified → Proposal → Negotiation → Won.',submit:'Add lead',fields:[{k:'c',l:'Client',ph:'Company name',req:1},{k:'t',l:'Opportunity',ph:'e.g. Product launch event',req:1},{k:'v',l:'Estimated value (TZS M)',type:'number',ph:'80'},{k:'src',l:'Source',opts:O(['Website','Referral','Tender','Existing client','Walk-in'])}]},
       project:{title:'New project',sub:'Starts at the brief. Operations sets the Project Manager, budget and value later. A new client? Choose “+ New client” and add their details here.',submit:'Create project',fields:[{k:'client',l:'Client',opts:[{v:NEW_CLIENT,l:'+ New client'}, ...(this.state.customers || []).map(c => ({v:c.n,l:c.n}))],req:1,kind:'pick'},
-        ...[{k:'nc_n',l:'New client · company name',ph:'e.g. Azam Media Ltd',req:1},{k:'nc_contact',l:'Contact person',ph:'Name'},{k:'nc_phone',l:'Phone',ph:'+255 7xx xxx xxx'},{k:'nc_email',l:'Email',ph:'name@company.co.tz'},{k:'nc_tin',l:'TIN',ph:'100-000-000'},{k:'nc_vrn',l:'VRN',ph:'10-000000-X'},{k:'nc_box',l:'P.O. Box',ph:'e.g. P.O. Box 268'},{k:'nc_city',l:'City',ph:'Dar es Salaam'}].map(x => Object.assign(x, {when:fm => fm.client === NEW_CLIENT})),{k:'name',l:'Project name',ph:'e.g. Brand activation',req:1},{k:'due',l:'Deadline',ph:'e.g. 30 Oct'},{k:'venue',l:'Venue',ph:'e.g. Mlimani City Hall'},{k:'setupDate',l:'Setup date',type:'date'},{k:'pax',l:'Pax (number of people)',type:'number',ph:'e.g. 250'}]},
+        ...NC,{k:'name',l:'Project name',ph:'e.g. Brand activation',req:1},{k:'due',l:'Deadline',ph:'e.g. 30 Oct'},{k:'venue',l:'Venue',ph:'e.g. Mlimani City Hall'},{k:'setupDate',l:'Setup date',type:'date'},{k:'pax',l:'Pax (number of people)',type:'number',ph:'e.g. 250'}]},
       issue:{title:'Issue stock',sub:'',submit:'Issue from store',fields:[{k:'q',l:'Quantity',type:'number',ph:'1',req:1},{k:'p',l:'For project',opts:PO},{k:'who',l:'Collected by',opts:PP}]},
       receive:{title:'Receive stock',sub:'',submit:'Receive into store',fields:[{k:'q',l:'Quantity received',type:'number',ph:'10',req:1},{k:'sup',l:'Supplier',ph:'e.g. Chapa Supplies'}]},
       invoice:{title:'New invoice',sub:'Saved as a draft until you send it.',submit:'Create invoice',fields:[{k:'p',l:'Project',opts:PO},{k:'v',l:'Amount (TZS M)',type:'number',ph:'25',req:1},{k:'due',l:'Due date',ph:'e.g. 15 Oct'}]},
@@ -750,7 +754,7 @@ export default class TrinityApp extends Logic {
     if (isReq) { const me = this.me(), ph = ((this.state.company || {}).phones || {})[me.k] || ((this.state.staff || []).find(p => p.k === me.k) || {}).phone || ''; Object.assign(form, {payBy:'M-Pesa', payName:me.n, payNo:ph}); }
     Object.assign(form, preset || {}); delete form._meta;
     // New project: the client is chosen on purpose (no silent default); with no clients yet it starts on "+ New client".
-    if (act === 'project' && !(preset && preset.client)) form.client = (this.state.customers || []).length ? '' : NEW_CLIENT;
+    if ((act === 'project' || act === 'past') && !(preset && preset.client)) form.client = (this.state.customers || []).length ? '' : NEW_CLIENT;
     this.setState({modal:m, form, modalErr:'', cmd:false, menu:false});
   }
   // Changes the kind of money request without losing what was typed (items, purpose, payment details…).
@@ -770,7 +774,7 @@ export default class TrinityApp extends Logic {
       if (fd.type === 'number' && val && !(+val > 0)) { this.setState({modalErr:fd.l + ' must be a number above 0.'}); return; }
     }
     if (m.act === 'issue') { const item = s.stock.find(i => i.sku === f.sku); if (item && +f.q > item.q) { this.setState({modalErr:'Only ' + item.q + ' ' + item.u + ' in store.'}); return; } }
-    if (m.act === 'doc' && f._uploading) { this.setState({modalErr:'Please wait for the file to finish uploading.'}); return; }
+    if ((m.act === 'doc' || m.act === 'past') && f._uploading) { this.setState({modalErr:'Please wait for the file to finish uploading.'}); return; }
     const P = this.proj(f.p);
     if (m.act === 'task') this.createTask(f);
     if (m.act === 'brief') this.createBrief(f);
@@ -782,6 +786,14 @@ export default class TrinityApp extends Logic {
     if (/^req(Project|Internal|Emergency|Mgmt)$/.test(m.act)) { const pi = this.payInfo(f); if (pi.error) { this.setState({modalErr:pi.error}); return; } }
     if (/^req(Project|Internal|Emergency|Mgmt)$/.test(m.act)) this.createRequest(Object.assign({}, f, {type:{reqProject:'project', reqInternal:'internal', reqEmergency:'emergency', reqMgmt:'management'}[m.act]}));
     if (m.act === 'lead') { this.setState(x => ({leads:[{id:'L'+Date.now(),c:f.c,t:f.t,v:+f.v||0,s:0,src:f.src}, ...x.leads]})); this.toast('Lead added · ' + f.c); this.log('users','blue','New lead · ' + f.c, f.t); }
+    // A past job: checked and saved first, so a mistake never leaves a new client behind on its own.
+    if (m.act === 'past') {
+      const isNew = f.client === NEW_CLIENT, n = String(isNew ? f.nc_n || '' : f.client || '').trim(), have = (s.customers || []).find(c => c.n.toLowerCase() === n.toLowerCase());
+      const r = this.addPastJob(Object.assign({}, f, {client: have ? have.n : n}), f._file || null);
+      if (r.error) { this.setState({modalErr:r.error}); return; }
+      if (isNew && !have) this.addCustomer({ n, contact:f.nc_contact, phone:f.nc_phone, email:f.nc_email, tin:f.nc_tin, vrn:f.nc_vrn, box:f.nc_box, city:f.nc_city, owner:this.me().k });
+      this.setState({modal:null, projFilter:'done'}); return;
+    }
     // A new client typed in the New project form is added to the clients first (or reused if the name exists).
     if (m.act === 'project' && f.client === NEW_CLIENT) {
       const n = String(f.nc_n || '').trim(), have = (s.customers || []).find(c => c.n.toLowerCase() === n.toLowerCase());

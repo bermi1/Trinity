@@ -2,9 +2,9 @@
 // and then only the part it adds: Client Service the client and proposal, Creative the designs,
 // Operations the PM, team and internal budget, Finance and Management the money.
 // Mixed into TrinityApp, so `this` is the app.
-import { ST } from './constants';
+import { ST, OFF_PILL } from './constants';
 import { tzTime } from './finance';
-import { FLOW, FLOW_L, FLOW_OWNER, sumLines, eventFields, fmtDay } from './flow';
+import { FLOW, FLOW_L, FLOW_OWNER, sumLines, eventFields, fmtDay, OFF_L } from './flow';
 
 export function projectVals(s) {
   const P = (s.projects || []).find(p => p.id === s.projectId);
@@ -13,7 +13,7 @@ export function projectVals(s) {
   const face = k => { const a = this.av(k); return { k, n: a.n, i: a.i, c: a.c, ph: a.ph }; };
   const st = ST[P.st] || ST.on;
   const V = {
-    id: P.id, name: P.name, client: P.client, due: P.due, prog: P.prog || 0, st: { l: st.l, bg: st.bg, fg: st.fg },
+    id: P.id, name: P.name, client: P.client, due: P.due, prog: P.prog || 0, st: P.off ? { l: OFF_L[P.off.why], bg: OFF_PILL[1], fg: OFF_PILL[2] } : { l: st.l, bg: st.bg, fg: st.fg },
     pm: P.pm ? pm.n : 'Not chosen yet', pmSet: !!P.pm, can,
     stages: this.STAGES.map((l, i) => ({ l, done: i + 1 < stage || P.st === 'done', cur: i + 1 === stage && P.st !== 'done' })),
     stageLabel: this.STAGES[stage - 1], back: () => this.go('projects')
@@ -22,6 +22,7 @@ export function projectVals(s) {
   V.manage = this.canManageProject() ? {
     stage: FLOW.indexOf(this.flowOf(P)),
     stages: FLOW.map((k, i) => ({ k, l: k === 'execution' ? 'Ongoing' : k === 'closed' ? 'Completed' : FLOW_L[i], on: k === this.flowOf(P) })),
+    off: P.off ? OFF_L[P.off.why] : '', offs: Object.keys(OFF_L).map(k => ({ k, l: OFF_L[k] })), markOff: (why, c) => this.markOff(P.id, why, c), bringBack: () => this.bringBack(P.id),
     val: String(Math.round(this.projectValue(P) || 0)), bud: String(Math.round((+P.bud || 0) * 1e6)),
     setStage: (to, c) => this.setProjectStage(P.id, to, c), saveMoney: f => this.setProjectMoney(P.id, f)
   } : null;

@@ -124,7 +124,7 @@ export const targetMethods = {
     const projects = (s.projects || []).filter(p => p.cs === k && inYear(p.at));
     // A project brings in its agreed value, or what was invoiced on it (before VAT) when that is more.
     const billed = pid => (s.invoices || []).filter(i => i.p === pid && this.invoiceCounts(i)).reduce((a, i) => a + this.invoiceNet(i), 0);
-    const revenue = projects.filter(p => p.st !== 'lost' && p.st !== 'cancelled').reduce((a, p) => a + Math.max(this.projectValue(p), billed(p.id)), 0);
+    const revenue = projects.filter(p => !p.off && p.st !== 'lost' && p.st !== 'cancelled').reduce((a, p) => a + Math.max(this.projectValue(p), billed(p.id)), 0);
     const clients = (s.customers || []).filter(c => c.owner === k && inYear(c.at)).length;
     const props = new Set();
     (s.leads || []).forEach(l => { if (l.proposal && l.proposal.by === k && inYear(l.proposal.at)) props.add('L' + l.id); });
@@ -208,7 +208,7 @@ export function targetVals(s) {
   });
   let projDone = 0; for (let i = 1; i <= cur; i++) projDone += (wk(i) || {}).projects || 0;
   const projTarget = t.projects || 0, projPace = projTarget ? Math.round(projDone / (projTarget * dayFrac || 1) * 100) : 0;
-  const closedInSystem = (s.projects || []).filter(p => this.flowOf(p) === 'closed' || p.st === 'done').length;
+  const closedInSystem = (s.projects || []).filter(p => !p.off && (this.flowOf(p) === 'closed' || p.st === 'done')).length;
   const recent = []; for (let i = cur; i >= Math.max(1, cur - 5); i--) { const e = wk(i); recent.push({ w: i, label: weekLabel(year, i), entered: !!e, amt: e ? tzs(e.amt) : '—', projects: e ? e.projects : 0, need: tzs(co.weekTarget(i)), hit: e ? e.amt >= co.weekTarget(i) : false, by: e ? this.av(e.by).n : '' }); }
   return { TG: Object.assign(base, {
     empty: false,

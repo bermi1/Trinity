@@ -13,12 +13,15 @@ export default function ProjectsPage({ v }) {
             Projects
           </h1>
         </div>
+        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+        {v.addPast ? <button type="button" onClick={v.addPast} style={{ height: "40px", padding: "0 16px", border: "1px solid #D5CFE0", background: "#fff", color: "#2B1459", borderRadius: "10px", fontSize: "13px", fontWeight: "600" }}>Add past job</button> : null}
         <button className="tm-h9" onClick={v.newProject} style={{ height: "40px", padding: "0 16px", border: "none", background: "#6D3CC2", color: "#fff", borderRadius: "10px", display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", fontWeight: "600" }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d={v.ic.plus} />
           </svg>
           New project
         </button>
+        </div>
       </div>
       <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
         {(v.projChips || []).map((c, _i0) => (
