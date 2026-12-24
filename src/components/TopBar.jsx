@@ -116,12 +116,15 @@ export default function TopBar({ v }) {
                   </svg>
                   <span>{v.pinMenu.l}</span>
                 </div>
+                {/* Demo data can only be reset in the demo, never on the live system. */}
+                {v.db ? null : (
                 <div className="tm-h3" onClick={v.resetDemo} style={{ padding: "10px 12px", borderRadius: "8px", fontSize: "13px", fontWeight: "600", display: "flex", gap: "10px", alignItems: "center", cursor: "pointer" }}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6E6A7C" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                    <path d={v.ic.refresh} />
-                  </svg>
-                  Reset demo data
-                </div>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6E6A7C" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <path d={v.ic.refresh} />
+                    </svg>
+                    Reset demo data
+                  </div>
+                )}
                 <label className="tm-h3 tb-photo">
                   <input type="file" accept="image/*" onChange={async e => { const f = e.target.files[0]; e.target.value = ''; if (f) { const m = await v.setMyPhoto(f); if (m) v.toastMsg && v.toastMsg(m); } }} aria-label="Change my photo" />
                   Change my photo

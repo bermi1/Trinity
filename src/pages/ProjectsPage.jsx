@@ -5,7 +5,7 @@ export default function ProjectsPage({ v }) {
   return (
     <>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: "16px", flexWrap: "wrap" }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+        <div className="pg-title" style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
           <span style={{ font: "600 11px 'IBM Plex Mono',monospace", letterSpacing: ".16em", color: "#8A7239" }}>
             OPERATIONS
           </span>

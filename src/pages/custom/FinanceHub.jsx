@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { PageHead, Btn, Pill, Empty } from '../../ui/kit';
+import { IC } from '../../logic/constants';
 import { canShareFile } from '../../lib/htmlPdf';
 import { Reports, CashBook, CashChart, Periods } from './FinanceReports';
 import { Obligations } from './Obligations';
@@ -70,7 +71,7 @@ function InvoiceRow({ i }) {
             <p className="bi-ret" data-cancelled-note><b>Cancelled</b> · {i.cancelInfo.at}{i.cancelInfo.by ? ' · by ' + i.cancelInfo.by : ''} · Reason: {i.cancelInfo.reason}. It no longer counts as owed or in the reports; its number {i.no} stays used.</p>
           ) : null}
           <div className="fh-row">
-            <Btn kind="dark" onClick={() => fetchPdf(false)} disabled={!!dl} data-download>{dl === 'down' ? 'Preparing PDF…' : '⬇ Download PDF'}</Btn>
+            <Btn kind="dark" icon={IC.download} onClick={() => fetchPdf(false)} disabled={!!dl} data-download>{dl === 'down' ? 'Preparing PDF…' : 'Download PDF'}</Btn>
             {canShareFile() ? <Btn kind="ghost" onClick={() => fetchPdf(true)} disabled={!!dl} data-share>{dl === 'share' ? 'Preparing…' : 'Share PDF'}</Btn> : null}
             <Btn kind="ghost" onClick={i.print}>Open</Btn>
             {i.canSign ? <Btn kind="dark" onClick={i.sign}>Sign &amp; stamp</Btn> : null}
@@ -82,6 +83,12 @@ function InvoiceRow({ i }) {
             {i.canCancel && !cancelling ? <Btn kind="ghost" onClick={() => { if (i.cancelBlock) setErr(i.cancelBlock); else { setPaying(false); setCancelling(true); } }}>Cancel invoice</Btn> : null}
             {i.canRestore ? <Btn kind="ghost" onClick={() => { const m = i.restore(); if (m) setErr(m); }}>Restore{i.cancelInfo.was ? ' (back to ' + i.cancelInfo.was + ')' : ''}</Btn> : null}
           </div>
+          {i.jc ? (
+            <div className="fh-row" data-inv-jobcard>
+              {i.jc.has ? <Btn kind="ghost" onClick={i.jc.open}>Job card {i.jc.no} · {i.jc.step}</Btn> : <Btn kind="dark" onClick={i.jc.make}>Make job card</Btn>}
+              {!i.jc.has ? <span className="k-sub">Next step: a stamped job card for the client to sign, then payment.</span> : null}
+            </div>
+          ) : null}
           {err ? <div className="fm-err" role="alert">{err}</div> : null}
           {cancelling ? <CancelForm i={i} onDone={() => setCancelling(false)} /> : null}
           {i.needsSign ? <p className="k-sub">Waiting for the {i.signer} to sign. The signature and company stamp appear on the PDF only after signing.{i.remindedLine ? ' ' + i.remindedLine + '.' : ''}</p> : null}

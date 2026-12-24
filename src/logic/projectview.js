@@ -4,6 +4,8 @@
 // Mixed into TrinityApp, so `this` is the app.
 import { ST, OFF_PILL } from './constants';
 import { tzTime } from './finance';
+import { JC_ST } from './jobCards';
+import { niceDue } from '../lib/dates';
 import { FLOW, FLOW_L, FLOW_OWNER, sumLines, eventFields, fmtDay, OFF_L } from './flow';
 
 export function projectVals(s) {
@@ -13,7 +15,7 @@ export function projectVals(s) {
   const face = k => { const a = this.av(k); return { k, n: a.n, i: a.i, c: a.c, ph: a.ph }; };
   const st = ST[P.st] || ST.on;
   const V = {
-    id: P.id, name: P.name, client: P.client, due: P.due, prog: P.prog || 0, st: P.off ? { l: OFF_L[P.off.why], bg: OFF_PILL[1], fg: OFF_PILL[2] } : { l: st.l, bg: st.bg, fg: st.fg },
+    id: P.id, name: P.name, client: P.client, due: niceDue(P.due), prog: P.prog || 0, st: P.off ? { l: OFF_L[P.off.why], bg: OFF_PILL[1], fg: OFF_PILL[2] } : { l: st.l, bg: st.bg, fg: st.fg },
     pm: P.pm ? pm.n : 'Not chosen yet', pmSet: !!P.pm, can,
     stages: this.STAGES.map((l, i) => ({ l, done: i + 1 < stage || P.st === 'done', cur: i + 1 === stage && P.st !== 'done' })),
     stageLabel: this.STAGES[stage - 1], back: () => this.go('projects')
@@ -144,6 +146,12 @@ export function projectVals(s) {
     V.money = { val: this.fmtM(P.val), invoiced: this.fmtM(invoiced), margin: can.profit ? (P.val ? Math.round((P.val - Math.max(P.bud, spentM)) / P.val * 100) : 0) + '%' : '',
       invoices: inv.map(i => ({ id: i.id, v: this.fmtM(i.v), st: i.st, due: i.due })), invoice: () => this.openModal('invoice', { p: P.id }) };
   }
+  // Job cards on this project: the card the client signs after the work, before payment.
+  if (this.canJcOn && this.canJcOn(P)) {
+    const jcs = (s.jobCards || []).filter(j => j.p === P.id);
+    V.jobCards = jcs.map(j => ({ id: j.id, no: j.no, c: j.c, date: j.date, step: this.jcStep(j), stepL: JC_ST[this.jcStep(j)], lines: (j.lines || []).length, open: () => this.go('jobcards', { jcSel: j.id, jcFilter: 'all' }) }));
+    V.jobCard = exec ? () => this.startJobCard({ p: P.id }) : null;
+  }
   // Activity: what each department added, newest first, plus notes people log on the project.
   const ev = [];
   const lead = (s.leads || []).find(l => l.job === P.id);
@@ -170,7 +178,8 @@ export function projectVals(s) {
     ...(V.briefs ? [['designs', 'Designs', String(V.briefs.length)]] : []),
     ['tasks', can.allTasks ? 'Tasks' : 'My tasks', String(V.tasks.filter(t => !t.done).length)],
     ['money', can.allReqs ? 'Requests' : 'My requests', String(V.reqs.length)],
-    ...(V.money ? [['invoices', 'Invoices', String(V.money.invoices.length)]] : [])
+    ...(V.money ? [['invoices', 'Invoices', String(V.money.invoices.length)]] : []),
+    ...(V.jobCards ? [['jobcards', 'Job cards', String(V.jobCards.length)]] : [])
   ].map(([k, l, n]) => ({ k, l, n }));
   return { PV: V };
 }

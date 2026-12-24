@@ -1,5 +1,6 @@
 // Ported from the Claude Design file (design/project/Trinity Mark 360 App.dc.html).
 // Values for the briefing, projects, tasks and money requests pages.
+import { niceDue } from '../../lib/dates';
 import { eventLine, OFF_L } from '../flow';
 import { dayKey } from '../seed';
 import { OFF_PILL } from '../constants';
@@ -44,7 +45,8 @@ export function pageVals(s, IC, ST, narrow) {
   V.projMoney = seeMoney;
   const inTab = (p, k) => k === 'all' || (k === 'off' ? !!p.off : !p.off && p.st === k);
   V.projChips = [['all','All'],['on','On track'],['risk','At risk'],['late','Delayed'],['done','Completed'],...(vis.some(p => p.off) ? [['off','Not done']] : [])].map(([k,l]) => ({l:l + ' · ' + vis.filter(p => inTab(p, k)).length, on:() => this.setState({projFilter:k}), bg:pf === k ? '#2B1459' : '#fff', c:pf === k ? '#fff' : '#17152A', bd:pf === k ? '#2B1459' : '#E8E4EF'}));
-  V.projRows = vis.filter(p => inTab(p, pf)).map(p => { const pm = this.av(p.pm), u = p.bud ? this.projSpentM(p) / p.bud : 0; return Object.assign({id:p.id, name:p.name, client:p.client, pmName:pm.n, pmC:pm.c, pmI:pm.i, prog:p.prog + '%', progW:p.prog + '%', progC:ST[p.st].c, used:Math.round(u*100) + '%', usedC:u > 1 ? '#B23A46' : u > .85 ? '#8A6414' : '#17152A', val:this.fmtM(p.val), due:p.due, ev:eventLine(p), on:() => this.go('project',{projectId:p.id})}, pill(p.off ? [OFF_L[p.off.why], OFF_PILL[1], OFF_PILL[2]] : [ST[p.st].l, ST[p.st].bg, ST[p.st].fg])); });
+  // Live work first, completed projects after it (the order inside each group is kept).
+  V.projRows = vis.filter(p => inTab(p, pf)).map((p, i) => [p, i]).sort((a, b) => ((a[0].st === 'done') - (b[0].st === 'done')) || a[1] - b[1]).map(([p]) => p).map(p => { const pm = this.av(p.pm), u = p.bud ? this.projSpentM(p) / p.bud : 0; return Object.assign({id:p.id, name:p.name, client:p.client, pmName:p.pm ? pm.n : 'Not chosen', pmC:pm.c, pmI:pm.i, prog:p.prog + '%', progW:p.prog + '%', progC:ST[p.st].c, used:Math.round(u*100) + '%', usedC:u > 1 ? '#B23A46' : u > .85 ? '#8A6414' : '#17152A', val:p.val ? this.fmtM(p.val) : '—', due:niceDue(p.due) || 'Not set', ev:eventLine(p), on:() => this.go('project',{projectId:p.id})}, pill(p.off ? [OFF_L[p.off.why], OFF_PILL[1], OFF_PILL[2]] : [ST[p.st].l, ST[p.st].bg, ST[p.st].fg])); });
   V.projEmpty = V.projRows.length === 0;
   V.newProject = () => this.openModal('project');
   V.addPast = this.canPO() ? () => this.openModal('past') : null;
@@ -54,7 +56,7 @@ export function pageVals(s, IC, ST, narrow) {
   if (P.id) {
     const pm = this.av(P.pm), spentM = this.projSpentM(P), u = P.bud ? spentM / P.bud : 0;
     const ptasks = s.tasks.filter(t => t.p === P.id);
-    V.P = Object.assign({id:P.id, name:P.name, client:P.client, pmName:pm.n, due:P.due, prog:P.prog + '%', val:this.fmtM(P.val), margin:(P.val ? Math.round((P.val - Math.max(P.bud, spentM)) / P.val * 100) : 0) + '%',
+    V.P = Object.assign({id:P.id, name:P.name, client:P.client, pmName:pm.n, due:niceDue(P.due), prog:P.prog + '%', val:this.fmtM(P.val), margin:(P.val ? Math.round((P.val - Math.max(P.bud, spentM)) / P.val * 100) : 0) + '%',
       stageLabel:'Stage ' + this.stageOf(P) + ' of ' + this.STAGES.length + ' · ' + this.STAGES[this.stageOf(P) - 1],
       stages:this.STAGES.map((l,i) => ({l, col:i + 1 < this.stageOf(P) || P.st === 'done' ? '#2B1459' : i + 1 === this.stageOf(P) ? '#B49A5A' : '#EDE9F3', c:i + 1 === this.stageOf(P) ? '#17152A' : '#6E6A7C', fw:i + 1 === this.stageOf(P) ? 700 : 500})),
       spent:this.fmtM(spentM), bud:this.fmtM(P.bud), remaining:this.fmtM(Math.max(0, P.bud - spentM)), over:spentM > P.bud, overBy:this.fmtM(spentM - P.bud), spentW:Math.min(100, u*100) + '%', barC:u > 1 ? '#D9535F' : '#2B1459', usedPct:Math.round(u*100) + '% used',

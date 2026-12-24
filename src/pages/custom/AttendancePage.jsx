@@ -194,6 +194,16 @@ export default function AttendancePage({ v }) {
           </div>
           <table className="att-table"><thead><tr><th>Name</th><th>In</th><th>Out</th><th>Time in office</th></tr></thead>
             <tbody>{A.people.map(p => <tr key={p.k} className={p.st === 'out' ? 'is-absent' : ''}><td>{p.n}{p.away ? <span className="att-awaytag">away</span> : null}</td><td>{p.in ? p.in + (p.late ? ' (late)' : '') : '—'}</td><td>{p.out || (p.st === 'in' ? 'In now' : '—')}</td><td>{p.hours || '—'}</td></tr>)}</tbody></table>
+          <div className="att-probs" aria-label="Check-in problems today">
+            <h3>Check-ins that did not go through today{A.fails.length ? ' · ' + A.fails.length : ''}</h3>
+            {A.fails.length ? A.fails.map(f => (
+              <div key={f.id} className="att-prob">
+                <b>{f.n}</b><small>{f.time} · {f.how} · {f.step}{f.place ? ' · ' + f.place : ''}</small>
+                <small className="att-prob-msg">{f.msg}</small>
+              </div>
+            )) : <p className="att-empty">None so far. When a check-in on someone's phone fails, the reason shows here.</p>}
+            {A.notSetUp.length ? <p className="att-notset"><b>{A.notSetUp.length} {A.notSetUp.length === 1 ? 'person has' : 'people have'} no face or fingerprint set up</b>, so they can't check in on their phone: {A.notSetUp.join(', ')}. Each person sets it up in My check-in.</p> : null}
+          </div>
           {A.SITES ? <OfficeSites S={A.SITES} /> : null}
         </section>
       ) : null}
