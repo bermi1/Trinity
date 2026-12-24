@@ -45,6 +45,9 @@ export const fmtDay = d => {
 export const eventLine = p => { const e = eventFields(p); return [e.venue, fmtDay(e.setupDate), e.pax ? e.pax.toLocaleString('en-US') + ' pax' : ''].filter(Boolean).join(' · '); };
 const said = c => String(c == null ? '' : c).replace(/\s+/g, ' ').trim().slice(0, 500);
 
+// A job that did not happen keeps its record but is closed with a stamp (p.off), so it is never counted as work done.
+export const OFF_L = { cancelled: 'Cancelled by client', other: 'Went to another company', notdone: 'Not done' };
+
 export const flowMethods = {
   flowOf(p) {
     if (p.flow && FLOW.includes(p.flow)) return p.flow;
@@ -108,6 +111,58 @@ export const flowMethods = {
     this.toast('Project ' + id + ' created · next: send the design brief to Creative');
     this.log('folder', 'purple', 'Project created · ' + client, name);
     return id;
+  },
+  // A job finished before it was put in the system: Management, the GM or the PA adds it already completed,
+  // with its PO, so Finance can invoice it. No steps and no design or budget reminders.
+  // `file` is the PO file, already uploaded by the form. Returns { id } or { error }.
+  addPastJob(f, file) {
+    f = f || {};
+    const T = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim(), same = (a, b) => T(a).toLowerCase() === T(b).toLowerCase();
+    const client = T(f.client), name = T(f.name), no = T(f.poNo), all = this.state.projects;
+    if (!this.canPO()) return { error: 'Management, the GM or the PA adds past jobs' };
+    if (!client || !name) return { error: 'Enter the client and the job name' };
+    if (!validDay(f.doneOn)) return { error: 'Enter the date the job was done' };
+    if (f.doneOn > dayKey(0)) return { error: 'A past job cannot have a date in the future. Use New project instead' };
+    const twin = all.find(p => same(p.client, client) && same(p.name, name));
+    if (twin) return { error: 'This job is already in the system · ' + twin.id };
+    if (!no && (f.poDate || T(f.vendor) || file)) return { error: 'Enter the PO number' };
+    if (no && !validDay(f.poDate)) return { error: 'Enter the PO date' };
+    const used = no && all.find(p => this.posOf(p).some(x => same(x.no, no)));
+    if (used) return { error: 'PO ' + no + ' is already on ' + used.id + ' · ' + used.name };
+    const raw = T(f.val).replace(/[,\s]/g, ''), val = raw ? +raw : 0;
+    if (!Number.isFinite(val) || val < 0) return { error: 'The agreed value must be a number' };
+    const id = this.nextId('PRJ', all), me = this.me(), today = dayKey(0), when = fmtDay(f.doneOn);
+    const po = no ? { no, vendor: T(f.vendor), date: f.poDate, file: file || null, by: me.k, at: today } : null;
+    const p = Object.assign({ id, name, client, pm: '', st: 'done', prog: 100, val: +(val / 1e6).toFixed(2), bud: 0, spent: 0, flow: 'closed', due: when, team: [], cs: '', lead: '', at: today, past: true, closedAt: when,
+      notes: [{ by: me.k, at: today, t: ['Past job added', 'done ' + when, po ? 'PO ' + po.no : 'no PO yet', 'by ' + me.n].join(' · '), sys: true, step: 'closed' }] },
+      eventFields({ venue: f.venue, setupDate: f.doneOn }), po ? { po, pos: [po] } : {});
+    this.setState(x => ({ projects: [p, ...x.projects] }));
+    if (po && this.ROLES.finance.k !== me.k) this.remind(this.ROLES.finance.k, 'PO received · ' + client, 'project', 'fileText', po.no + ' · ' + name + ' · past job, ready to invoice');
+    this.toast('Past job ' + id + ' added' + (po ? ' · ready to invoice' : ' · add the PO when it comes'));
+    this.log('folder', 'purple', 'Past job added · ' + client, name);
+    return { id };
+  },
+  // The job did not happen: it keeps its record, stamped with the reason, and leaves the active lists.
+  markOff(pid, why, note) {
+    const p = this.state.projects.find(x => x.id === pid); if (!p) return 'Project not found';
+    if (!this.canManageProject()) return 'Only the GM, PA or Management can do this';
+    if (!OFF_L[why]) return 'Choose what happened';
+    if ((this.state.invoices || []).some(i => i.p === pid && i.st !== 'cancelled')) return 'This project has an invoice. Cancel the invoice first';
+    const c = said(note), was = p.off ? p.off.was : { flow: this.flowOf(p), st: p.st, prog: p.prog || 0, closedAt: p.closedAt || null };
+    this.setProject(pid, { flow: 'closed', st: 'done', closedAt: p.closedAt || fmtDay(dayKey(0)), off: { why, note: c, by: this.me().k, at: dayKey(0), was } });
+    this.pnote(pid, [OFF_L[why], c, 'by ' + this.me().n].filter(Boolean).join(' · '), { off: why });
+    [this.ROLES.gm.k, p.pm, p.cs].filter((k, i, a) => k && k !== this.me().k && a.indexOf(k) === i).forEach(k => this.remind(k, OFF_L[why] + ' · ' + p.client, 'project', 'folder', p.name + (c ? ' · ' + c : '')));
+    this.toast(p.name + ' · ' + OFF_L[why]);
+    return '';
+  },
+  // Stamped by mistake, or the client came back: the project returns to where it was.
+  bringBack(pid) {
+    const p = this.state.projects.find(x => x.id === pid); if (!p || !p.off) return 'Project not found';
+    if (!this.canManageProject()) return 'Only the GM, PA or Management can do this';
+    this.setProject(pid, Object.assign({ off: null }, p.off.was));
+    this.pnote(pid, 'Brought back · by ' + this.me().n);
+    this.toast(p.name + ' is back');
+    return '';
   },
   // Brief sent: the project moves to Design.
   afterBrief(pid, comment) {
@@ -306,7 +361,7 @@ export const flowMethods = {
     const skipped = FLOW.indexOf(to) - FLOW.indexOf(from) > 1 ? ' (steps skipped)' : '';
     const c = this.stepNote(pid, to, 'Set directly by ' + who + skipped, comment);
     const closedAt = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-    this.setProject(pid, x => Object.assign({ flow: to },
+    this.setProject(pid, x => Object.assign({ flow: to }, x.off ? { off: null } : {},
       to === 'closed' ? { st: 'done', prog: 100, closedAt } : { st: x.st === 'done' ? 'on' : x.st, closedAt: null },
       // Set straight to execution with a budget still waiting: it counts as approved.
       to === 'execution' && x.budget && x.budget.st && x.budget.st !== 'approved' ? { budget: Object.assign({}, x.budget, { st: 'approved', mgmt: { by: this.me().k, at: dayKey(0), direct: true } }) } : {}));

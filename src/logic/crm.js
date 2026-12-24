@@ -1,6 +1,6 @@
 // Client Service CRM: clients, leads and proposals.
 // Leads move New → Contacted → Meeting → Proposal sent → Negotiation → Won / Lost. Each move records
-import { FLOW, FLOW_L } from './flow';
+import { FLOW, FLOW_L, OFF_L } from './flow';
 // who and when; "Lost" needs a reason, "Won" the agreed value. A file is optional at any step from
 // the meeting on: the proposal, artwork, or another file, labelled with what it is.
 // Mixed into TrinityApp, so `this` is the app.
@@ -283,13 +283,13 @@ export function crmVals(s) {
     const same = x => (x || '').toLowerCase() === c.n.toLowerCase();
     const job = p => {
       const step = this.flowOf(p), done = p.st === 'done' || step === 'closed', inv = (s.invoices || []).filter(i => i.p === p.id && i.st !== 'cancelled');
-      return { id: p.id, name: p.name, done, stage: FLOW_L[FLOW.indexOf(step)] || '', due: p.due || '', when: p.closedAt || p.due || '',
+      return { id: p.id, name: p.name, done, stage: p.off ? OFF_L[p.off.why] : FLOW_L[FLOW.indexOf(step)] || '', due: p.due || '', when: p.closedAt || p.due || '',
         pm: p.pm ? this.av(p.pm).n : '', value: fmtM(p.val || 0), po: this.posOf(p).length ? 'PO ' + this.posOf(p).map(x => x.no).join(', ') : 'No PO yet',
         billed: showV && inv.length ? fmtM(inv.reduce((a, b) => a + (b.v || 0), 0)) + ' invoiced · ' + inv.filter(i => i.st === 'paid').length + '/' + inv.length + ' paid' : '',
         open: () => this.go('project', { projectId: p.id }) };
     };
     const hist = jobs.map(job);
-    return Object.assign({}, c, { canEdit: this.canEditClient(c), edit: () => this.editClient(c.id), jobs: jobs.length, active, value: fmtM(jobs.reduce((a, b) => a + (b.val || 0), 0)), ownerN: this.av(c.owner).n, leads: open.filter(l => l.c === c.n).length,
+    return Object.assign({}, c, { canEdit: this.canEditClient(c), edit: () => this.editClient(c.id), jobs: jobs.length, active, value: fmtM(jobs.reduce((a, b) => a + (b.off ? 0 : b.val || 0), 0)), ownerN: this.av(c.owner).n, leads: open.filter(l => l.c === c.n).length,
       ongoing: hist.filter(h => !h.done), past: hist.filter(h => h.done),
       dealt: leads.filter(l => same(l.c) && (l.st === WON || l.st === LOST)).map(l => ({ id: l.id, t: l.t, won: l.st === WON, why: l.lost || '', open: () => this.setState({ crmTab: l.st === WON ? 'won' : 'lost', leadSel: l.id }) })),
       openLeads: open.filter(l => same(l.c)).map(row) });

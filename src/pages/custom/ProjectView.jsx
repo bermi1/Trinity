@@ -122,6 +122,14 @@ function ManageProject({ M }) {
   const [to, setTo] = useState(''), [note, setNote] = useState(''), [err, setErr] = useState('');
   const [money, setMoney] = useState(false), [f, setF] = useState({ val: M.val, bud: M.bud, note: '' }), [merr, setMerr] = useState('');
   const pick = M.stages.find(s => s.k === to);
+  const [offOpen, setOffOpen] = useState(false), [why, setWhy] = useState(''), [offNote, setOffNote] = useState(''), [offErr, setOffErr] = useState('');
+  if (M.off) return (
+    <section className="rc-sec pm-manage" aria-label="Manage project">
+      <h3><span className="rc-dot" style={{ background: '#6E6A7C' }} />{M.off}</h3>
+      <p className="k-sub" style={{ margin: '0 0 8px' }}>This job did not happen. Its record is kept and it is not counted as completed work.</p>
+      <div className="rc-row"><Btn kind="ghost" onClick={M.bringBack}>Bring it back</Btn></div>
+    </section>
+  );
   return (
     <section className="rc-sec pm-manage" aria-label="Manage project">
       <h3><span className="rc-dot" style={{ background: '#2B1459' }} />Manage project<small className="k-sub" style={{ marginLeft: 8, fontWeight: 500 }}>GM · Management</small></h3>
@@ -136,6 +144,17 @@ function ManageProject({ M }) {
           <div className="fh-row"><button type="button" className="me-cancel" onClick={() => { setTo(''); setNote(''); }}>Cancel</button><button type="button" className="me-save" onClick={() => { const m = M.setStage(to, note); if (m) setErr(m); else { setTo(''); setNote(''); } }}>Mark as {pick.l}</button></div>
         </div>
       ) : null}
+      {!offOpen ? <div className="rc-row" style={{ marginTop: 10 }}><Btn kind="ghost" onClick={() => setOffOpen(true)}>This job did not happen</Btn></div> : (
+        <div className="pn-form" style={{ marginTop: 10 }}>
+          <span className="ff-l">What happened?</span>
+          <div className="ff-chips" role="radiogroup" aria-label="What happened">
+            {M.offs.map(o => <button key={o.k} type="button" role="radio" aria-checked={why === o.k} className={why === o.k ? 'is-on' : ''} onClick={() => { setWhy(o.k); setOffErr(''); }}>{o.l}</button>)}
+          </div>
+          <label className="ff"><span className="ff-l">Comment · optional</span><input value={offNote} onChange={e => setOffNote(e.target.value)} placeholder="e.g. Client chose another supplier" /></label>
+          {offErr ? <div className="fm-err" role="alert">{offErr}</div> : null}
+          <div className="fh-row"><button type="button" className="me-cancel" onClick={() => { setOffOpen(false); setWhy(''); setOffErr(''); }}>Cancel</button><button type="button" className="me-save" onClick={() => { const m = M.markOff(why, offNote); if (m) setOffErr(m); }}>Save</button></div>
+        </div>
+      )}
       <div className="pm-money">
         <div><small>Agreed value</small><b>{M.val && M.val !== '0' ? 'TZS ' + tzs(M.val) : 'Not set'}</b></div>
         <div><small>Budget</small><b>{M.bud && M.bud !== '0' ? 'TZS ' + tzs(M.bud) : 'Not set'}</b></div>
@@ -303,7 +322,7 @@ export default function ProjectView({ v }) {
             <Field l="Stage">{P.stageLabel}</Field>
           </dl>
           {P.event ? <div className="pv-event-wrap"><EventDetails key={P.event.venue + P.event.setupDate + P.event.paxN} E={P.event} /></div> : null}
-          {P.manage ? <div className="pv-event-wrap"><ManageProject key={P.manage.stage + ':' + P.manage.val + ':' + P.manage.bud} M={P.manage} /></div> : null}
+          {P.manage ? <div className="pv-event-wrap"><ManageProject key={P.id + ':' + P.manage.stage + ':' + P.manage.off + ':' + P.manage.val + ':' + P.manage.bud} M={P.manage} /></div> : null}
 
           <div className="rc-smart" role="tablist">
             {P.tabs.map(t => (
