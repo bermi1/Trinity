@@ -652,7 +652,7 @@ export function floatVals(s) {
       toConfirm: this.grantsToConfirm().map(g => ({ id: g.id, at: g.at, day: dayLabel(g.at), time: g.time || '', amtT: f(g.amt), method: g.method || '', note: g.note || '', by: this.av(g.by).n,
         confirm: () => this.confirmGrant(g.id), reject: why => this.rejectGrant(g.id, why) })),
       ask: x => this.askFloat(num(x.amt), x.note), shortfall: Math.max(0, W.total - td.close), asked: this.fl().asks.find(a => a.st === 'open') || null,
-      print: D => this.saveDailyFloatPdf(D), pdf: D => this.floatPdfFile(D), send: (D, o) => this.sendDailyFloat(D, o), shareUrl: typeof location !== 'undefined' ? location.origin + '/?go=float' : ''
+      print: D => this.saveDailyFloatPdf(D), pdf: D => this.floatPdfFile(D), send: (D, o) => this.sendDailyFloat(D, o), shareUrl: typeof location !== 'undefined' ? location.origin + '/office?go=float' : ''
     }
   };
 }

@@ -1,8 +1,8 @@
 // Trinity Mark 360 service worker: the app opens instantly and works without a connection.
-// Pages: network first, falling back to the saved copy. Built files (hashed names) and icons: saved copy first.
+// Pages: network first, falling back to the saved copy of that page, then to the office system. Built files (hashed names) and icons: saved copy first.
 // Database calls (Supabase) always go to the network.
 const CACHE = 'tm360-v1';
-const SHELL = ['/', '/manifest.webmanifest', '/trinity-mark-logo.svg', '/icon-192.png', '/icon-512.png'];
+const SHELL = ['/', '/office', '/manifest.webmanifest', '/trinity-mark-logo.svg', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -28,10 +28,9 @@ self.addEventListener('fetch', e => {
 
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req).then(res => {
-      const copy = res.clone();
-      caches.open(CACHE).then(c => c.put('/', copy));
+      if (res.ok && !res.redirected) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(url.pathname, copy)); }
       return res;
-    }).catch(() => caches.match('/')));
+    }).catch(() => caches.match(url.pathname).then(hit => hit || caches.match('/office'))));
     return;
   }
 
@@ -46,11 +45,11 @@ self.addEventListener('fetch', e => {
 // Phone pop-ups (Web Push): the push-send function sends {title, body, url}.
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Trinity Mark 360', { body: d.body || '', icon: '/icon-192.png', badge: '/icon-192.png', data: { url: d.url || '/' } }));
+  e.waitUntil(self.registration.showNotification(d.title || 'Trinity Mark 360', { body: d.body || '', icon: '/icon-192.png', badge: '/icon-192.png', data: { url: d.url || '/office' } }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const url = new URL((e.notification.data && e.notification.data.url) || '/', self.location.origin).href;
+  const url = new URL((e.notification.data && e.notification.data.url) || '/office', self.location.origin).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
     const c = list.find(w => w.url.startsWith(self.location.origin));
     if (c) return c.focus().then(() => ('navigate' in c ? c.navigate(url) : null));

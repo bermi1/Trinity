@@ -35,7 +35,7 @@ export const memoMethods = {
   memoWaSend(id) {
     const m = this.memoById(id); if (!m) return 'Memo not found';
     const k = m.who || m.to; if (!k || k === this.me().k) return 'No one to send it to';
-    const a = this.av(k), link = (typeof location !== 'undefined' ? location.origin : '') + '/?go=memo:' + id;
+    const a = this.av(k), link = (typeof location !== 'undefined' ? location.origin : '') + '/office?go=memo:' + id;
     const text = 'Habari ' + a.first + ', ' + catL(m.cat).toLowerCase() + ' memo from ' + this.me().n + (isPersonMemo(m) ? '' : ' to ' + (MEMO_DEPT_L[m.dept] || m.dept)) + ':\n"' + m.text.slice(0, 400) + '"\nPlease open it in Trinity Mark 360: ' + link;
     if (!this.waOpen(k, text)) return a.first + ' has not added a WhatsApp number yet';
     this.memoPatch(id, {}, 'Sent on WhatsApp to ' + a.n);
@@ -107,7 +107,7 @@ export const memoMethods = {
   memoRemindWa(id, k) {
     const m = this.memoById(id); if (!m) return 'Memo not found';
     if (!k || k === this.me().k) return 'Choose who to remind';
-    const a = this.av(k), link = (typeof location !== 'undefined' ? location.origin : '') + '/?go=memo:' + id;
+    const a = this.av(k), link = (typeof location !== 'undefined' ? location.origin : '') + '/office?go=memo:' + id;
     const text = 'Habari ' + a.first + ', reminder about the ' + catL(m.cat).toLowerCase() + ' memo from ' + this.av(m.from).n + ' to ' + this.memoToL(m) + ':\n"' + m.text.slice(0, 200) + '"\nStatus: ' + (MEMO_ST[m.st] || 'Sent') + '. Please open it in Trinity Mark 360: ' + link;
     if (!this.waOpen(k, text)) return a.first + ' has not added a WhatsApp number yet';
     this.memoPatch(id, {}, 'WhatsApp reminder to ' + a.n);

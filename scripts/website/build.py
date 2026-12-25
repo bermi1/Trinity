@@ -150,7 +150,7 @@ body{{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.65 Montserr
 <ul>{''.join(f'<li><a href="{r}services/{s["id"]}/">{e(s["t"])}</a></li>' for s in SERVICES)}</ul>
 <ul><li><a href="tel:{PHONE.replace(' ', '')}">{PHONE}</a></li><li><a href="mailto:{EMAIL}">{EMAIL}</a></li><li>26 Hekima Street, Dar es Salaam</li></ul>
 </div>
-<div class="wrap fbottom"><span>© 2026 Trinity Mark Solutions</span><span class="flinks"><a href="{INSTAGRAM}" rel="noopener">Instagram</a><a href="{WA_LINK}" rel="noopener">WhatsApp</a><a href="{r}assets/trinity-mark-profile.pdf" download>Company profile</a></span></div>
+<div class="wrap fbottom"><span>© 2026 Trinity Mark Solutions</span><span class="flinks"><a href="{INSTAGRAM}" rel="noopener">Instagram</a><a href="{WA_LINK}" rel="noopener">WhatsApp</a><a href="{r}assets/trinity-mark-profile.pdf" download>Company profile</a><a href="/office" rel="nofollow">Staff sign in</a></span></div>
 </footer>
 <a class="wa" href="{WA_LINK}" aria-label="WhatsApp us: chat with Trinity Mark" rel="noopener">{WA_ICON}<span>WhatsApp us</span></a>
 {f'<script src="{r}logo3d.js" defer></script>' if 'data-logo3d' in body else ''}

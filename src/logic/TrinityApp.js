@@ -701,7 +701,7 @@ export default class TrinityApp extends Logic {
   // A phone pop-up for the person the alert is for (live system only; push-send looks up their subscribed phones).
   pushTo(n) {
     if (!this.state.db || !supabase || !supabase.functions || !n.to || n.to === this.me().k) return;
-    supabase.functions.invoke('push-send', { body: { to: n.to, title: n.t, body: n.s || '', url: '/?go=' + encodeURIComponent(n.go || 'dashboard') } }).catch(() => {});
+    supabase.functions.invoke('push-send', { body: { to: n.to, title: n.t, body: n.s || '', url: '/office?go=' + encodeURIComponent(n.go || 'dashboard') } }).catch(() => {});
   }
   // Alerts that should reach people outside the system (WhatsApp, SMS, email) go to an outbox.
   // A server function sends them once the gateway keys are set; until then each one can be sent by hand.

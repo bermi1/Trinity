@@ -33,7 +33,7 @@ test('company goal: a won project with an agreed value is taken off the goal', a
   await add.fill('Check the targets');
   await add.press('Enter');
   await saved(page);
-  await page.goto('/');
+  await page.goto('/office');
   const tg = page.getByRole('region', { name: 'Company target' });
   await page.evaluate(() => localStorage.setItem('tm360', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('tm360')), { page: 'dashboard' }))));
   await page.reload();

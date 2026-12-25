@@ -16,7 +16,7 @@ describe('memo WhatsApp reminders', () => {
     const url = open.mock.calls[0][0];
     expect(url).toContain('https://wa.me/255754000111?text=');
     expect(decodeURIComponent(url)).toContain('Design the Kilimo banner');
-    expect(decodeURIComponent(url)).toContain('/?go=memo:MM1');
+    expect(decodeURIComponent(url)).toContain('/office?go=memo:MM1');
     expect(a.memoById('MM1').log.at(-1).t).toBe('WhatsApp reminder to ' + a.av(head).n);
     expect(a.state.notes.some(n => n.to === head && /Reminder · memo/.test(n.t))).toBe(true);
 
