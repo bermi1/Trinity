@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://trinityssite.vercel.app/website/sitemap.xml

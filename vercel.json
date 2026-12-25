@@ -53,6 +53,14 @@
       "destination": "/website/:page/index.html"
     },
     {
+      "source": "/website/services/:slug(events|exhibitions|branding|activations)",
+      "destination": "/website/services/:slug/index.html"
+    },
+    {
+      "source": "/website/services/:slug(events|exhibitions|branding|activations)/",
+      "destination": "/website/services/:slug/index.html"
+    },
+    {
       "source": "/website/work/:slug([a-z0-9-]+)",
       "destination": "/website/work/:slug/index.html"
     },
@@ -113,7 +121,7 @@
       "destination": "/card.html"
     },
     {
-      "source": "/((?!assets/|.*\\..*).*)",
+      "source": "/((?!assets/|website/|.*\\..*).*)",
       "destination": "/index.html"
     }
   ]
