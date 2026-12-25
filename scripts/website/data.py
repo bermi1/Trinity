@@ -1,7 +1,9 @@
 # Content for the Trinity Mark Solutions public site (cinematic dark rebuild).
 # Only facts we hold are written here. Unknown figures are listed in TODOS, never shown as "0+".
 
-SITE = 'https://www.trinitymark.co.tz'
+# Public address used for canonical links, share images and the sitemap.
+# On the day www.trinitymark.co.tz moves to this site, change this one line and rebuild.
+SITE = 'https://trinityssite.vercel.app/website'
 PHONE = '+255 769 842 911'
 PHONE_2 = '+255 769 005 060'
 WA = '255769842911'
@@ -17,9 +19,9 @@ SUMMARY = ('Events, exhibitions, branding and activations for Tanzania’s banks
 
 # Case studies. Each groups the real photos we hold for one piece of work.
 WORK = [
-  dict(slug='branch-managers-conference-2026', t='Branch Managers Conference 2026', client='CRDB Bank', y='2026',
+  dict(slug='branch-managers-conference-2026', film=('film-bm-conference', '1:32'), t='Branch Managers Conference 2026', client='CRDB Bank', y='2026',
        where='Arusha', kind='Conference',
-       imgs=['bm-conf-2026.webp'],
+       imgs=['bmc-front.webp', 'bmc-stage.webp', 'bmc-safari.webp', 'bm-conf-2026.webp'],
        brief='Give the bank’s yearly branch managers conference an entrance people talk about, built around its theme.',
        built=['A timber and greenery walkway entrance with themed signage', 'Branded backdrops across the conference centre front', 'Full branding and set-up inside the venue'],
        facts=[('Year', '2026'), ('City', 'Arusha'), ('Scope', 'Entrance, branding, set-up')]),
@@ -30,25 +32,37 @@ WORK = [
        built=['A themed stage wall carrying every sponsor', 'A runway stage with lounge seating for the audience',
               'Photo booth and registration desk in the show’s own look'],
        facts=[('Year', '2026'), ('Format', 'Live comedy show'), ('Scope', 'Set, stage, booth, registration')]),
-  dict(slug='instaprenyua-2026', t='Instaprenyua 2026', client='CRDB Bank', y='2026',
+  dict(slug='instaprenyua-2026', film=('film-instaprenyua', '1:31'), t='Instaprenyua 2026', client='CRDB Bank', y='2026',
        where='Tanzania', kind='Entrepreneurs forum',
-       imgs=['insta-hall.webp', 'insta-hall-3.webp', 'insta-hall-2.webp', 'insta-build.webp'],
+       imgs=['insta-hall.webp', 'insta-round.webp', 'insta-arch.webp', 'insta-build.webp'],
        brief='Build a clean, stage-in-the-round forum hall for young entrepreneurs, from bare floor to show day.',
        built=['A tiered round stage built on site by our crew', 'LED screen, wrap-around branded walls and lighting',
               'Theatre seating dressed in white for a full house'],
        facts=[('Year', '2026'), ('Format', 'Forum, stage in the round'), ('Scope', 'Stage, LED, branding, seating')]),
+  dict(slug='graduate-programme-2026', film=('film-graduate-programme', '1:42'), t='Graduate Programme 2026', client='CRDB Bank, with Niajiri', y='2026',
+       where='Tanzania', kind='Staff programme',
+       imgs=['graduate-stage.webp', 'graduate-wall.webp', 'crew-hands.webp', 'graduate-corridor.webp'],
+       brief='Turn a hotel ballroom and its corridors into one branded home for the bank’s graduate programme.',
+       built=['A full-width stage with an LED screen and lit side walls', 'A backlit photo wall and a branded corridor entrance', 'Dressed round tables with programme centrepieces'],
+       facts=[('Year', '2026'), ('Venue', 'Hotel ballroom'), ('Scope', 'Stage, LED, photo wall, tables')]),
   dict(slug='youth-leadership-summit-2026', t='Youth Leadership Summit 2026', client='CRDB Bank', y='2026',
        where='Dar es Salaam', kind='Summit',
        imgs=['youth-summit-2026.webp'],
        brief='Stage a confident, youthful summit look for the bank’s young leaders programme.',
        built=['A white tiered stage with LED screen', 'Angled side wings carrying the speakers and theme', 'Panel seating and lectern set for the sessions'],
        facts=[('Year', '2026'), ('Format', 'Summit'), ('Scope', 'Stage, LED, branding')]),
-  dict(slug='customer-service-week-2026', t='Customer Service Week 2026', client='CRDB Bank', y='2026',
+  dict(slug='customer-service-week-2026', film=('film-extra-mile', '1:32'), t='Customer Service Week 2026', client='CRDB Bank', y='2026',
        where='Tanzania', kind='Corporate event',
        imgs=['csw-extra-mile.webp'],
        brief='Launch Customer Service Week under its theme, The Extra Mile, in a full auditorium.',
        built=['A stage set with LED wall and themed pillars', 'Branding across the hall in the campaign colours', 'Camera-ready set for the live stream'],
        facts=[('Year', '2026'), ('Theme', 'The Extra Mile'), ('Scope', 'Stage, LED, branding')]),
+  dict(slug='evening-garden-wedding-2026', film=('film-wedding-decor', '0:17'), t='Evening Garden Wedding', client='Private client', y='2026',
+       where='Tanzania', kind='Wedding',
+       imgs=['wedding-stage.webp', 'wedding-arch.webp', 'wedding-aisle.webp'],
+       brief='Dress an open-air venue for a wedding that begins at dusk and glows all evening.',
+       built=['A floral arch entrance with draped fabric', 'A lit stage framed with flowers and gold panels', 'A mirrored aisle under a canopy of string lights'],
+       facts=[('Year', '2026'), ('Setting', 'Open air, evening'), ('Scope', 'Entrance, stage, aisle, lighting')]),
   dict(slug='she-committee-agm-2026', t='SHE Committee AGM 2026', client='CRDB Bank', y='2026',
        where='Johari Rotana, Dar es Salaam', kind='Annual general meeting',
        imgs=['she-agm-2026.webp'],
@@ -73,9 +87,9 @@ WORK = [
        brief='Take the Darling event to new cities with the same look and finish in every hall.',
        built=['Full-wall brand backdrops with the campaign faces', 'Stage, seating and table layout', 'Product displays and branded pillars'],
        facts=[('Year', '2026'), ('Cities', 'Mbeya, Mwanza'), ('Scope', 'Backdrops, stage, set-up')]),
-  dict(slug='kopa-ngombe-lipa-maziwa-2026', t='Kopa Ng’ombe Lipa Maziwa Launch', client='CRDB Bank Foundation', y='2026',
+  dict(slug='kopa-ngombe-lipa-maziwa-2026', film=('film-kopa-ngombe', '1:36'), t='Kopa Ng’ombe Lipa Maziwa Launch', client='CRDB Bank Foundation', y='2026',
        where='Tanzania', kind='Programme launch',
-       imgs=['kopa-ngombe.webp'],
+       imgs=['kopa-stands.webp', 'kopa-booth.webp', 'kopa-dance.webp', 'kopa-ngombe.webp'],
        brief='Launch a livestock financing programme for farmers in an open-air venue.',
        built=['A large branded tent and stage', 'Head table and backdrop in the programme look', 'Red carpet and guest seating'],
        facts=[('Year', '2026'), ('Format', 'Outdoor launch'), ('Scope', 'Tent, stage, branding')]),
@@ -109,7 +123,7 @@ WORK = [
        brief='Stage an outdoor graduation that feels like a festival day for families.',
        built=['Truss roof stage with full backdrop', 'Sound and band set-up', 'Red carpet and guest seating'],
        facts=[('Year', '2026'), ('Format', 'Outdoor ceremony'), ('Scope', 'Stage, truss, sound')]),
-  dict(slug='caf-chan-2025', t='CAF CHAN Championship', client='CAF African Nations Championship', y='2025',
+  dict(slug='caf-chan-2025', t='CAF CHAN 2024, played in 2025', client='CAF African Nations Championship', y='2025',
        where='Benjamin Mkapa Stadium, Dar es Salaam', kind='Stadium branding & fan experience',
        imgs=['chan-1.webp', 'chan-2.webp', 'chan-3.webp'],
        brief='Bring the continental championship to life inside and around the national stadium, for fans and partners on every match day.',
@@ -160,18 +174,6 @@ WORK = [
        brief='Launch a livestock insurance platform with a set that made the product instantly clear.',
        built=['A themed ranch stage set', 'Product launch staging and branding'],
        facts=[('Year', '2025'), ('Product', 'Livestock insurance'), ('Scope', 'Themed set, stage')]),
-  dict(slug='sell-to-survive-2025', t='Sell to Survive Accelerator Handover', client='Sell to Survive Accelerator', y='2025',
-       where='Dar es Salaam', kind='Branded walkway',
-       imgs=['bonanza-1.webp'],
-       brief='Turn the guests’ arrival into the first moment of the night.',
-       built=['A full turf walkway', 'Lit brand walls along the arrival route'],
-       facts=[('Year', '2025'), ('Format', 'Evening handover'), ('Scope', 'Walkway, lit branding')]),
-  dict(slug='misufini-desks-handover-2025', t='Misufini Desks Handover', client='Community handover', y='2025',
-       where='Tanzania', kind='Community event',
-       imgs=['misufini-1.webp'],
-       brief='Celebrate a desks handover with the community, the school and partners.',
-       built=['Stage and sound', 'Live entertainment', 'Event coordination'],
-       facts=[('Year', '2025'), ('Format', 'Community ceremony'), ('Scope', 'Stage, sound, show')]),
   dict(slug='venue-set-ups', t='Venue set-ups', client='Various clients', y='2025',
        where='Dar es Salaam', kind='Themed venues',
        imgs=['setup-garden.webp', 'setup-tables.webp', 'setup-hall.webp', 'setup-set.webp'],
@@ -186,7 +188,7 @@ SERVICES = [
        p='Conferences, AGMs, launches and ceremonies. We plan the programme, build the stage, run sound and protocol, and look after every guest.'),
   dict(id='exhibitions', t='Exhibitions & stands', img='chan-3.webp', chip='chan-3.webp', short='Booths and pavilions',
        p='Booths, pavilions and branded stands designed for heavy footfall, built in-house and installed on time.'),
-  dict(id='branding', t='Branding & printing', img='supacup-setup.webp', chip='bonanza-1.webp', short='Arches, walls, stadium wraps',
+  dict(id='branding', t='Branding & printing', img='supacup-setup.webp', chip='supacup-setup.webp', short='Arches, walls, stadium wraps',
        p='Stadium wraps, backdrops, arches, signage and lit brand walls, printed and fitted by our own crews.'),
   dict(id='activations', t='Brand activations', img='supacup-ushers.webp', chip='supercup-2.webp', short='Ushers, ambassadors, fan zones',
        p='Roadshows, fan zones and staff days, with trained ambassadors, ushers and hostesses who represent your brand.'),
@@ -211,9 +213,9 @@ WHY = [
 ]
 
 TEAM = [
-  dict(t='Brand ambassadors', img='chan-1.webp', p='Trained teams who represent your brand and talk to your audience.'),
-  dict(t='Hostesses & ushers', img='supacup-ushers.webp', p='Guest welcome, seating and protocol, styled to your event.'),
-  dict(t='Production crew', img='kilimo-stage.webp', p='Stage, sound, LED and set builders, from load-in to breakdown.'),
+  dict(t='Production crew', img='crew-hands.webp', p='Stage, sound, LED and set builders, from load-in to breakdown.'),
+  dict(t='Hostesses and ushers', img='supacup-ushers.webp', p='Guest welcome, seating and protocol, styled to your event.'),
+  dict(t='Brand ambassadors', img='supercup-1.webp', p='Trained teams who represent your brand and talk to your audience.'),
 ]
 
 STEPS = [('Listen', 'We start from your goal, your audience and your budget.'),
@@ -238,11 +240,41 @@ TODOS = [
 ]
 
 # Instagram reels shown on the site (embedded, played from Instagram).
-REELS = [('DhOJdmXpYom', 'Branch Managers Conference 2026', ''),
-         ('Dg71QPDoL0a', 'Supa Cup Grand Finale 2026', 'supacup-ushers-640.webp'),
-         ('De8giy4s5GB', 'Instaprenyua 2026', 'insta-build-640.webp'),
+# Instagram reels. Events that already have a full film on the page are left out.
+REELS = [('Dg71QPDoL0a', 'Supa Cup Grand Finale 2026', 'supacup-ushers-640.webp'),
          ('DfH6VPEt3o9', 'Half Time Show 2026', 'halftime-stage-640.webp'),
          ('Dd02j49RgHo', 'Nandy Festival 2026', 'nandy-konekt-2-640.webp'),
          ('Dc6BPaNNnUw', 'Nsekela Cup Final 2026', ''),
          ('DdWunXPtFtT', 'Tanzania Green Summit 2026', ''),
          ('DakOvY5tvL4', 'Vijana Uchumi Challenge 2026', '')]
+
+# The "how it happens" sequence on the home page: word, line, clip.
+MAKE = [
+  ('Measure', 'We start with your space and your plan.', 'word-measure'),
+  ('Cut', 'We shape the timber, the panels and the print.', 'word-cut'),
+  ('Build', 'Our crew puts it together on site.', 'word-build'),
+  ('It comes alive.', 'Then the lights go up and your guests walk in.', 'word-alive'),
+]
+
+# Real projects shown under each service.
+SERVICE_WORK = {
+  'events': ['branch-managers-conference-2026', 'graduate-programme-2026', 'instaprenyua-2026'],
+  'exhibitions': ['kopa-ngombe-lipa-maziwa-2026', 'caf-chan-2025', 'nandy-festival-2026'],
+  'branding': ['supa-cup-2026', 'half-time-show-2026', 'customer-service-week-2026'],
+  'activations': ['staff-wellness-day-2026', 'supa-cup-2026', 'nandy-festival-2026'],
+}
+SERVICE_NEED = {'events': 'Event or conference', 'exhibitions': 'Exhibition stand', 'branding': 'Branding and printing', 'activations': 'Brand activation'}
+CAPABILITIES = ['Concept and design', 'Printing', 'Fabrication', 'Stage and set building', 'Sound', 'LED and lighting', 'Ushers and protocol', 'QR check-in']
+
+# The best work, in the order it is shown. (project, picture, short moving preview or None)
+BEST = [
+  ('branch-managers-conference-2026', 'bmc-front.webp', 'loop-bmc'),
+  ('evening-garden-wedding-2026', 'wedding-arch.webp', 'loop-wedding'),
+  ('half-time-show-2026', 'halftime-set.webp', None),
+  ('instaprenyua-2026', 'insta-hall.webp', 'loop-insta'),
+  ('caf-chan-2025', 'chan-2.webp', None),
+  ('kopa-ngombe-lipa-maziwa-2026', 'kopa-stands.webp', 'loop-kopa'),
+  ('graduate-programme-2026', 'graduate-stage.webp', 'loop-graduate'),
+]
+LOOP = {b[0]: b[2] for b in BEST if b[2]} | {'customer-service-week-2026': 'loop-mile'}
+STATEMENT = 'One Trinity team plans, designs, prints, builds and runs your event, from the first idea to the last guest out.'
