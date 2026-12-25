@@ -21,7 +21,7 @@ SUMMARY = ('Events, exhibitions, branding and activations for Tanzania’s banks
 WORK = [
   dict(slug='branch-managers-conference-2026', film=('film-bm-conference', '1:32'), t='Branch Managers Conference 2026', client='CRDB Bank', y='2026',
        where='Arusha', kind='Conference',
-       imgs=['bm-conf-2026.webp'],
+       imgs=['bmc-front.webp', 'bmc-stage.webp', 'bmc-safari.webp', 'bm-conf-2026.webp'],
        brief='Give the bank’s yearly branch managers conference an entrance people talk about, built around its theme.',
        built=['A timber and greenery walkway entrance with themed signage', 'Branded backdrops across the conference centre front', 'Full branding and set-up inside the venue'],
        facts=[('Year', '2026'), ('City', 'Arusha'), ('Scope', 'Entrance, branding, set-up')]),
@@ -34,14 +34,14 @@ WORK = [
        facts=[('Year', '2026'), ('Format', 'Live comedy show'), ('Scope', 'Set, stage, booth, registration')]),
   dict(slug='instaprenyua-2026', film=('film-instaprenyua', '1:31'), t='Instaprenyua 2026', client='CRDB Bank', y='2026',
        where='Tanzania', kind='Entrepreneurs forum',
-       imgs=['insta-hall.webp', 'insta-hall-3.webp', 'insta-hall-2.webp', 'insta-build.webp'],
+       imgs=['insta-hall.webp', 'insta-round.webp', 'insta-arch.webp', 'insta-build.webp'],
        brief='Build a clean, stage-in-the-round forum hall for young entrepreneurs, from bare floor to show day.',
        built=['A tiered round stage built on site by our crew', 'LED screen, wrap-around branded walls and lighting',
               'Theatre seating dressed in white for a full house'],
        facts=[('Year', '2026'), ('Format', 'Forum, stage in the round'), ('Scope', 'Stage, LED, branding, seating')]),
   dict(slug='graduate-programme-2026', film=('film-graduate-programme', '1:42'), t='Graduate Programme 2026', client='CRDB Bank, with Niajiri', y='2026',
        where='Tanzania', kind='Staff programme',
-       imgs=['graduate-stage.webp', 'graduate-wall.webp', 'graduate-corridor.webp'],
+       imgs=['graduate-stage.webp', 'graduate-wall.webp', 'crew-hands.webp', 'graduate-corridor.webp'],
        brief='Turn a hotel ballroom and its corridors into one branded home for the bank’s graduate programme.',
        built=['A full-width stage with an LED screen and lit side walls', 'A backlit photo wall and a branded corridor entrance', 'Dressed round tables with programme centrepieces'],
        facts=[('Year', '2026'), ('Venue', 'Hotel ballroom'), ('Scope', 'Stage, LED, photo wall, tables')]),
@@ -89,7 +89,7 @@ WORK = [
        facts=[('Year', '2026'), ('Cities', 'Mbeya, Mwanza'), ('Scope', 'Backdrops, stage, set-up')]),
   dict(slug='kopa-ngombe-lipa-maziwa-2026', film=('film-kopa-ngombe', '1:36'), t='Kopa Ng’ombe Lipa Maziwa Launch', client='CRDB Bank Foundation', y='2026',
        where='Tanzania', kind='Programme launch',
-       imgs=['kopa-ngombe.webp'],
+       imgs=['kopa-stands.webp', 'kopa-booth.webp', 'kopa-dance.webp', 'kopa-ngombe.webp'],
        brief='Launch a livestock financing programme for farmers in an open-air venue.',
        built=['A large branded tent and stage', 'Head table and backdrop in the programme look', 'Red carpet and guest seating'],
        facts=[('Year', '2026'), ('Format', 'Outdoor launch'), ('Scope', 'Tent, stage, branding')]),
@@ -213,9 +213,9 @@ WHY = [
 ]
 
 TEAM = [
-  dict(t='Brand ambassadors', img='chan-1.webp', p='Trained teams who represent your brand and talk to your audience.'),
-  dict(t='Hostesses & ushers', img='supacup-ushers.webp', p='Guest welcome, seating and protocol, styled to your event.'),
-  dict(t='Production crew', img='kilimo-stage.webp', p='Stage, sound, LED and set builders, from load-in to breakdown.'),
+  dict(t='Production crew', img='crew-hands.webp', p='Stage, sound, LED and set builders, from load-in to breakdown.'),
+  dict(t='Hostesses and ushers', img='supacup-ushers.webp', p='Guest welcome, seating and protocol, styled to your event.'),
+  dict(t='Brand ambassadors', img='chan-2.webp', p='Trained teams who represent your brand and talk to your audience.'),
 ]
 
 STEPS = [('Listen', 'We start from your goal, your audience and your budget.'),
@@ -256,36 +256,25 @@ MAKE = [
   ('It comes alive.', 'Then the lights go up and your guests walk in.', 'word-alive'),
 ]
 
-# Work page filters. A project can sit in more than one group.
-CATS = [('conferences', 'Conferences & forums'), ('launches', 'Launches & ceremonies'), ('activations', 'Activations & sport'),
-        ('stands', 'Stands & booths'), ('venues', 'Weddings & venues')]
-CAT = {
-  'branch-managers-conference-2026': 'conferences', 'half-time-show-2026': 'venues', 'instaprenyua-2026': 'conferences',
-  'graduate-programme-2026': 'conferences', 'youth-leadership-summit-2026': 'conferences', 'customer-service-week-2026': 'conferences',
-  'evening-garden-wedding-2026': 'venues', 'she-committee-agm-2026': 'conferences', 'eaco-post-logistics-forum-2026': 'conferences',
-  'nandy-festival-2026': 'activations stands', 'darling-stronger-together-2026': 'activations', 'kopa-ngombe-lipa-maziwa-2026': 'launches stands',
-  'deaf-week-moshi-2026': 'activations', 'marathon-registration-2026': 'stands activations', 'foundation-agm-2026': 'conferences',
-  'rusumo-branch-launch-2026': 'launches', 'hbs-graduation-2026': 'launches', 'caf-chan-2025': 'activations stands',
-  'staff-wellness-day-2026': 'activations', 'kilimo-sasa-launch-2026': 'launches', 'supa-cup-2026': 'activations',
-  'super-cup-finals-2024': 'activations', 'kkkt-fundraising-2025': 'launches', 'kinondoni-branch-launch-2025': 'launches',
-  'smart-mifugo-launch-2025': 'launches', 'venue-set-ups': 'venues',
-}
 # Real projects shown under each service.
 SERVICE_WORK = {
-  'events': ['branch-managers-conference-2026', 'instaprenyua-2026', 'graduate-programme-2026', 'eaco-post-logistics-forum-2026', 'half-time-show-2026', 'kilimo-sasa-launch-2026'],
-  'exhibitions': ['caf-chan-2025', 'nandy-festival-2026', 'marathon-registration-2026', 'kopa-ngombe-lipa-maziwa-2026'],
-  'branding': ['supa-cup-2026', 'graduate-programme-2026', 'half-time-show-2026', 'super-cup-finals-2024'],
-  'activations': ['staff-wellness-day-2026', 'darling-stronger-together-2026', 'nandy-festival-2026', 'supa-cup-2026', 'deaf-week-moshi-2026', 'marathon-registration-2026'],
+  'events': ['branch-managers-conference-2026', 'graduate-programme-2026', 'instaprenyua-2026'],
+  'exhibitions': ['kopa-ngombe-lipa-maziwa-2026', 'caf-chan-2025', 'nandy-festival-2026'],
+  'branding': ['supa-cup-2026', 'half-time-show-2026', 'customer-service-week-2026'],
+  'activations': ['staff-wellness-day-2026', 'supa-cup-2026', 'nandy-festival-2026'],
 }
 SERVICE_NEED = {'events': 'Event or conference', 'exhibitions': 'Exhibition stand', 'branding': 'Branding and printing', 'activations': 'Brand activation'}
 CAPABILITIES = ['Concept and design', 'Printing', 'Fabrication', 'Stage and set building', 'Sound', 'LED and lighting', 'Ushers and protocol', 'QR check-in']
-# Client logo -> the group of projects on the Clients page.
-CLIENT_GROUPS = [
-  ('crdb', 'CRDB Bank Group', ['CRDB Bank', 'CRDB Bank, with Niajiri', 'CRDB Bank Foundation', 'CRDB Bank Foundation & Rabo Foundation', 'CRDB Insurance']),
-  ('caf-chan', 'CAF African Nations Championship', ['CAF African Nations Championship']),
-  ('darling', 'Darling Hair Tanzania', ['Darling Hair Tanzania']),
-  ('eaco', 'East African Communications Organisation', ['East African Communications Organisation']),
-  ('half-time', 'Half Time Show', ['Half Time Show']),
-  ('hbs', 'Hanna Bennie Schools', ['Hanna Bennie Schools']),
-  ('kkkt', 'KKKT', ['KKKT']),
+
+# The best work, in the order it is shown. (project, picture, short moving preview or None)
+BEST = [
+  ('branch-managers-conference-2026', 'bmc-front.webp', 'loop-bmc'),
+  ('evening-garden-wedding-2026', 'wedding-arch.webp', 'loop-wedding'),
+  ('half-time-show-2026', 'halftime-set.webp', None),
+  ('instaprenyua-2026', 'insta-hall.webp', 'loop-insta'),
+  ('caf-chan-2025', 'chan-2.webp', None),
+  ('kopa-ngombe-lipa-maziwa-2026', 'kopa-stands.webp', 'loop-kopa'),
+  ('graduate-programme-2026', 'graduate-stage.webp', 'loop-graduate'),
 ]
+LOOP = {b[0]: b[2] for b in BEST if b[2]} | {'customer-service-week-2026': 'loop-mile'}
+STATEMENT = 'One Trinity team plans, designs, prints, builds and runs your event, from the first idea to the last guest out.'
