@@ -215,7 +215,7 @@ WHY = [
 TEAM = [
   dict(t='Production crew', img='crew-hands.webp', p='Stage, sound, LED and set builders, from load-in to breakdown.'),
   dict(t='Hostesses and ushers', img='supacup-ushers.webp', p='Guest welcome, seating and protocol, styled to your event.'),
-  dict(t='Brand ambassadors', img='chan-2.webp', p='Trained teams who represent your brand and talk to your audience.'),
+  dict(t='Brand ambassadors', img='supercup-1.webp', p='Trained teams who represent your brand and talk to your audience.'),
 ]
 
 STEPS = [('Listen', 'We start from your goal, your audience and your budget.'),

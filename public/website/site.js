@@ -36,7 +36,7 @@
   function poster(v) { var p = small ? v.dataset.posterM : v.dataset.poster; if (p && v.getAttribute('poster') !== p) v.poster = p; }
   function run(v) {
     var scene = v.closest('.mk');
-    if (still || paused || !v.seen || (scene && scene.closest('.live') && !scene.classList.contains('on'))) { v.pause(); return; }
+    if (still || paused || !v.seen || (scene && scene.closest('.live') && !scene.classList.contains('on') && !(cur < 0 && scene === sc[0]))) { v.pause(); return; }
     if (!v.getAttribute('src')) v.src = small && v.dataset.srcM ? v.dataset.srcM : v.dataset.src;
     var p = v.play(); if (p && p.catch) p.catch(function () {});
   }
@@ -70,6 +70,7 @@
   if (make && !reduce) { make.classList.add('live'); sc = all('.mk', make); bars = all('.mbar b', make); }
 
   /* everything tied to scrolling runs once a frame */
+  var grow = reduce ? null : d.querySelector('[data-grow]'), home = !reduce && d.querySelector('.home .hero');
   var pars = reduce ? [] : all('.par'), tick = false;
   function frame() {
     tick = false; navState();
@@ -78,6 +79,8 @@
       var r = p.parentNode.getBoundingClientRect();
       if (r.bottom > -100 && r.top < h + 100) p.style.setProperty('--p', (((r.top + r.height / 2) / h - .5) * -r.height * .1).toFixed(1) + 'px');
     });
+    if (grow) { var g = grow.getBoundingClientRect(); grow.style.setProperty('--g', Math.min(1, Math.max(0, (g.top - h * .25) / (h * .7))).toFixed(3)); }
+    if (home && w.scrollY < h) home.style.setProperty('--h', (w.scrollY / h).toFixed(3));
     if (bits.length) {
       var f = fill.getBoundingClientRect(), n = Math.round((h * .86 - f.top) / (f.height + h * .28) * bits.length);
       bits.forEach(function (s, i) { s.classList.toggle('off', i >= n); });
@@ -90,6 +93,15 @@
   }
   function ask() { if (!tick) { tick = true; requestAnimationFrame(frame); } }
   w.addEventListener('scroll', ask, { passive: true }); w.addEventListener('resize', ask); frame();
+
+  /* the picture you tap travels into its own page (browsers that support it) */
+  all('.pj, a.next').forEach(function (a) {
+    a.addEventListener('click', function () {
+      all('.morph').forEach(function (m) { m.style.viewTransitionName = 'none'; });
+      (a.querySelector('figure') || a.querySelector('img')).style.viewTransitionName = 'shot';
+    });
+  });
+  w.addEventListener('pageshow', function (e) { if (e.persisted) all('.pj figure, a.next img, .morph').forEach(function (x) { x.style.viewTransitionName = ''; }); });
 
   /* project film: plays right here, with sound, after a tap */
   all('[data-film]').forEach(function (b) {

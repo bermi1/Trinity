@@ -117,9 +117,9 @@ def page(path, title, desc, body, og='assets/og/home.jpg', active='', noindex=Fa
 
 <script>document.documentElement.classList.add('js');try{{if(sessionStorage.getItem('tms-intro')||matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('nointro')}}catch(e){{}}</script>
 <style>
-:root{{--bg:#fff;--ink:#0E1A33}}
-@media (prefers-color-scheme:dark){{:root:not([data-theme="light"]){{--bg:#fff;--ink:#0E1A33}}}}
-:root[data-theme="dark"]{{--bg:#fff;--ink:#0E1A33}}
+:root{{--bg:#fff;--ink:#22104A}}
+@media (prefers-color-scheme:dark){{:root:not([data-theme="light"]){{--bg:#fff;--ink:#22104A}}}}
+:root[data-theme="dark"]{{--bg:#fff;--ink:#22104A}}
 body{{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.65 Montserrat,"Segoe UI",system-ui,sans-serif}}
 </style>
 <link rel="stylesheet" href="{r}site.css">
@@ -177,7 +177,7 @@ PROFILE = f'<a class="btn line" href="{{R}}assets/trinity-mark-profile.pdf" down
 
 def head(h2, link=None, linktext=None):
     a = f'<a class="more" href="{{R}}{link}">{linktext}{ARROW}</a>' if link else ''
-    return f'<div class="head rv"><h2>{h2}</h2>{a}</div>'
+    return f'<div class="head rv"><h2 class="up" aria-label="{h2}">{words(h2)}</h2>{a}</div>'
 
 
 def clip(name, cls='clip', first=False, poster=True):
@@ -191,7 +191,7 @@ def clip(name, cls='clip', first=False, poster=True):
 def film_player(w):
     """The project's own film, on the project's own page. The silent preview moves; a tap plays it with sound."""
     f, d = w['film']; loop = LOOP.get(w['slug'])
-    return (f'<div class="player rv"><button type="button" data-film="{{R}}assets/video/{f}.mp4" data-poster="{{R}}assets/video/{f}.webp" data-title="{e(w["t"])}" '
+    return (f'<div class="player morph"><button type="button" data-film="{{R}}assets/video/{f}.mp4" data-poster="{{R}}assets/video/{f}.webp" data-title="{e(w["t"])}" '
             f'aria-label="Play the film: {e(w["t"])}, {d}"><img src="{{R}}assets/video/{f}-640.webp" srcset="{{R}}assets/video/{f}-640.webp 640w, {{R}}assets/video/{f}.webp 1280w" '
             f'sizes="(max-width: 700px) 94vw, 1280px" alt="" loading="lazy" width="1280" height="720">'
             + (clip(loop, 'clip pre', poster=False) if loop else '') + f'<span class="pbtn">{PLAY}<span>Play film</span><i>{d}</i></span></button></div>')
@@ -240,14 +240,14 @@ def logos(n=None):
 
 def cta(need=''):
     q = f'?need={need}' if need else ''
-    return (f'<section class="cta" data-dark><img src="{{R}}assets/wedding-stage.webp" alt="" loading="lazy"><div class="wrap rv"><h2>Have a date in the diary?</h2>'
+    return (f'<section class="cta" data-dark><img src="{{R}}assets/wedding-stage.webp" alt="" loading="lazy"><div class="wrap rv up-in"><h2 class="up" aria-label="Have a date in the diary?">{words("Have a date in the diary?")}</h2>'
             f'<p>Send us the brief. We’ll come back with a concept and a budget.</p>'
             f'<div class="btns"><a class="btn gold" href="{{R}}contact/{q}">Start a project{ARROW}</a>'
             f'<a class="btn ghost" href="{WA_LINK}" rel="noopener">WhatsApp us</a></div></div></section>')
 
 
 def phero(h1, lead, extra=''):
-    return f'<section class="phero"><div class="wrap"><h1>{h1}</h1><p class="lead">{lead}</p>{extra}</div></section>'
+    return f'<section class="phero"><div class="wrap"><h1 aria-label="{h1}">{words(h1)}</h1><p class="lead">{lead}</p>{extra}</div></section>'
 
 
 def caps():
@@ -276,8 +276,8 @@ def build():
 <section class="work" id="work"><div class="wrap">{head('Selected work', 'work/', 'All selected work')}{showcase(best[:5])}</div></section>
 {make()}
 <section class="svcs" id="services"><div class="wrap">{head('What we do', 'services/', 'All services')}<div class="panels rv">{panels}</div></div></section>
+<section class="deep" id="why" data-dark data-grow><div class="wrap">{head('One partner from the brief to the breakdown', 'about/', 'About us')}<div class="why">{why}</div></div></section>
 <section class="trust" id="clients"><div class="wrap">{head('Brands and institutions we work for', 'clients/', 'All clients')}{logos(10)}</div></section>
-<section class="paper" id="why"><div class="wrap">{head('One partner from the brief to the breakdown', 'about/', 'About us')}<div class="why">{why}</div></div></section>
 {cta()}'''
     pages.append(page('', 'Trinity Mark | Events, exhibitions and branding in Tanzania',
                       'Trinity Mark Solutions designs, builds and runs events, exhibitions, branding and activations for Tanzania’s banks, brands and institutions.', home))
@@ -295,13 +295,13 @@ def build():
         gal = ''.join(f'<figure class="rv"><div class="par"><img src="{{R}}assets/{im}" alt="{e(w["t"])}, photo {k+2}" loading="lazy"></div></figure>' for k, im in enumerate(shots))
         facts = ''.join(f'<div><dt>{e(a)}</dt><dd>{e(b)}</dd></div>' for a, b in [('Client', w['client'])] + w['facts'])
         built = ''.join(f'<li>{e(b)}</li>' for b in w['built'])
-        lead_img = f'<section class="lead-img"><div class="wrap"><figure class="rv soft"><img src="{{R}}assets/{w["imgs"][0]}" alt="{e(w["t"])}" fetchpriority="high"></figure></div></section>'
+        lead_img = f'<section class="lead-img"><div class="wrap"><figure class="soft morph"><img src="{{R}}assets/{w["imgs"][0]}" alt="{e(w["t"])}" fetchpriority="high"></figure></div></section>'
         top = lead_img if not w.get('film') else f'<section class="lead-img"><div class="wrap">{film_player(w)}</div></section>'
         first = '' if not w.get('film') else f'<figure class="rv"><div class="par"><img src="{{R}}assets/{w["imgs"][0]}" alt="{e(w["t"])}" loading="lazy"></div></figure>'
-        body = f'''<section class="phero case-top"><div class="wrap"><a class="back" href="{{R}}work/">Selected work</a><h1>{e(w["t"])}</h1><p class="lead">{e(w["client"])}, {e(w["where"])}</p></div></section>
+        body = f'''<section class="phero case-top"><div class="wrap"><a class="back" href="{{R}}work/">Selected work</a><h1 aria-label="{e(w["t"])}">{words(w["t"])}</h1><p class="lead">{e(w["client"])}, {e(w["where"])}</p></div></section>
 {top}
 <section class="story"><div class="wrap"><div class="rv"><p class="big">{e(w["brief"])}</p><h2>What we built</h2><ul class="built">{built}</ul></div>
-<aside class="rv"><dl class="facts">{facts}</dl><a class="btn navy" href="{{R}}contact/">Plan something similar{ARROW}</a></aside></div></section>
+<aside class="rv"><dl class="facts">{facts}</dl><a class="btn violet" href="{{R}}contact/">Plan something similar{ARROW}</a></aside></div></section>
 {f'<section class="gal g{len(shots) + bool(first)}"><div class="wrap">{first}{gal}</div></section>' if first or gal else ''}
 <a class="next" data-dark href="{{R}}work/{n["slug"]}/"><img src="{{R}}assets/{nxt[1]}" alt="" loading="lazy"><span class="wrap"><i>Next project</i><b>{e(n["t"])}{ARROW}</b></span></a>'''
         pages.append(page(f'work/{w["slug"]}/', f'{w["t"]} | Trinity Mark Solutions', f'{w["t"]} ({w["y"]}) for {w["client"]}: {w["brief"]}', body,
@@ -311,7 +311,7 @@ def build():
 <div><h2><a href="{{R}}services/{s["id"]}/">{e(s["t"])}</a></h2><p>{e(s["p"])}</p><a class="more" href="{{R}}services/{s["id"]}/" aria-label="More on {e(s["t"].lower())}">See the work{ARROW}</a></div></article>''' for s in SERVICES)
     body = f'''{phero('Everything your event needs, under one roof', 'We design, print, build and run it ourselves, so one team answers for the whole event.')}
 <section class="first"><div class="wrap srows">{rows}</div></section>
-<section class="paper"><div class="wrap">{head('Four steps from brief to show day')}<ol class="steps">{steps}</ol></div></section>
+<section class="deep" data-dark data-grow><div class="wrap">{head('Four steps from brief to show day')}<ol class="steps">{steps}</ol></div></section>
 <section><div class="wrap">{head('One team, every trade')}{caps()}</div></section>{cta()}'''
     pages.append(page('services/', 'Services | Trinity Mark Solutions',
                       'Events and conferences, exhibitions and stands, branding and printing, and brand activations, delivered by Trinity Mark Solutions in Tanzania.',
@@ -319,10 +319,10 @@ def build():
     for s in SERVICES:
         others = ''.join(f'<a href="{{R}}services/{o["id"]}/">{e(o["t"])}</a>' for o in SERVICES if o is not s)
         body = f'''<section class="hero shero" data-over data-dark>{clip("svc-" + s["id"], "reel clip", first=True)}<div class="shade" aria-hidden="true"></div>
-<div class="wrap hcopy"><h1>{e(s["t"])}</h1><p>{e(s["p"])}</p>
+<div class="wrap hcopy"><h1 aria-label="{e(s["t"])}">{words(s["t"])}</h1><p>{e(s["p"])}</p>
 <div class="btns"><a class="btn gold" href="{{R}}contact/?need={s["id"]}">Ask for a quote{ARROW}</a><a class="btn ghost" href="{WA_LINK}" rel="noopener">WhatsApp us</a></div></div>{PAUSE}</section>
 <section class="work"><div class="wrap">{head('Projects that show it', 'work/', 'All selected work')}{showcase(SERVICE_WORK[s["id"]], 'three')}</div></section>
-<section class="paper"><div class="wrap">{head('Four steps from brief to show day')}<ol class="steps">{steps}</ol></div></section>
+<section class="deep" data-dark data-grow><div class="wrap">{head('Four steps from brief to show day')}<ol class="steps">{steps}</ol></div></section>
 <section class="others"><div class="wrap"><h2>Also from Trinity</h2><div>{others}</div></div></section>{cta(s["id"])}'''
         pages.append(page(f'services/{s["id"]}/', f'{s["t"]} in Tanzania | Trinity Mark', s['p'], body, og=share(s['img'], 'service-' + s['id']),
                           active='services/', crumbs=[('services/', 'Services'), (f'services/{s["id"]}/', s['t'])]))
@@ -340,7 +340,7 @@ def build():
 <section class="lead-img"><div class="wrap"><figure class="rv soft"><img src="{{R}}assets/crew-ballroom.webp" alt="Trinity crew carrying an LED panel while building a stage in a hotel ballroom" fetchpriority="high"></figure></div></section>
 <section class="story"><div class="wrap"><div class="rv"><p class="big">We turn a brief into a live moment people remember, for banks, brands, government and civil society.</p></div>
 <div class="rv"><p>One team handles the whole job: strategy and concept, design, printing and fabrication, the build, and the crews who run the day.</p><p>Behind the events, we also advise on communication and go-to-market, and supply branded goods through trusted partners.</p><div class="btns">{PROFILE}</div></div></div></section>
-<section class="paper"><div class="wrap">{head('Leadership')}<div class="leaders">{leaders}</div></div></section>
+<section class="deep" data-dark data-grow><div class="wrap">{head('Leadership')}<div class="leaders">{leaders}</div></div></section>
 <section><div class="wrap">{head('The people on the ground')}<div class="team">{team}</div></div></section>
 <section class="paper"><div class="wrap">{head('One team, every trade')}{caps()}</div></section>{cta()}'''
     pages.append(page('about/', 'About | Trinity Mark Solutions',
@@ -360,10 +360,10 @@ def build():
 <div class="two"><label><span>What do you need?</span><select name="need">{''.join(f'<option data-id="{k}">{v}</option>' for k, v in SERVICE_NEED.items())}<option>Something else</option></select></label>
 <label><span>Budget, if you have one</span><input name="budget" placeholder="e.g. TZS 20 million"></label></div>
 <label><span>Tell us more</span><textarea name="msg" rows="5" placeholder="The occasion, your theme, anything you already know"></textarea></label>
-<div class="btns"><button class="btn navy" type="submit" name="via" value="wa">Send on WhatsApp</button><button class="btn line" type="submit" name="via" value="email">Send by email</button></div>
+<div class="btns"><button class="btn violet" type="submit" name="via" value="wa">Send on WhatsApp</button><button class="btn line" type="submit" name="via" value="email">Send by email</button></div>
 <p class="note">Both buttons open your own WhatsApp or email app with the message filled in, so nothing is sent until you press send there.</p>
 </form>
-<aside class="rv"><dl class="facts big">
+<aside class="rv" data-dark><dl class="facts big">
 <div><dt>Call or WhatsApp</dt><dd><a href="tel:{PHONE.replace(' ', '')}">{PHONE}</a><br><a href="tel:{PHONE_2.replace(' ', '')}">{PHONE_2}</a></dd></div>
 <div><dt>Email</dt><dd><a href="mailto:{EMAIL}">{EMAIL}</a></dd></div>
 <div><dt>Office</dt><dd>{e(ADDRESS)}<br><a class="more" href="https://www.google.com/maps/search/?api=1&amp;query=26+Hekima+Street+Dar+es+Salaam" rel="noopener">Open in Google Maps{ARROW}</a></dd></div></dl></aside>
@@ -373,7 +373,7 @@ def build():
                       body, og=share('insta-hall-3.webp', 'contact'), active='contact/', crumbs=[('contact/', 'Contact')]))
     # ---------- 404 (served by the host for any address that does not exist) ----------
     body = phero('This page is not here', 'The address may have changed. Here is where you can go next.',
-                 f'<div class="btns"><a class="btn navy" href="{{R}}">Home</a><a class="btn line" href="{{R}}work/">Our work</a><a class="btn line" href="{{R}}contact/">Contact</a></div>').replace('phero"', 'phero lost"')
+                 f'<div class="btns"><a class="btn violet" href="{{R}}">Home</a><a class="btn line" href="{{R}}work/">Our work</a><a class="btn line" href="{{R}}contact/">Contact</a></div>').replace('phero"', 'phero lost"')
     page('404/', 'Page not found | Trinity Mark Solutions', 'This page could not be found.', body, active='404', noindex=True, dest=os.path.join(OUT, '..', '404.html'))
     # ---------- sitemap / robots ----------
     share('insta-hall.webp', 'home')

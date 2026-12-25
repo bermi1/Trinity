@@ -22,9 +22,9 @@
 
 <script>document.documentElement.classList.add('js');try{if(sessionStorage.getItem('tms-intro')||matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('nointro')}catch(e){}</script>
 <style>
-:root{--bg:#fff;--ink:#0E1A33}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#fff;--ink:#0E1A33}}
-:root[data-theme="dark"]{--bg:#fff;--ink:#0E1A33}
+:root{--bg:#fff;--ink:#22104A}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#fff;--ink:#22104A}}
+:root[data-theme="dark"]{--bg:#fff;--ink:#22104A}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.65 Montserrat,"Segoe UI",system-ui,sans-serif}
 </style>
 <link rel="stylesheet" href="/website/site.css">
@@ -41,7 +41,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.65 Montserra
 </div>
 </header>
 <main id="main">
-<section class="phero"><div class="wrap"><h1>Tell us about your event</h1><p class="lead">We usually reply within a working day. For anything urgent, WhatsApp is fastest.</p></div></section>
+<section class="phero"><div class="wrap"><h1 aria-label="Tell us about your event"><span class="wd"><span style="--i:0">Tell</span></span> <span class="wd"><span style="--i:1">us</span></span> <span class="wd"><span style="--i:2">about</span></span> <span class="wd"><span style="--i:3">your</span></span> <span class="wd"><span style="--i:4">event</span></span></h1><p class="lead">We usually reply within a working day. For anything urgent, WhatsApp is fastest.</p></div></section>
 <section class="first"><div class="wrap contact">
 <form class="form rv" id="brief" data-wa="255769842911" data-email="info@trinitymark.co.tz">
 <div class="two"><label><span>Your name <b class="rq" aria-hidden="true">*</b></span><input name="name" autocomplete="name" required></label>
@@ -53,10 +53,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.65 Montserra
 <div class="two"><label><span>What do you need?</span><select name="need"><option data-id="events">Event or conference</option><option data-id="exhibitions">Exhibition stand</option><option data-id="branding">Branding and printing</option><option data-id="activations">Brand activation</option><option>Something else</option></select></label>
 <label><span>Budget, if you have one</span><input name="budget" placeholder="e.g. TZS 20 million"></label></div>
 <label><span>Tell us more</span><textarea name="msg" rows="5" placeholder="The occasion, your theme, anything you already know"></textarea></label>
-<div class="btns"><button class="btn navy" type="submit" name="via" value="wa">Send on WhatsApp</button><button class="btn line" type="submit" name="via" value="email">Send by email</button></div>
+<div class="btns"><button class="btn violet" type="submit" name="via" value="wa">Send on WhatsApp</button><button class="btn line" type="submit" name="via" value="email">Send by email</button></div>
 <p class="note">Both buttons open your own WhatsApp or email app with the message filled in, so nothing is sent until you press send there.</p>
 </form>
-<aside class="rv"><dl class="facts big">
+<aside class="rv" data-dark><dl class="facts big">
 <div><dt>Call or WhatsApp</dt><dd><a href="tel:+255769842911">+255 769 842 911</a><br><a href="tel:+255769005060">+255 769 005 060</a></dd></div>
 <div><dt>Email</dt><dd><a href="mailto:info@trinitymark.co.tz">info@trinitymark.co.tz</a></dd></div>
 <div><dt>Office</dt><dd>26 Hekima Street, Dar es Salaam, Tanzania<br><a class="more" href="https://www.google.com/maps/search/?api=1&amp;query=26+Hekima+Street+Dar+es+Salaam" rel="noopener">Open in Google Maps<svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></dd></div></dl></aside>
