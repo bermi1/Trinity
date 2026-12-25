@@ -42,7 +42,7 @@ test('event: QR self-registration, walk-in at the desk, check-in and the printab
   await expect(page.locator('.ev-ticket b')).toHaveText('001');
 
   // Reception opens the desk from the menu.
-  await page.goto('/');
+  await page.goto('/office');
   await side(page, 'Event registration');
   await expect(page.locator('.evd-kpis')).toContainText('1');
   // Walk-in.

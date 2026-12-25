@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { watchErrors, btn } from './helpers';
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/office');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
 });
@@ -58,7 +58,7 @@ test('"Remember me" off ends the session when the browser closes', async ({ page
   await expect(page.getByRole('heading', { name: /^Good (morning|afternoon|evening),/ })).toBeVisible();
   // A new tab starts a new browser session.
   const fresh = await context.newPage();
-  await fresh.goto('/');
+  await fresh.goto('/office');
   await expect(btn(fresh, 'SIGN IN')).toBeVisible();
 });
 
@@ -66,6 +66,6 @@ test('sign-in persists across reloads when remembered', async ({ page }) => {
   await page.locator('input.tm-f1').first().fill('daniel.k@trinitymark.co.tz');
   await page.locator('input[type=password]').fill('demo1234');
   await btn(page, 'SIGN IN').click();
-  await page.goto('/');
+  await page.goto('/office');
   await expect(page.getByRole('heading', { name: /^Good (morning|afternoon|evening),/ })).toBeVisible();
 });

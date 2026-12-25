@@ -10,7 +10,7 @@ const title = page => page.locator('.m-header-title b');
 const PAGES = ['dashboard', 'briefing', 'projects', 'project', 'tasks', 'requests', 'finance', 'store', 'procurement', 'crm', 'staff', 'notifications', 'field', 'staffportal', 'financeportal', 'reception', 'storekeeper', 'rooms', 'proposals', 'production', 'logistics', 'documents', 'reports', 'calendar', 'settings', 'requisitions', 'movements', 'job', 'printshop', 'reporting', 'meetings', 'dept'];
 
 test('sign-in screen works like an app: show password, remember switch, one-tap demo portals', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/office');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
@@ -168,18 +168,18 @@ test.fixme('search and the assistant are one tap away', async ({ page }) => {
 // Removed or redesigned in this phase: rewrite this test.
 test.fixme('home-screen shortcuts open straight to the right place', async ({ page }) => {
   await openAs(page, 'ceo', 'dashboard');
-  await page.goto('/?go=requests');
+  await page.goto('/office?go=requests');
   await expect(title(page)).toHaveText('Approvals');
   await expect(page).toHaveURL(/\/$/);
-  await page.goto('/?go=newreq');
+  await page.goto('/office?go=newreq');
   await expect(page.getByRole('dialog', { name: 'Request money' })).toBeVisible();
 });
 
 test('installable: manifest, icons and offline support are in place', async ({ page, request }) => {
-  await page.goto('/');
+  await page.goto('/office');
   const manifest = await (await request.get('/manifest.webmanifest')).json();
-  expect(manifest).toMatchObject({ display: 'standalone', start_url: '/', short_name: 'TM 360' });
-  expect(manifest.shortcuts.map(s => s.url)).toContain('/?go=newreq');
+  expect(manifest).toMatchObject({ display: 'standalone', start_url: '/office', short_name: 'TM 360' });
+  expect(manifest.shortcuts.map(s => s.url)).toContain('/office?go=newreq');
   for (const icon of manifest.icons) expect((await request.get(icon.src)).ok()).toBe(true);
   await expect.poll(() => page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())), { timeout: 10000 }).toBe(true);
 });
@@ -214,7 +214,7 @@ test.skip('printing on the phone: request materials, the store issues them', asy
 });
 
 test('PIN unlock: set a PIN after signing in, unlock with it next time', async ({ page, context }) => {
-  await page.goto('/');
+  await page.goto('/office');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.locator('input[autocomplete="username"]').fill('daniel.k@trinitymark.co.tz');
@@ -228,7 +228,7 @@ test('PIN unlock: set a PIN after signing in, unlock with it next time', async (
   await expect(page.locator('.m-header')).toBeVisible();
   // Reopening the app (a new browser session) asks for the PIN, not the password.
   const again = await context.newPage();
-  await again.goto('/');
+  await again.goto('/office');
   await expect(again.getByRole('heading', { name: 'Enter your PIN' })).toBeVisible();
   for (const d of '1111') await again.getByRole('button', { name: d, exact: true }).click();
   await again.getByRole('button', { name: 'Unlock' }).click();

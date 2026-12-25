@@ -20,7 +20,7 @@ test('team: the General Manager places staff in departments; staff cannot open t
 });
 
 test('sign-in screen asks for the first name and explains the first password', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/office');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await expect(page.getByLabel('First name or email')).toBeVisible();

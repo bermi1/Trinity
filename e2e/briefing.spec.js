@@ -42,7 +42,7 @@ test('Monday Briefing: updates, decisions as tasks, minutes, and next week’s f
 
   // A week later: move this briefing to last week, and the new briefing opens with its actions.
   await page.waitForTimeout(500);
-  await page.goto('/');
+  await page.goto('/office');
   await page.waitForTimeout(300);
   await page.evaluate(() => {
     localStorage.setItem('tm360', JSON.stringify({ auth: true, role: 'ceo', page: 'briefing' }));
