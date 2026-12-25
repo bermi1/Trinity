@@ -160,10 +160,38 @@
   if (wa && own.length && watcher) {
     var wo = new IntersectionObserver(function (es) {
       es.forEach(function (e) { var i = on.indexOf(e.target); if (e.isIntersecting && i < 0) on.push(e.target); if (!e.isIntersecting && i > -1) on.splice(i, 1); });
-      wa.classList.toggle('away', on.length > 0);
+      if (small) rest(); else wa.classList.toggle('away', on.length > 0);
     });
     own.forEach(function (x) { if (!x.closest('.nav')) wo.observe(x); });
   }
+  /* on phones it hides while the page moves, then comes back in a clear spot: never over words, buttons, fields or logos */
+  function clearSpot() {
+    var W = wa.offsetWidth, x = w.innerWidth - 12 - W - 6, H = w.innerHeight, zone = H - 12 - W - 180, taken = [], r = d.createRange(), n;
+    var add = function (b) { if (b.width && b.height && b.right > x && b.bottom > zone - 6 && b.top < H) taken.push([b.top, b.bottom]); };
+    var walk = d.createTreeWalker(d.body, 4);
+    while ((n = walk.nextNode())) {
+      if (!n.data.trim() || wa.contains(n)) continue;
+      var p = n.parentElement, o = p.getBoundingClientRect();
+      if (o.bottom < zone - 60 || o.top > H + 60 || /^(SCRIPT|STYLE|OPTION|NOSCRIPT)$/.test(p.tagName) || getComputedStyle(p).visibility === 'hidden') continue;
+      r.selectNodeContents(n); [].forEach.call(r.getClientRects(), add);
+    }
+    all('main button, main .btn, main input, main select, main textarea').forEach(function (q) { add(q.getBoundingClientRect()); });
+    all('main img').forEach(function (q) { var b = q.getBoundingClientRect(); if (b.width < 200) add(b); });
+    for (var up = 0; up <= 180; up += 12) {
+      var top = H - 12 - up - W - 6, end = top + W + 12;
+      if (!taken.some(function (t) { return t[1] > top && t[0] < end; })) return up;
+    }
+    return -1;
+  }
+  var idle, again;
+  function place() {
+    var up = on.length ? -1 : clearSpot(), at = up < 0 ? '' : 12 + up + 'px';
+    if (up < 0) { wa.classList.add('away'); return; }
+    if (wa.classList.contains('away')) { wa.style.bottom = at; wa.classList.remove('away'); }
+    else if (wa.style.bottom !== at) { wa.classList.add('away'); clearTimeout(again); again = setTimeout(place, 380); }
+  }
+  function rest() { wa.classList.add('away'); clearTimeout(idle); clearTimeout(again); idle = setTimeout(function () { place(); again = setTimeout(place, 900); }, 380); }
+  if (wa && small) { rest(); w.addEventListener('scroll', rest, { passive: true }); w.addEventListener('resize', rest); w.addEventListener('load', rest); }
 
   /* the 360 dial: eight services click round to the pointer; tap, drag or use the arrows */
   var orb = d.querySelector('[data-orbit]');
