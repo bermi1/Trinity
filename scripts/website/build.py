@@ -40,6 +40,11 @@ UPLOADED = '2026-12-25'  # the day the event films went on the site
 _dims = {}
 
 
+def HD(film):
+    """The full HD file of a project film, where the footage allows one."""
+    return film + '-hd' if os.path.exists(os.path.join(ASSETS, 'video', film + '-hd.mp4')) else film
+
+
 def dims(name):
     """Real pixel size of an asset, so the page never jumps while pictures load."""
     if name not in _dims:
@@ -78,7 +83,7 @@ def ld(path, crumbs, film):
     if film:
         f, d = film['film']; m, sec = d.split(':')
         graph.append({'@type': 'VideoObject', 'name': film['t'], 'description': film['brief'], 'uploadDate': UPLOADED, 'duration': f'PT{int(m)}M{int(sec)}S',
-                      'thumbnailUrl': f'{SITE}/assets/video/{f}.webp', 'contentUrl': f'{SITE}/assets/video/{f}.mp4'})
+                      'thumbnailUrl': f'{SITE}/assets/video/{f}.webp', 'contentUrl': f'{SITE}/assets/video/{HD(f)}.mp4'})
     return '<script type="application/ld+json">' + json.dumps({'@context': 'https://schema.org', '@graph': graph}, ensure_ascii=False).replace('</', '<\\/') + '</script>'
 
 
@@ -113,7 +118,7 @@ def page(path, title, desc, body, og='assets/og/home.jpg', active='', noindex=Fa
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="{r}assets/brand/mark.svg" type="image/svg+xml">
-<link rel="preload" href="{r}assets/fonts/montserrat-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{r}assets/fonts/montserrat-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 
 <script>document.documentElement.classList.add('js');try{{if(sessionStorage.getItem('tms-intro')||matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('nointro')}}catch(e){{}}</script>
 <style>
@@ -131,16 +136,16 @@ body{{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.65 Montserr
 <header class="nav" id="nav">
 <div class="wrap">
 <a class="brand" href="{r}" aria-label="Trinity Mark Solutions, home"><img class="lw" src="{r}assets/brand/logo-white-354.webp" alt="" width="177" height="34"><img class="ln" src="{r}assets/brand/logo-navy-420.webp" alt="" width="178" height="34"></a>
-<nav class="links" id="links" aria-label="Main">{navl}<a class="cta" href="{r}contact/">Start a project</a></nav>
 <button class="menu" id="menu" aria-controls="links" aria-expanded="false" aria-label="Open menu"><span></span><span></span></button>
+<nav class="links" id="links" aria-label="Main">{navl}<a class="cta" href="{r}contact/">Start a project</a></nav>
 </div>
 </header>
 <main id="main">
 {body.replace('{R}', r)}
 </main>
-<footer class="foot">
+<footer class="foot" data-dark>
 <div class="wrap fgrid">
-<div class="fbrand"><img src="{r}assets/brand/logo-navy-420.webp" alt="Trinity Mark Solutions" width="230" height="44" loading="lazy"><p>{e(BRAND_LINE)}</p></div>
+<a class="fbrand" href="{r}" aria-label="Trinity Mark Solutions, home"><img src="{r}assets/brand/logo-on-dark.svg" alt="" width="172" height="122" loading="lazy"></a>
 <nav aria-label="Footer"><ul>{''.join(f'<li><a href="{r}{h}">{t}</a></li>' for h, t in NAV[1:])}</ul></nav>
 <ul>{''.join(f'<li><a href="{r}services/{s["id"]}/">{e(s["t"])}</a></li>' for s in SERVICES)}</ul>
 <ul><li><a href="tel:{PHONE.replace(' ', '')}">{PHONE}</a></li><li><a href="mailto:{EMAIL}">{EMAIL}</a></li><li>26 Hekima Street, Dar es Salaam</li></ul>
@@ -155,10 +160,15 @@ body{{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.65 Montserr
 '''
     def srcset(m):
         name = m.group(2); full = m.group(0)
-        if not os.path.exists(os.path.join(OUT, 'assets', name + '-640.webp')): return full
         pre = full[len('<img src="'):full.index('assets/')]
-        return (full + f' srcset="{pre}assets/{name}-640.webp 640w, {pre}assets/{name}.webp 1400w" '
-                'sizes="(max-width: 700px) 92vw, (max-width: 1100px) 50vw, 800px"')
+        size = dims(name + '.webp')
+        if not size or name.startswith('brand/'): return full
+        steps = [(w, f'{name}-{t}.webp') for t, w in ((640, None), (1080, 1080)) if os.path.exists(os.path.join(OUT, 'assets', f'{name}-{t}.webp'))
+                 for w in [w or dims(f'{name}-{t}.webp')[0]]]
+        if not steps: return full
+        steps = [x for x in steps if x[0] < size[0]] + [(size[0], name + '.webp')]
+        return (full + ' srcset="' + ', '.join(f'{pre}assets/{n} {w}w' for w, n in steps) + '" '
+                'sizes="(max-width: 700px) 94vw, (max-width: 1100px) 70vw, 1320px"')
     doc = re.sub(r'<img src="((?:\.\./|/website/)*)assets/([a-z0-9-]+)\.webp"', srcset, doc)
     def size(m):
         tag = m.group(0); src = re.search(r'assets/([^"?]+)"', tag)
@@ -182,18 +192,17 @@ def head(h2, link=None, linktext=None):
 
 def clip(name, cls='clip', first=False, poster=True):
     """A silent looping clip. site.js loads it only when it is near; phones get the small version."""
-    p = f'{{R}}assets/video/{name}'
+    p = f'{{R}}assets/video/{name}-hd'
     still = (f' poster="{p}-m.webp"' if first else '') + (f' data-poster="{p}.webp" data-poster-m="{p}-m.webp"' if poster else '')
     return (f'<video class="{cls}" muted loop playsinline preload="none"{still} '
-            f'data-src="{p}.mp4" data-src-m="{p}-m.mp4" aria-hidden="true" tabindex="-1"></video>')
+            f'data-src="{p}.mp4" data-src-m="{p}-m.mp4"{" data-hevc=1" if name == "hero" else ""} aria-hidden="true" tabindex="-1"></video>')
 
 
 def film_player(w):
     """The project's own film, on the project's own page. The silent preview moves; a tap plays it with sound."""
-    f, d = w['film']; loop = LOOP.get(w['slug'])
-    return (f'<div class="player morph"><button type="button" data-film="{{R}}assets/video/{f}.mp4" data-poster="{{R}}assets/video/{f}.webp" data-title="{e(w["t"])}" '
-            f'aria-label="Play the film: {e(w["t"])}, {d}"><img src="{{R}}assets/video/{f}-640.webp" srcset="{{R}}assets/video/{f}-640.webp 640w, {{R}}assets/video/{f}.webp 1280w" '
-            f'sizes="(max-width: 700px) 94vw, 1280px" alt="" loading="lazy" width="1280" height="720">'
+    f, d = w['film']; hd = HD(f); loop = LOOP.get(w['slug'])
+    return (f'<div class="player morph"><button type="button" data-film="{{R}}assets/video/{hd}.mp4" data-poster="{{R}}assets/video/{f}.webp" data-title="{e(w["t"])}" '
+            f'aria-label="Play the film: {e(w["t"])}, {d}"><img src="{{R}}assets/{SHOW.get(w["slug"], (0, w["imgs"][0]))[1]}" alt="" fetchpriority="high">'
             + (clip(loop, 'clip pre', poster=False) if loop else '') + f'<span class="pbtn">{PLAY}<span>Play film</span><i>{d}</i></span></button></div>')
 
 
@@ -215,7 +224,25 @@ def make():
         out += (f'<div class="mk mk{i+1}">{clip(c, "clip mv")}<div class="wrap mt"><h3 class="mword"' + (f' aria-label="{e(w_)}"' if i > 1 else '')
                 + f'>{word}</h3><p>{e(line)}</p></div></div>')
     return (f'<section class="make" id="make" aria-label="How we make it happen"><div class="mstage">{out}'
-            f'<div class="wrap mbar" aria-hidden="true">{"<i><b></b></i>" * len(MAKE)}</div></div></section>')
+            f'</div></section>')
+
+
+def icon(paths):
+    paths = re.sub(r'<(path|circle|rect) ', r'<\1 pathLength="1" ', paths)
+    return f'<svg class="ic" viewBox="0 0 96 96" aria-hidden="true">{paths}</svg>'
+
+
+def wheel():
+    """The 360 from the sponsor film as an infographic: eight drawn services on a dial that clicks round to a pointer."""
+    pins = ''.join(f'''<a class="pin" href="{{R}}{url}" data-t="{e(t)}" data-p="{e(line)}" aria-label="{e(t)}"><span class="pd">{icon(ic)}</span><b>{e(t)}</b></a>''' for _, t, line, img, pos, url, ic in WHEEL)
+    ticks = ''.join(f'<path d="M250 {62 if k % 9 == 0 else 68}V76" transform="rotate({k * 5} 250 250)"/>' for k in range(72))
+    chev = lambda d: f'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="{d}"/></svg>'
+    return f'''<section class="orbit" id="services" data-dark data-orbit aria-label="What we do"><div class="wrap ogrid">
+<div class="oside"><h2>Everything your brand needs</h2>
+<div class="oshow"><span class="oicon" aria-hidden="true"></span><div><h3></h3><p></p></div><a class="more" href="{{R}}services/">See this service{ARROW}</a></div>
+<div class="octl"><button type="button" class="ostep" aria-label="Previous service">{chev('M15 5l-7 7 7 7')}</button><button type="button" class="ostep" aria-label="Next service">{chev('M9 5l7 7-7 7')}</button><button type="button" class="ostop" aria-label="Pause the dial">{chev('M9 6v12M15 6v12')}{chev('M9 6l9 6-9 6z')}</button><a class="oall" href="{{R}}services/">All services</a></div></div>
+<div class="dial"><svg class="oring" viewBox="0 0 500 500" aria-hidden="true"><defs><linearGradient id="ogold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F1E2B6"/><stop offset=".5" stop-color="#C4AB6E"/><stop offset="1" stop-color="#E8D6A4"/></linearGradient></defs><g class="oticks">{ticks}</g><circle cx="250" cy="250" r="108" class="o1"/><circle cx="250" cy="250" r="108" pathLength="1" class="oarc"/></svg>
+<p class="o360"><b>360</b><span>Degree marketing</span></p><div class="pins">{pins}</div></div></div></section>'''
 
 
 SHOW = {b[0]: b for b in BEST}
@@ -234,7 +261,7 @@ def showcase(slugs, cls=''):
 
 def logos(n=None):
     items = CLIENT_LOGOS[:n] if n else CLIENT_LOGOS
-    return '<div class="logos">' + ''.join(
+    return '<div class="logos" data-drift>' + ''.join(
         f'<span><img src="{{R}}assets/clients/{f}.webp" alt="{e(t)}" loading="lazy" width="180" height="120"></span>' for t, f in items) + '</div>'
 
 
@@ -263,7 +290,6 @@ def build():
     why = ''.join(f'<div class="rv"><h3>{e(a)}</h3><p>{e(b)}</p></div>' for a, b in WHY)
     steps = ''.join(f'<li class="rv"><h3>{e(a)}</h3><p>{e(b)}</p></li>' for a, b in STEPS)
     # ---------- Home ----------
-    panels = ''.join(f'''<a class="panel" href="{{R}}services/{s_["id"]}/">{clip("svc-" + s_["id"])}<span class="pt"><b>{e(s_["t"])}</b><i>{e(s_["short"])}</i></span></a>''' for s_ in SERVICES)
     home = f'''<section class="hero" data-over data-dark>
 {clip('hero', 'reel clip', first=True)}
 <div class="shade" aria-hidden="true"></div>
@@ -273,10 +299,10 @@ def build():
 {PAUSE}
 </section>
 <section class="say"><div class="wrap"><p class="fill" data-fill>{e(STATEMENT)}</p></div></section>
+{wheel()}
 <section class="work" id="work"><div class="wrap">{head('Selected work', 'work/', 'All selected work')}{showcase(best[:5])}</div></section>
 {make()}
-<section class="svcs" id="services"><div class="wrap">{head('What we do', 'services/', 'All services')}<div class="panels rv">{panels}</div></div></section>
-<section class="deep" id="why" data-dark data-grow><div class="wrap">{head('One partner from the brief to the breakdown', 'about/', 'About us')}<div class="why">{why}</div></div></section>
+<section class="whys" id="why"><div class="wrap">{head('One partner from the brief to the breakdown', 'about/', 'About us')}<div class="why">{why}</div></div></section>
 <section class="trust" id="clients"><div class="wrap">{head('Brands and institutions we work for', 'clients/', 'All clients')}{logos(10)}</div></section>
 {cta()}'''
     pages.append(page('', 'Trinity Mark | Events, exhibitions and branding in Tanzania',
@@ -309,8 +335,11 @@ def build():
     # ---------- Services ----------
     rows = ''.join(f'''<article class="srow rv" id="{s["id"]}"><a href="{{R}}services/{s["id"]}/" tabindex="-1" aria-hidden="true"><figure>{clip("svc-" + s["id"])}</figure></a>
 <div><h2><a href="{{R}}services/{s["id"]}/">{e(s["t"])}</a></h2><p>{e(s["p"])}</p><a class="more" href="{{R}}services/{s["id"]}/" aria-label="More on {e(s["t"].lower())}">See the work{ARROW}</a></div></article>''' for s in SERVICES)
+    extra = ''.join(f'''<article class="xs rv" id="{i}"><figure><img src="{{R}}assets/{img}" alt="" loading="lazy" style="object-position:{pos}"></figure>{icon(ic)}<h3>{e(t)}</h3><p>{e(line)}</p><a class="more" href="{{R}}contact/" aria-label="Ask about {e(t.lower())}">Ask about this{ARROW}</a></article>'''
+                    for i, t, line, img, pos, url, ic in WHEEL if '#' in url)
     body = f'''{phero('Everything your event needs, under one roof', 'We design, print, build and run it ourselves, so one team answers for the whole event.')}
 <section class="first"><div class="wrap srows">{rows}</div></section>
+<section class="extras"><div class="wrap">{head('And everything around it')}<div class="xgrid">{extra}</div></div></section>
 <section class="deep" data-dark data-grow><div class="wrap">{head('Four steps from brief to show day')}<ol class="steps">{steps}</ol></div></section>
 <section><div class="wrap">{head('One team, every trade')}{caps()}</div></section>{cta()}'''
     pages.append(page('services/', 'Services | Trinity Mark Solutions',
@@ -337,7 +366,7 @@ def build():
     leaders = ''.join(f'<div class="leader rv"><figure><img src="{{R}}assets/{l["img"]}" alt="{e(l["n"])}, {e(l["r"])}, Trinity Mark Solutions" loading="lazy"></figure><h3>{e(l["n"])}</h3><p>{e(l["r"])}</p></div>' for l in LEADERS)
     team = ''.join(f'<div class="person rv"><figure><div class="par"><img src="{{R}}assets/{t["img"]}" alt="{e(t["t"])} at a Trinity event" loading="lazy"></div></figure><h3>{e(t["t"])}</h3><p>{e(t["p"])}</p></div>' for t in TEAM)
     body = f'''{phero('One team, from the first idea to the last guest out', 'Trinity Mark Solutions is an events and brand experience company in Dar es Salaam.')}
-<section class="lead-img"><div class="wrap"><figure class="rv soft"><img src="{{R}}assets/crew-ballroom.webp" alt="Trinity crew carrying an LED panel while building a stage in a hotel ballroom" fetchpriority="high"></figure></div></section>
+<section class="lead-img"><div class="wrap"><figure class="rv soft"><img src="{{R}}assets/crew-team.webp" alt="The Trinity team fitting a branded stand together" fetchpriority="high"></figure></div></section>
 <section class="story"><div class="wrap"><div class="rv"><p class="big">We turn a brief into a live moment people remember, for banks, brands, government and civil society.</p></div>
 <div class="rv"><p>One team handles the whole job: strategy and concept, design, printing and fabrication, the build, and the crews who run the day.</p><p>Behind the events, we also advise on communication and go-to-market, and supply branded goods through trusted partners.</p><div class="btns">{PROFILE}</div></div></div></section>
 <section class="deep" data-dark data-grow><div class="wrap">{head('Leadership')}<div class="leaders">{leaders}</div></div></section>
@@ -345,7 +374,7 @@ def build():
 <section class="paper"><div class="wrap">{head('One team, every trade')}{caps()}</div></section>{cta()}'''
     pages.append(page('about/', 'About | Trinity Mark Solutions',
                       'Trinity Mark Solutions is a Dar es Salaam events and brand experience company with its own ambassadors, ushers and production crews.',
-                      body, og=share('crew-ballroom.webp', 'about-crew'), active='about/', crumbs=[('about/', 'About')]))
+                      body, og=share('crew-team.webp', 'about-team'), active='about/', crumbs=[('about/', 'About')]))
     # ---------- Contact ----------
     rq = ' <b class="rq" aria-hidden="true">*</b>'
     body = f'''{phero('Tell us about your event', 'We usually reply within a working day. For anything urgent, WhatsApp is fastest.')}

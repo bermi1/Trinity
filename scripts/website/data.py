@@ -41,7 +41,7 @@ WORK = [
        facts=[('Year', '2026'), ('Format', 'Forum, stage in the round'), ('Scope', 'Stage, LED, branding, seating')]),
   dict(slug='graduate-programme-2026', film=('film-graduate-programme', '1:42'), t='Graduate Programme 2026', client='CRDB Bank, with Niajiri', y='2026',
        where='Tanzania', kind='Staff programme',
-       imgs=['graduate-stage.webp', 'graduate-wall.webp', 'crew-hands.webp', 'graduate-corridor.webp'],
+       imgs=['graduate-stage.webp', 'graduate-wall.webp', 'crew-ballroom.webp', 'graduate-corridor.webp'],
        brief='Turn a hotel ballroom and its corridors into one branded home for the bank’s graduate programme.',
        built=['A full-width stage with an LED screen and lit side walls', 'A backlit photo wall and a branded corridor entrance', 'Dressed round tables with programme centrepieces'],
        facts=[('Year', '2026'), ('Venue', 'Hotel ballroom'), ('Scope', 'Stage, LED, photo wall, tables')]),
@@ -59,7 +59,7 @@ WORK = [
        facts=[('Year', '2026'), ('Theme', 'The Extra Mile'), ('Scope', 'Stage, LED, branding')]),
   dict(slug='evening-garden-wedding-2026', film=('film-wedding-decor', '0:17'), t='Evening Garden Wedding', client='Private client', y='2026',
        where='Tanzania', kind='Wedding',
-       imgs=['wedding-stage.webp', 'wedding-arch.webp', 'wedding-aisle.webp'],
+       imgs=['wedding-arch.webp', 'wedding-stage.webp', 'wedding-aisle.webp'],
        brief='Dress an open-air venue for a wedding that begins at dusk and glows all evening.',
        built=['A floral arch entrance with draped fabric', 'A lit stage framed with flowers and gold panels', 'A mirrored aisle under a canopy of string lights'],
        facts=[('Year', '2026'), ('Setting', 'Open air, evening'), ('Scope', 'Entrance, stage, aisle, lighting')]),
@@ -125,7 +125,7 @@ WORK = [
        facts=[('Year', '2026'), ('Format', 'Outdoor ceremony'), ('Scope', 'Stage, truss, sound')]),
   dict(slug='caf-chan-2025', t='CAF CHAN 2024, played in 2025', client='CAF African Nations Championship', y='2025',
        where='Benjamin Mkapa Stadium, Dar es Salaam', kind='Stadium branding & fan experience',
-       imgs=['chan-1.webp', 'chan-2.webp', 'chan-3.webp'],
+       imgs=['chan-2.webp', 'chan-1.webp', 'chan-3.webp'],
        brief='Bring the continental championship to life inside and around the national stadium, for fans and partners on every match day.',
        built=['Stadium branding across the venue', 'The Celebrate Africa booth: shade-sail structure, graphics and a turf deck',
               'Volunteer crews and fan engagement on match days', 'On-ground coordination with the organisers'],
@@ -146,7 +146,7 @@ WORK = [
        facts=[('Year', '2026'), ('Check-in', 'QR, one guest at a time'), ('Scope', 'Stage, LED, registration, venue')]),
   dict(slug='supa-cup-2026', t='Supa Cup 2026', client='CRDB Bank', y='2026',
        where='Dar es Salaam', kind='Sports activation',
-       imgs=['supacup-arch.webp', 'supacup-setup.webp', 'supacup-ushers.webp'],
+       imgs=['supacup-arch.webp', 'supercup-1.webp', 'supacup-ushers.webp'],
        brief='Dress the staff football finals like a real cup final, from the arrival arch to the trophy moment.',
        built=['A branded champions arch and field set-up', 'A trained usher team in event uniform', 'Trophy and medal ceremony flow'],
        facts=[('Year', '2026'), ('Event', 'Staff football finals'), ('Scope', 'Arch, field, ushers')]),
@@ -194,6 +194,26 @@ SERVICES = [
        p='Roadshows, fan zones and staff days, with trained ambassadors, ushers and hostesses who represent your brand.'),
 ]
 
+# The full 360: eight services on the turning ring. (id, name, line, picture, focus, link, icon paths). Names, lines and icons come from the sponsor film.
+WHEEL = [
+  ('marketing', 'Marketing agency', 'Strategy, campaigns and brand visibility.', 'darling-mwanza.webp', '62% 50%', 'services/#marketing',
+   '<path d="M14 40h10l22-12v40L24 56H14z"/><path d="M24 56l4 14h8l-3-14"/><path d="M54 38c4 3 4 17 0 20"/><path d="M60 32c8 6 8 26 0 32"/>'),
+  ('events', 'Events & conferences', 'Planning, stage, sound, seating and on-site teams.', 'bmc-stage.webp', '58% 50%', 'services/events/',
+   '<path d="M10 72h76"/><path d="M16 72V50h64v22"/><path d="M48 50V30"/><rect x="42" y="14" width="12" height="18" rx="6"/><path d="M26 50V40M70 50V40"/><path d="M20 40h12M64 40h12"/>'),
+  ('exhibitions', 'Exhibitions & stands', 'Booths, pavilions and branded stands, built in-house.', 'chan-3.webp', '60% 50%', 'services/exhibitions/',
+   '<path d="M12 38l8-20h56l8 20"/><path d="M12 38c0 12 18 12 18 0 0 12 18 12 18 0 0 12 18 12 18 0 0 12 18 12 18 0"/><path d="M18 48v32h60V48"/><path d="M38 80V60h20v20"/>'),
+  ('activations', 'Brand activations', 'Launches, roadshows and campaigns that put brands in front of people.', 'supercup-2.webp', '46% 50%', 'services/activations/',
+   '<path d="M48 12c12 10 16 26 10 44H38c-6-18-2-34 10-44z"/><circle cx="48" cy="34" r="5"/><path d="M38 56l-8 10 10-2M58 56l8 10-10-2"/><path d="M44 66l4 12 4-12"/>'),
+  ('branding', 'Branding & printing', 'Banners, roll-ups, signage, merchandise and stationery.', 'supacup-arch.webp', '66% 50%', 'services/branding/',
+   '<rect x="24" y="12" width="48" height="20" rx="2"/><rect x="12" y="32" width="72" height="28" rx="4"/><rect x="26" y="50" width="44" height="30" rx="2"/><path d="M34 62h28M34 70h20"/><circle cx="72" cy="42" r="2.5"/>'),
+  ('production', 'Production & set-up', 'Stands, backdrops and décor, built and installed.', 'crew-ballroom.webp', '54% 50%', 'services/#production',
+   '<path d="M48 10l32 18v36L48 82 16 64V28z"/><path d="M16 28l32 18 32-18M48 46v36"/>'),
+  ('celebrations', 'Weddings & celebrations', 'Décor, stage and lighting for private parties.', 'wedding-arch.webp', '50% 50%', 'services/#celebrations',
+   '<circle cx="36" cy="56" r="22"/><circle cx="60" cy="56" r="22"/><path d="M40 22l8-10 8 10-8 9z"/>'),
+  ('protocol', 'Ushers & protocol', 'Hostesses, ushers and ambassadors, trained and styled to your event.', 'supercup-1.webp', '18% 50%', 'services/#protocol',
+   '<circle cx="48" cy="26" r="13"/><path d="M20 82c0-20 11-32 28-32s28 12 28 32"/><path d="M40 52l8 12 8-12M48 64v18"/>'),
+]
+
 CLIENT_LOGOS = [('CRDB Bank','crdb'),('Huawei','huawei'),('Tecno Mobile','tecno'),('Halotel','halotel'),('Absa Tanzania','absa'),
   ('NBC Bank','nbc'),('Tanzania Commercial Bank','tcb'),('UNDP','undp'),('CAF African Nations Championship','caf-chan'),
   ('Government of Tanzania','government'),('KKKT','kkkt'),('Puma Energy','puma'),('Yara','yara'),('Jameson','jameson'),
@@ -213,7 +233,7 @@ WHY = [
 ]
 
 TEAM = [
-  dict(t='Production crew', img='crew-hands.webp', p='Stage, sound, LED and set builders, from load-in to breakdown.'),
+  dict(t='Production crew', img='crew-span.webp', p='Stage, sound, LED and set builders, from load-in to breakdown.'),
   dict(t='Hostesses and ushers', img='supacup-ushers.webp', p='Guest welcome, seating and protocol, styled to your event.'),
   dict(t='Brand ambassadors', img='supercup-1.webp', p='Trained teams who represent your brand and talk to your audience.'),
 ]
