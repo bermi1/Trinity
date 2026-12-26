@@ -216,7 +216,8 @@ WHEEL = [
 
 CLIENT_LOGOS = [('CRDB Bank','crdb'),('Huawei','huawei'),('Tecno Mobile','tecno'),('Halotel','halotel'),('Absa Tanzania','absa'),
   ('NBC Bank','nbc'),('Tanzania Commercial Bank','tcb'),('UNDP','undp'),('CAF African Nations Championship','caf-chan'),
-  ('Government of Tanzania','government'),('KKKT','kkkt'),('Puma Energy','puma'),('Yara','yara'),('Jameson','jameson'),
+  ('Government of Tanzania','government'),('KKKT','kkkt'),('Puma Energy','puma'),('CRDB Bank Foundation','crdb-foundation'),
+  ('CRDB Insurance','crdb-insurance'),('TCRA','tcra'),('Philip Morris International','pmi'),('Sika','sika'),('Knauf','knauf'),
   ("Jack Daniel's",'jack-daniels'),('Sayona','sayona'),('Raha','raha'),('WeFarm','wefarm'),('TMX','tmx'),('Darling','darling')]
 
 LEADERS = [

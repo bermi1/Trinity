@@ -357,10 +357,10 @@ def build():
                           active='services/', crumbs=[('services/', 'Services'), (f'services/{s["id"]}/', s['t'])]))
     # ---------- Clients ----------
     body = f'''{phero('Brands and institutions we work for', 'Banks, telecoms, global drinks brands, government, the church and development partners.')}
-<section class="first"><div class="wrap">{logos()}</div></section>
+<section class="first"><div class="wrap">{logos().replace('class="logos"', 'class="logos six"')}</div></section>
 <section class="work paper"><div class="wrap">{head('Work we did for them', 'work/', 'All selected work')}{showcase(['branch-managers-conference-2026', 'caf-chan-2025', 'instaprenyua-2026'], 'three')}</div></section>{cta()}'''
     pages.append(page('clients/', 'Clients | Trinity Mark Solutions',
-                      'Clients of Trinity Mark Solutions include CRDB Bank, Huawei, Tecno, Halotel, Absa, NBC, UNDP, KKKT, Puma Energy and Yara.',
+                      'Clients of Trinity Mark Solutions include CRDB Bank, Huawei, Tecno, Halotel, Absa, NBC, UNDP, KKKT, Puma Energy, TCRA, Sika and Knauf.',
                       body, og=share('chan-1.webp', 'clients'), active='clients/', crumbs=[('clients/', 'Clients')]))
     # ---------- About ----------
     leaders = ''.join(f'<div class="leader rv"><figure><img src="{{R}}assets/{l["img"]}" alt="{e(l["n"])}, {e(l["r"])}, Trinity Mark Solutions" loading="lazy"></figure><h3>{e(l["n"])}</h3><p>{e(l["r"])}</p></div>' for l in LEADERS)
