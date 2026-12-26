@@ -174,6 +174,7 @@ a:hover>.ar,a:hover b .ar{transform:translateX(5px)}
 .logos span{display:grid;place-items:center;aspect-ratio:3/1.7;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:#fff}
 .logos img{width:auto;height:auto;max-width:58%;max-height:56%;object-fit:contain;transition:transform .7s var(--ease)}
 .logos span:hover img{transform:scale(1.07)}
+@media(min-width:900px){.logos.six{grid-template-columns:repeat(6,1fr)}}
 
 /* text blocks */
 .why,.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(24px,3vw,48px)}

@@ -22,7 +22,7 @@ h1{{font-weight:500;font-size:30pt;line-height:1.1;margin:0 0 6mm;letter-spacing
 .cover .in{{position:relative}}.cover .logo{{position:absolute;top:18mm;left:18mm;height:11mm}}
 .grid2{{display:grid;grid-template-columns:1fr 1fr;gap:7mm}}.s img,.w img{{width:100%;height:32mm;margin-bottom:3mm}}
 .s b,.w b{{display:block;font-weight:600;font-size:11pt}}.w span{{display:block;font-size:8.5pt;color:#AC9358;margin:1mm 0}}.s p,.w p{{margin:1mm 0 0;font-size:9pt;color:#4A5468}}
-.w img{{height:38mm}}.svcpg .s img{{height:62mm}}.svcpg{{gap:10mm 8mm}}.logos{{display:grid;grid-template-columns:repeat(5,1fr);gap:3mm}}.logos span{{border:1px solid #E3E1DA;border-radius:2mm;height:22mm;display:grid;place-items:center;padding:2mm}}
+.w img{{height:38mm}}.svcpg .s img{{height:62mm}}.svcpg{{gap:10mm 8mm}}.logos{{display:grid;grid-template-columns:repeat(6,1fr);gap:3mm}}.logos span{{border:1px solid #E3E1DA;border-radius:2mm;height:22mm;display:grid;place-items:center;padding:2mm}}
 .logos img{{max-width:100%;max-height:100%;object-fit:contain}}ol{{padding-left:5mm}}li{{margin-bottom:2mm}}
 .contact div{{margin-bottom:5mm}}.contact b{{display:block;font-size:8pt;letter-spacing:.18em;text-transform:uppercase;color:#AC9358;margin-bottom:1mm}}
 .foot{{position:absolute;left:18mm;right:18mm;bottom:12mm;font-size:8pt;color:#8A93A5;display:flex;justify-content:space-between}}
