@@ -42,7 +42,7 @@ _dims = {}
 
 def HD(film):
     """The full HD file of a project film, where the footage allows one."""
-    return film + '-hd' if os.path.exists(os.path.join(ASSETS, 'video', film + '-hd.mp4')) else film
+    return film + '-hd' if film in HD_FILMS else film
 
 
 def dims(name):
@@ -83,7 +83,7 @@ def ld(path, crumbs, film):
     if film:
         f, d = film['film']; m, sec = d.split(':')
         graph.append({'@type': 'VideoObject', 'name': film['t'], 'description': film['brief'], 'uploadDate': UPLOADED, 'duration': f'PT{int(m)}M{int(sec)}S',
-                      'thumbnailUrl': f'{SITE}/assets/video/{f}.webp', 'contentUrl': f'{SITE}/assets/video/{HD(f)}.mp4'})
+                      'thumbnailUrl': f'{SITE}/assets/video/{f}.webp', 'contentUrl': f'{VIDEO}{HD(f)}.mp4'})
     return '<script type="application/ld+json">' + json.dumps({'@context': 'https://schema.org', '@graph': graph}, ensure_ascii=False).replace('</', '<\\/') + '</script>'
 
 
@@ -195,13 +195,13 @@ def clip(name, cls='clip', first=False, poster=True):
     p = f'{{R}}assets/video/{name}-hd'
     still = (f' poster="{p}-m.webp"' if first else '') + (f' data-poster="{p}.webp" data-poster-m="{p}-m.webp"' if poster else '')
     return (f'<video class="{cls}" muted loop playsinline preload="none"{still} '
-            f'data-src="{p}.mp4" data-src-m="{p}-m.mp4"{" data-hevc=1" if name == "hero" else ""} aria-hidden="true" tabindex="-1"></video>')
+            f'data-src="{VIDEO}{name}-hd.mp4" data-src-m="{VIDEO}{name}-hd-m.mp4"{" data-hevc=1" if name == "hero" else ""} aria-hidden="true" tabindex="-1"></video>')
 
 
 def film_player(w):
     """The project's own film, on the project's own page. The silent preview moves; a tap plays it with sound."""
     f, d = w['film']; hd = HD(f); loop = LOOP.get(w['slug'])
-    return (f'<div class="player morph"><button type="button" data-film="{{R}}assets/video/{hd}.mp4" data-poster="{{R}}assets/video/{f}.webp" data-title="{e(w["t"])}" '
+    return (f'<div class="player morph"><button type="button" data-film="{VIDEO}{hd}.mp4" data-poster="{{R}}assets/video/{f}.webp" data-title="{e(w["t"])}" '
             f'aria-label="Play the film: {e(w["t"])}, {d}"><img src="{{R}}assets/{SHOW.get(w["slug"], (0, w["imgs"][0]))[1]}" alt="" fetchpriority="high">'
             + (clip(loop, 'clip pre', poster=False) if loop else '') + f'<span class="pbtn">{PLAY}<span>Play film</span><i>{d}</i></span></button></div>')
 

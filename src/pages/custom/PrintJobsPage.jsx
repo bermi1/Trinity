@@ -144,7 +144,7 @@ export default function PrintJobsPage({ v }) {
       <div style={{ display: 'flex', gap: 18, justifyContent: 'center', flexWrap: 'wrap', margin: '8px 0 24px' }}>
         {P.sendDay ? <button type="button" className="k-link" onClick={P.sendDay} data-sendday>Send today’s report</button> : null}
         <button type="button" className="k-link" onClick={P.report} data-report>Download this month’s report (Excel)</button>
-        <a className="k-link" href="/help/printing-desk.mp4" target="_blank" rel="noopener">How to use (video)</a>
+        <a className="k-link" href="https://media.trinitymark.co.tz/video/printing-desk.mp4" target="_blank" rel="noopener">How to use (video)</a>
       </div>
     </>
   );
