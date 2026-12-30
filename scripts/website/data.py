@@ -2,11 +2,10 @@
 # Only facts we hold are written here. Unknown figures are listed in TODOS, never shown as "0+".
 
 # Public address used for canonical links, share images and the sitemap.
-# On the day www.trinitymark.co.tz moves to this site, change this one line and rebuild.
-SITE = 'https://trinityssite.vercel.app/website'
-# Where the video files live. They are never kept in this repository or served by Vercel: they used up its data allowance.
-# The pictures that stand in for each video (.webp) stay with the site, so a page still looks complete if this host is down.
-VIDEO = 'https://media.trinitymark.co.tz/video/'
+SITE = 'https://www.trinitymark.co.tz/website'
+# Where the videos live: public/video, served by Cloudflare only (.vercelignore keeps them off Vercel, whose data allowance
+# they used up). Each file must stay under Cloudflare's 25 MB limit. The still pictures (.webp) stay with the site.
+VIDEO = '/video/'
 HD_FILMS = ['film-bm-conference', 'film-extra-mile', 'film-graduate-programme', 'film-instaprenyua', 'film-kopa-ngombe']  # project films that have a full HD file on that host
 PHONE = '+255 769 842 911'
 PHONE_2 = '+255 769 005 060'

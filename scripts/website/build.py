@@ -83,7 +83,7 @@ def ld(path, crumbs, film):
     if film:
         f, d = film['film']; m, sec = d.split(':')
         graph.append({'@type': 'VideoObject', 'name': film['t'], 'description': film['brief'], 'uploadDate': UPLOADED, 'duration': f'PT{int(m)}M{int(sec)}S',
-                      'thumbnailUrl': f'{SITE}/assets/video/{f}.webp', 'contentUrl': f'{VIDEO}{HD(f)}.mp4'})
+                      'thumbnailUrl': f'{SITE}/assets/video/{f}.webp', 'contentUrl': f'{SITE[:-8]}{VIDEO}{HD(f)}.mp4'})
     return '<script type="application/ld+json">' + json.dumps({'@context': 'https://schema.org', '@graph': graph}, ensure_ascii=False).replace('</', '<\\/') + '</script>'
 
 
