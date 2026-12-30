@@ -1,0 +1,9 @@
+/face-models/*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/website/assets/*
+  Cache-Control: public, max-age=2592000
+/card/*.vcf
+  Content-Type: text/vcard; charset=utf-8
+  Cache-Control: public, max-age=300

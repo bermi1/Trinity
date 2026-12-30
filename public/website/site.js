@@ -126,11 +126,33 @@
   });
   w.addEventListener('pageshow', function (e) { if (e.persisted) all('.pj figure, a.next img, .morph').forEach(function (x) { x.style.viewTransitionName = ''; }); });
 
+  /* the library: choose a kind of event */
+  all('[data-lib]').forEach(function (lib) {
+    var chips = all('.libbar button', lib), books = all('.book', lib), say = lib.querySelector('.sr');
+    function show(f, jump) {
+      var n = 0;
+      function go() {
+        books.forEach(function (b) { var on = f === 'all' || b.dataset.k.split(' ').indexOf(f) > -1; b.hidden = !on; if (on) n++; });
+        chips.forEach(function (c) { c.setAttribute('aria-pressed', c.dataset.f === f); });
+        if (jump) say.textContent = n + (n === 1 ? ' project' : ' projects');
+      }
+      if (d.startViewTransition && !reduce && jump) d.startViewTransition(go); else go();
+      if (jump) {
+        try { history.replaceState(history.state, '', f === 'all' ? location.pathname : '#' + f); } catch (e) {}
+        var top = lib.getBoundingClientRect().top + w.scrollY; if (w.scrollY > top) w.scrollTo({ top: top });
+      }
+    }
+    chips.forEach(function (c) { c.addEventListener('click', function () { show(c.dataset.f, true); }); });
+    function fromLink() { var want = location.hash.slice(1); if (chips.some(function (c) { return c.dataset.f === want; })) show(want); }
+    fromLink(); w.addEventListener('hashchange', fromLink);
+    lib.style.setProperty('--navh', nav.offsetHeight - 1 + 'px');
+  });
+
   /* project film: plays right here, with sound, after a tap */
   all('[data-film]').forEach(function (b) {
     b.addEventListener('click', function () {
       var v = d.createElement('video');
-      v.className = 'full'; v.controls = true; v.playsInline = true; v.poster = b.dataset.poster; v.src = b.dataset.film; v.setAttribute('aria-label', b.dataset.title);
+      v.className = 'full'; v.controls = true; v.playsInline = true; v.poster = b.dataset.poster; v.src = small && b.dataset.filmM || b.dataset.film; v.setAttribute('aria-label', b.dataset.title);
       var old = b.querySelector('video'); if (old) { old.pause(); clips.splice(clips.indexOf(old), 1); }
       b.replaceWith(v); v.focus();
       var p = v.play(); if (p && p.catch) p.catch(function () {});

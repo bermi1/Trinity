@@ -1,7 +1,7 @@
 // Digital business cards (NFC card + QR). One entry per person; the page is /card/<slug>.
 // BASE is the address written into the NFC chips and printed in the QR: set it to the final domain BEFORE
 // printing or writing chips (they can't be changed afterwards).
-export const BASE = 'https://trinityssite.vercel.app';
+export const BASE = 'https://www.trinitymark.co.tz';
 
 export const COMPANY = {
   name: 'Trinity Mark Solutions',

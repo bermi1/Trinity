@@ -7,7 +7,7 @@ import { readFileSync, existsSync } from 'fs';
 
 // Each build has its own version. The app compares it with /version.json and reloads itself when a newer
 // build is out, so no phone keeps running an old copy of the app after a release.
-const APP_VERSION = process.env.VERCEL_GIT_COMMIT_SHA || String(Date.now());
+const APP_VERSION = process.env.CF_PAGES_COMMIT_SHA || process.env.VERCEL_GIT_COMMIT_SHA || String(Date.now());
 const versionFile = {
   name: 'version-file',
   generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ v: APP_VERSION }) }); }
