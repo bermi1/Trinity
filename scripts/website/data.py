@@ -237,7 +237,7 @@ WHY = [
 ]
 
 TEAM = [
-  dict(t='Production crew', img='crew-span.webp', p='Stage, sound, LED and set builders, from load-in to breakdown.'),
+  dict(t='Production crew', img='crew-build.webp', p='Stage, sound, LED and set builders, from load-in to breakdown.'),
   dict(t='Hostesses and ushers', img='supacup-ushers.webp', p='Guest welcome, seating and protocol, styled to your event.'),
   dict(t='Brand ambassadors', img='supercup-1.webp', p='Trained teams who represent your brand and talk to your audience.'),
 ]
@@ -292,13 +292,13 @@ CAPABILITIES = ['Concept and design', 'Printing', 'Fabrication', 'Stage and set 
 
 # The best work, in the order it is shown. (project, picture, short moving preview or None)
 BEST = [
-  ('branch-managers-conference-2026', 'bmc-front.webp', 'loop-bmc'),
+  ('branch-managers-conference-2026', 'bmc-front-tile.webp', 'loop-bmc'),
   ('evening-garden-wedding-2026', 'wedding-arch.webp', 'loop-wedding'),
   ('half-time-show-2026', 'halftime-set.webp', None),
-  ('instaprenyua-2026', 'insta-hall.webp', 'loop-insta'),
+  ('instaprenyua-2026', 'insta-hall-tile.webp', 'loop-insta'),
   ('caf-chan-2025', 'chan-2.webp', None),
-  ('kopa-ngombe-lipa-maziwa-2026', 'kopa-stands.webp', 'loop-kopa'),
-  ('graduate-programme-2026', 'graduate-stage.webp', 'loop-graduate'),
+  ('kopa-ngombe-lipa-maziwa-2026', 'kopa-stands-tile.webp', 'loop-kopa'),
+  ('graduate-programme-2026', 'graduate-room.webp', 'loop-graduate'),
 ]
 LOOP = {b[0]: b[2] for b in BEST if b[2]} | {'customer-service-week-2026': 'loop-mile'}
 STATEMENT = 'One Trinity team plans, designs, prints, builds and runs your event, from the first idea to the last guest out.'

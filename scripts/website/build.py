@@ -366,7 +366,7 @@ def build():
     leaders = ''.join(f'<div class="leader rv"><figure><img src="{{R}}assets/{l["img"]}" alt="{e(l["n"])}, {e(l["r"])}, Trinity Mark Solutions" loading="lazy"></figure><h3>{e(l["n"])}</h3><p>{e(l["r"])}</p></div>' for l in LEADERS)
     team = ''.join(f'<div class="person rv"><figure><div class="par"><img src="{{R}}assets/{t["img"]}" alt="{e(t["t"])} at a Trinity event" loading="lazy"></div></figure><h3>{e(t["t"])}</h3><p>{e(t["p"])}</p></div>' for t in TEAM)
     body = f'''{phero('One team, from the first idea to the last guest out', 'Trinity Mark Solutions is an events and brand experience company in Dar es Salaam.')}
-<section class="lead-img"><div class="wrap"><figure class="rv soft"><img src="{{R}}assets/crew-team.webp" alt="The Trinity team fitting a branded stand together" fetchpriority="high"></figure></div></section>
+<section class="lead-img"><div class="wrap"><figure class="rv soft"><img src="{{R}}assets/team-carry.webp" alt="The Trinity team carrying a purple event arch into place together" fetchpriority="high"></figure></div></section>
 <section class="story"><div class="wrap"><div class="rv"><p class="big">We turn a brief into a live moment people remember, for banks, brands, government and civil society.</p></div>
 <div class="rv"><p>One team handles the whole job: strategy and concept, design, printing and fabrication, the build, and the crews who run the day.</p><p>Behind the events, we also advise on communication and go-to-market, and supply branded goods through trusted partners.</p><div class="btns">{PROFILE}</div></div></div></section>
 <section class="deep" data-dark data-grow><div class="wrap">{head('Leadership')}<div class="leaders">{leaders}</div></div></section>
@@ -374,7 +374,7 @@ def build():
 <section class="paper"><div class="wrap">{head('One team, every trade')}{caps()}</div></section>{cta()}'''
     pages.append(page('about/', 'About | Trinity Mark Solutions',
                       'Trinity Mark Solutions is a Dar es Salaam events and brand experience company with its own ambassadors, ushers and production crews.',
-                      body, og=share('crew-team.webp', 'about-team'), active='about/', crumbs=[('about/', 'About')]))
+                      body, og=share('team-carry.webp', 'about-carry'), active='about/', crumbs=[('about/', 'About')]))
     # ---------- Contact ----------
     rq = ' <b class="rq" aria-hidden="true">*</b>'
     body = f'''{phero('Tell us about your event', 'We usually reply within a working day. For anything urgent, WhatsApp is fastest.')}
