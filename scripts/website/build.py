@@ -201,7 +201,7 @@ def clip(name, cls='clip', first=False, poster=True):
 def film_player(w):
     """The project's own film, on the project's own page. The silent preview moves; a tap plays it with sound."""
     f, d = w['film']; hd = HD(f); loop = LOOP.get(w['slug'])
-    return (f'<div class="player morph"><button type="button" data-film="{VIDEO}{hd}.mp4" data-poster="{{R}}assets/video/{f}.webp" data-title="{e(w["t"])}" '
+    return (f'<div class="player morph"><button type="button" data-film="{VIDEO}{hd}.mp4"{f' data-film-m="{VIDEO}{hd}-m.mp4"' if hd != f else ""} data-poster="{{R}}assets/video/{f}.webp" data-title="{e(w["t"])}" '
             f'aria-label="Play the film: {e(w["t"])}, {d}"><img src="{{R}}assets/{SHOW.get(w["slug"], (0, w["imgs"][0]))[1]}" alt="" fetchpriority="high">'
             + (clip(loop, 'clip pre', poster=False) if loop else '') + f'<span class="pbtn">{PLAY}<span>Play film</span><i>{d}</i></span></button></div>')
 
@@ -255,6 +255,30 @@ def project(slug, k):
             + (clip(loop, 'clip pre', poster=False) if loop else '') + f'</div>{tag}</figure><div class="pc"><h3>{e(w["t"])}</h3><p>{e(w["client"])}<span>{e(w["kind"])}, {w["y"]}</span></p></div></a>')
 
 
+def kind_of(slug):
+    return next((k for k, v in KIND.items() if slug in v), 'corporate')
+
+
+def cover(slug):
+    w = BY[slug]
+    return SHOW[slug][1] if slug in SHOW else w.get('cover', w['imgs'][0])
+
+
+def card(slug):
+    w = BY[slug]; tag = f'<span class="tag">{PLAY}Film</span>' if w.get('film') else ''
+    return (f'<a class="book" href="{{R}}work/{slug}/" data-k="{kind_of(slug)}{" film" if w.get("film") else ""}"><figure><img src="{{R}}assets/{cover(slug)}" alt="" loading="lazy">{tag}</figure>'
+            f'<h2>{e(w["t"])}</h2><p>{e(w["client"])}<span>{w["y"]}</span></p></a>')
+
+
+def door():
+    """The way into the library: a wall of covers drifting behind one clear invitation."""
+    slugs = [w['slug'] for w in WORK]
+    cols = ''.join('<div class="dcol">' + ''.join(f'<img src="{{R}}assets/{cover(x)[:-5]}-640.webp" alt="" loading="lazy">' for x in slugs[i::4][:6]) + '</div>' for i in range(4))
+    return (f'<section class="door" data-dark><div class="wrap"><div class="dcopy rv"><p class="dnum">{len(WORK)}</p><h2>projects in the library</h2>'
+            f'<p>Conferences, launches, sport, exhibitions and weddings, sorted so you can find your kind of event.</p>'
+            f'<a class="btn gold" href="{{R}}work/library/">Open the library{ARROW}</a></div></div><div class="dwall" aria-hidden="true">{cols}</div></section>')
+
+
 def showcase(slugs, cls=''):
     return f'<div class="show {cls}">' + ''.join(project(s, i + 1) for i, s in enumerate(slugs)) + '</div>'
 
@@ -300,7 +324,7 @@ def build():
 </section>
 <section class="say"><div class="wrap"><p class="fill" data-fill>{e(STATEMENT)}</p></div></section>
 {wheel()}
-<section class="work" id="work"><div class="wrap">{head('Selected work', 'work/', 'All selected work')}{showcase(best[:5])}</div></section>
+<section class="work" id="work"><div class="wrap">{head('Selected work', 'work/', 'All our work')}{showcase(best[:5])}</div></section>
 {make()}
 <section class="whys" id="why"><div class="wrap">{head('One partner from the brief to the breakdown', 'about/', 'About us')}<div class="why">{why}</div></div></section>
 <section class="trust" id="clients"><div class="wrap">{head('Brands and institutions we work for', 'clients/', 'All clients')}{logos(10)}</div></section>
@@ -308,11 +332,24 @@ def build():
     pages.append(page('', 'Trinity Mark | Events, exhibitions and branding in Tanzania',
                       'Trinity Mark Solutions designs, builds and runs events, exhibitions, branding and activations for Tanzania’s banks, brands and institutions.', home))
     # ---------- Work ----------
-    body = f'''{phero('Selected work', 'Seven projects that show how we think, build and run an event. Open one to see the pictures and watch its film.')}
-<section class="work first"><div class="wrap">{showcase(best)}<p class="after rv">See more of our days on site on <a href="{INSTAGRAM}" rel="noopener">Instagram</a>.</p></div></section>{cta()}'''
-    pages.append(page('work/', 'Selected work | Trinity Mark Solutions',
+    body = f'''{phero('Our work', f'A few of our favourites. Open one to see the pictures and its film, or see all {len(WORK)} projects in the library.')}
+<section class="work first"><div class="wrap">{showcase(best[:7])}</div></section>
+{door()}
+<section class="aftersec"><div class="wrap"><p class="after rv">See more of our days on site on <a href="{INSTAGRAM}" rel="noopener">Instagram</a>.</p></div></section>{cta()}'''
+    pages.append(page('work/', 'Our work | Trinity Mark Solutions',
                       'Selected projects from Trinity Mark Solutions: conferences, launches, festival stands, comedy shows and weddings in Tanzania, with films.',
                       body, og=share('insta-hall.webp', 'work'), active='work/', crumbs=[('work/', 'Work')]))
+    # ---------- Library ----------
+    order = best + [w['slug'] for w in WORK if w['slug'] not in best]
+    films = sum(1 for w in WORK if w.get('film'))
+    chips = ''.join(f'<button type="button" data-f="{k}" aria-pressed="{"true" if k == "all" else "false"}">{e(t)}<i>{n}</i></button>' for k, t, n in
+                    [('all', 'All', len(WORK))] + [(k, t, sum(kind_of(w['slug']) == k for w in WORK)) for k, t in LIBRARY] + [('film', 'With a film', films)])
+    body = f'''<section class="phero lib-top"><div class="wrap"><a class="back" href="{{R}}work/">Our work</a><h1 aria-label="The library">{words("The library")}</h1><p class="lead">Pick your kind of event and see what we built.</p></div></section>
+<section class="lib" data-lib><div class="libbar"><div class="wrap" role="group" aria-label="Show">{chips}</div></div>
+<p class="sr" aria-live="polite"></p><div class="wrap shelf">{''.join(card(x) for x in order)}</div></section>{cta()}'''
+    pages.append(page('work/library/', 'Project library | Trinity Mark Solutions',
+                      f'All {len(WORK)} projects by Trinity Mark Solutions in Tanzania: conferences, launches, sport, festivals, exhibitions, weddings and celebrations.',
+                      body, og=share('insta-hall.webp', 'work'), active='work/', crumbs=[('work/', 'Work'), ('work/library/', 'Library')]))
     # ---------- Projects ----------
     for w in WORK:
         i = best.index(w['slug']) if w['slug'] in best else -1
@@ -324,7 +361,7 @@ def build():
         lead_img = f'<section class="lead-img"><div class="wrap"><figure class="soft morph"><img src="{{R}}assets/{w["imgs"][0]}" alt="{e(w["t"])}" fetchpriority="high"></figure></div></section>'
         top = lead_img if not w.get('film') else f'<section class="lead-img"><div class="wrap">{film_player(w)}</div></section>'
         first = '' if not w.get('film') else f'<figure class="rv"><div class="par"><img src="{{R}}assets/{w["imgs"][0]}" alt="{e(w["t"])}" loading="lazy"></div></figure>'
-        body = f'''<section class="phero case-top"><div class="wrap"><a class="back" href="{{R}}work/">Selected work</a><h1 aria-label="{e(w["t"])}">{words(w["t"])}</h1><p class="lead">{e(w["client"])}, {e(w["where"])}</p></div></section>
+        body = f'''<section class="phero case-top"><div class="wrap"><a class="back" href="{{R}}work/">Our work</a><h1 aria-label="{e(w["t"])}">{words(w["t"])}</h1><p class="lead">{e(w["client"])}, {e(w["where"])}</p></div></section>
 {top}
 <section class="story"><div class="wrap"><div class="rv"><p class="big">{e(w["brief"])}</p><h2>What we built</h2><ul class="built">{built}</ul></div>
 <aside class="rv"><dl class="facts">{facts}</dl><a class="btn violet" href="{{R}}contact/">Plan something similar{ARROW}</a></aside></div></section>
@@ -350,7 +387,7 @@ def build():
         body = f'''<section class="hero shero" data-over data-dark>{clip("svc-" + s["id"], "reel clip", first=True)}<div class="shade" aria-hidden="true"></div>
 <div class="wrap hcopy"><h1 aria-label="{e(s["t"])}">{words(s["t"])}</h1><p>{e(s["p"])}</p>
 <div class="btns"><a class="btn gold" href="{{R}}contact/?need={s["id"]}">Ask for a quote{ARROW}</a><a class="btn ghost" href="{WA_LINK}" rel="noopener">WhatsApp us</a></div></div>{PAUSE}</section>
-<section class="work"><div class="wrap">{head('Projects that show it', 'work/', 'All selected work')}{showcase(SERVICE_WORK[s["id"]], 'three')}</div></section>
+<section class="work"><div class="wrap">{head('Projects that show it', 'work/', 'All our work')}{showcase(SERVICE_WORK[s["id"]], 'three')}</div></section>
 <section class="deep" data-dark data-grow><div class="wrap">{head('Four steps from brief to show day')}<ol class="steps">{steps}</ol></div></section>
 <section class="others"><div class="wrap"><h2>Also from Trinity</h2><div>{others}</div></div></section>{cta(s["id"])}'''
         pages.append(page(f'services/{s["id"]}/', f'{s["t"]} in Tanzania | Trinity Mark', s['p'], body, og=share(s['img'], 'service-' + s['id']),
@@ -358,7 +395,7 @@ def build():
     # ---------- Clients ----------
     body = f'''{phero('Brands and institutions we work for', 'Banks, telecoms, global drinks brands, government, the church and development partners.')}
 <section class="first"><div class="wrap">{logos().replace('class="logos"', 'class="logos six"')}</div></section>
-<section class="work paper"><div class="wrap">{head('Work we did for them', 'work/', 'All selected work')}{showcase(['branch-managers-conference-2026', 'caf-chan-2025', 'instaprenyua-2026'], 'three')}</div></section>{cta()}'''
+<section class="work paper"><div class="wrap">{head('Work we did for them', 'work/', 'All our work')}{showcase(['branch-managers-conference-2026', 'caf-chan-2025', 'instaprenyua-2026'], 'three')}</div></section>{cta()}'''
     pages.append(page('clients/', 'Clients | Trinity Mark Solutions',
                       'Clients of Trinity Mark Solutions include CRDB Bank, Huawei, Tecno, Halotel, Absa, NBC, UNDP, KKKT, Puma Energy, TCRA, Sika and Knauf.',
                       body, og=share('chan-1.webp', 'clients'), active='clients/', crumbs=[('clients/', 'Clients')]))

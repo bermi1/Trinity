@@ -6,7 +6,7 @@ SITE = 'https://www.trinitymark.co.tz/website'
 # Where the videos live: public/video, served by Cloudflare only (.vercelignore keeps them off Vercel, whose data allowance
 # they used up). Each file must stay under Cloudflare's 25 MB limit. The still pictures (.webp) stay with the site.
 VIDEO = '/video/'
-HD_FILMS = ['film-bm-conference', 'film-extra-mile', 'film-graduate-programme', 'film-instaprenyua', 'film-kopa-ngombe']  # project films that have a full HD file on that host
+HD_FILMS = ["film-vijana", "film-nandy", 'film-bm-conference', 'film-extra-mile', 'film-graduate-programme', 'film-instaprenyua', 'film-kopa-ngombe']  # project films that have a full HD file on that host
 PHONE = '+255 769 842 911'
 PHONE_2 = '+255 769 005 060'
 WA = '255769842911'
@@ -22,6 +22,12 @@ SUMMARY = ('Events, exhibitions, branding and activations for Tanzania’s banks
 
 # Case studies. Each groups the real photos we hold for one piece of work.
 WORK = [
+  dict(slug='vijana-uchumi-challenge-2026', film=('film-vijana', '2:03'), t='Vijana Uchumi Challenge 2026', client='CRDB Bank Foundation & iMbeju', y='2026', where='Dar es Salaam', kind='Grand finale', imgs=['vijana-arch.webp', 'vijana-tent.webp', 'vijana-guests.webp', 'vijana-registration.webp', 'vijana-booth.webp'], brief='Stage the grand finale of a national youth enterprise challenge, from the entrance to the last seat.', built=['A sculpted arch entrance with full-width branded walls', 'A branded marquee with guest seating', 'Registration desks, exhibition booths and hall branding'], facts=[('Date', '5 July 2026'), ('City', 'Dar es Salaam'), ('Scope', 'Entrance, marquee, booths, branding')]),
+  dict(slug='go-green-na-imbeju-2026', t='Go Green na iMbeju 2026', client='CRDB Bank Foundation & iMbeju', y='2026', where='Dodoma', kind='Launch and exhibition', imgs=['gogreen-arch.webp', 'gogreen-booth.webp', 'gogreen-wall.webp', 'gogreen-tree.webp'], brief='Bring a green programme to life with a walk-through setting outside the Jakaya Kikwete Convention Centre.', built=['A leaf-shaped arch entrance', 'Exhibition booths wrapped in living-wall prints', 'A metal tree centrepiece, turf and marquees'], facts=[('Year', '2026'), ('City', 'Dodoma'), ('Scope', 'Entrance, booths, branding')]),
+  dict(slug='bunge-grand-bonanza-2026', t='CRDB Bank Bunge Grand Bonanza 2026', client='CRDB Bank', y='2026', where='Tanzania', kind='Sports day', imgs=['bunge-stand.webp', 'bunge-sign.webp', 'bunge-start.webp', 'bunge-court.webp', 'bunge-tent.webp'], brief='Dress a full day of sport for the Parliament of Tanzania, across the stands, the courts and the start line.', built=['Grandstand and touchline branding', 'A large 3D event sign', 'A start arch, guest marquee and exhibition area'], facts=[('Year', '2026'), ('Format', 'Sports day'), ('Scope', 'Venue branding, arch, marquee')]),
+  dict(slug='malkia-wa-madini-2026', t='Malkia wa Madini', client='TAWOMA, with CRDB Bank Foundation & iMbeju', y='2026', where='Tanzania', kind='Gala evening', imgs=['malkia-stage.webp', 'malkia-wall.webp', 'malkia-entrance.webp', 'malkia-tables.webp'], brief='Set an elegant evening that celebrates women in mining.', built=['A stage with LED screen and branded podium', 'An uplit welcome wall and entrance frames', 'Guest seating and partner branding'], facts=[('Format', 'Gala evening'), ('Scope', 'Stage, lighting, branding')]),
+  dict(slug='children-and-youth-program-2026', t='Children and Youth Program', client='CRDB Bank & CareHealth', y='2026', where='Tanzania', kind='Family programme', imgs=['youth-program-wall.webp', 'youth-program-boards.webp', 'youth-program-pool.webp', 'youth-program-tent.webp'], brief='Make a day for young savers feel bright, playful and easy to find your way around.', built=['A branded welcome wall and entrance pillars', 'Age-group boards around the pool', 'Marquees, turf and full site branding'], facts=[('Format', 'Family programme'), ('Scope', 'Site branding, marquees')]),
+  dict(slug='sido-kitaifa-2026', t='SIDO National Exhibition 2026', client='SIDO, with CRDB Bank Foundation & iMbeju Youth', y='2026', where='Tanzania', kind='National exhibition', imgs=['sido-booth.webp', 'sido-stage.webp', 'sido-hall.webp', 'sido-crew.webp'], brief='Build the stage and rows of ready booths for a national exhibition of small industries.', built=['A main stage under a marquee', 'Rows of branded exhibition booths', 'Turf, plinths and wayfinding'], facts=[('Year', '2026'), ('Format', 'National exhibition'), ('Scope', 'Stage, booths, marquees')]),
   dict(slug='branch-managers-conference-2026', film=('film-bm-conference', '1:32'), t='Branch Managers Conference 2026', client='CRDB Bank', y='2026',
        where='Arusha', kind='Conference',
        imgs=['bmc-front.webp', 'bmc-stage.webp', 'bmc-safari.webp', 'bm-conf-2026.webp'],
@@ -78,7 +84,7 @@ WORK = [
        brief='Set up the 5th Annual EACO Post and Logistics Forum for delegates from across East Africa.',
        built=['Stage backdrop and side panels in the forum look', 'Screens, lectern and delegate tables', 'Floral dressing and room layout'],
        facts=[('Year', '2026'), ('City', 'Arusha'), ('Scope', 'Backdrop, AV, room set-up')]),
-  dict(slug='nandy-festival-2026', t='Nandy Festival 2026', client='CRDB Bank', y='2026',
+  dict(slug='nandy-festival-2026', film=('film-nandy', '1:24'), t='Nandy Festival 2026', client='CRDB Bank', y='2026',
        where='Tanzania', kind='Festival activation',
        imgs=['nandy-konekt.webp', 'nandy-konekt-2.webp'],
        brief='Build a brand space at a music festival where fans stop, pose and connect with the bank.',
@@ -293,12 +299,26 @@ CAPABILITIES = ['Concept and design', 'Printing', 'Fabrication', 'Stage and set 
 # The best work, in the order it is shown. (project, picture, short moving preview or None)
 BEST = [
   ('branch-managers-conference-2026', 'bmc-front-tile.webp', 'loop-bmc'),
+  ('vijana-uchumi-challenge-2026', 'vijana-arch.webp', 'loop-vijana'),
+  ('bunge-grand-bonanza-2026', 'bunge-stand.webp', None),
+  ('go-green-na-imbeju-2026', 'gogreen-arch.webp', 'loop-gogreen'),
   ('evening-garden-wedding-2026', 'wedding-arch.webp', 'loop-wedding'),
-  ('half-time-show-2026', 'halftime-set.webp', None),
+  ('malkia-wa-madini-2026', 'malkia-stage.webp', None),
+  ('customer-service-week-2026', 'csw-extra-mile.webp', 'loop-mile'),
   ('instaprenyua-2026', 'insta-hall-tile.webp', 'loop-insta'),
-  ('caf-chan-2025', 'chan-2.webp', None),
+  ('half-time-show-2026', 'halftime-set.webp', None),
   ('kopa-ngombe-lipa-maziwa-2026', 'kopa-stands-tile.webp', 'loop-kopa'),
+  ('nandy-festival-2026', 'nandy-konekt.webp', 'loop-nandy'),
   ('graduate-programme-2026', 'graduate-room.webp', 'loop-graduate'),
+  ('caf-chan-2025', 'chan-2.webp', None),
 ]
-LOOP = {b[0]: b[2] for b in BEST if b[2]} | {'customer-service-week-2026': 'loop-mile'}
+# The library: every project, sorted so a visitor finds their own kind of event. A project not named here is 'corporate'.
+LIBRARY = [('corporate', 'Conferences & corporate'), ('launch', 'Launches'), ('sport', 'Sport & festivals'), ('stand', 'Exhibitions & stands'), ('party', 'Weddings & celebrations')]
+KIND = {
+  'launch': ['go-green-na-imbeju-2026', 'kopa-ngombe-lipa-maziwa-2026', 'kilimo-sasa-launch-2026', 'rusumo-branch-launch-2026', 'kinondoni-branch-launch-2025', 'smart-mifugo-launch-2025'],
+  'sport': ['bunge-grand-bonanza-2026', 'supa-cup-2026', 'super-cup-finals-2024', 'caf-chan-2025', 'nandy-festival-2026', 'half-time-show-2026', 'staff-wellness-day-2026', 'children-and-youth-program-2026', 'darling-stronger-together-2026'],
+  'stand': ['sido-kitaifa-2026', 'marathon-registration-2026', 'deaf-week-moshi-2026'],
+  'party': ['evening-garden-wedding-2026', 'malkia-wa-madini-2026', 'hbs-graduation-2026', 'kkkt-fundraising-2025', 'venue-set-ups'],
+}
+LOOP = {b[0]: b[2] for b in BEST if b[2]}
 STATEMENT = 'One Trinity team plans, designs, prints, builds and runs your event, from the first idea to the last guest out.'
