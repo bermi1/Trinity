@@ -72,9 +72,9 @@
     t.split(/\s+/).forEach(function (x) { var s = d.createElement('span'); s.textContent = x; s.className = 'off'; fill.appendChild(s); fill.appendChild(d.createTextNode(' ')); bits.push(s); });
   }
 
-  /* measure, cut, build: scenes slide over each other as you scroll */
-  var make = d.getElementById('make'), sc = [], cur = -1;
-  if (make && !reduce) { make.classList.add('live'); sc = all('.mk', make); }
+  /* measure, cut, build, alive: one pinned stage; the scenes crossfade in turn as you scroll (reduced motion: four still panels) */
+  var make = d.getElementById('make'), sc = [], cur = -1, shown = -1, mnum, mbars = [];
+  if (make && !reduce) { make.classList.add('live'); sc = all('.mk', make); mnum = make.querySelector('.mcount b'); mbars = all('.mbar li', make); }
   var line = d.createElement('i'); line.className = 'thread'; line.setAttribute('aria-hidden', 'true'); if (!reduce) d.body.appendChild(line);
 
   /* on phones the client logos drift past in one band */
@@ -104,12 +104,15 @@
       bits.forEach(function (s, i) { s.classList.toggle('off', i >= n); });
     }
     if (sc.length) {
-      var mr = make.getBoundingClientRect(), tall = sc[0].offsetHeight, now = mr.top > h || mr.bottom < 0 ? -1 : Math.min(sc.length - 1, Math.max(0, Math.floor(-mr.top / tall + .5)));
-      if (mr.top < h && mr.bottom > 0) sc.forEach(function (x, k) {
-        var top = mr.top + k * tall;
-        x.style.setProperty('--c', k < sc.length - 1 ? Math.min(1, Math.max(0, -top / tall)).toFixed(3) : 0);
-        if (top < h * .55) x.classList.add('on');
-      });
+      var mr = make.getBoundingClientRect(), span = Math.max(1, mr.height - h), k = Math.min(sc.length - 1, Math.max(0, Math.floor(-mr.top / span * sc.length)));
+      var now = mr.top > h || mr.bottom < 0 ? -1 : k;
+      if (k !== shown) {
+        shown = k;
+        sc.forEach(function (x, i) { x.classList.toggle('cur', i === k); });
+        mbars.forEach(function (b, i) { b.classList.toggle('done', i <= k); });
+        if (mnum) mnum.textContent = '0' + (k + 1);
+      }
+      if (now > -1 && mr.top < h * .45) sc[k].classList.add('on');
       if (now !== cur) { cur = now; clips.forEach(function (v) { if (make.contains(v)) run(v); }); }
     }
     var full = root.scrollHeight - h; line.style.setProperty('--t', full > 0 ? Math.min(1, w.scrollY / full).toFixed(4) : 0);
@@ -159,15 +162,35 @@
     });
   });
 
-  /* contact form: opens WhatsApp or email with the brief filled in */
+  /* contact form: "Send enquiry" posts it to Trinity; the other two open WhatsApp or email with the brief filled in */
   var f = d.getElementById('brief');
   if (f) {
-    var need = /[?&]need=([a-z]+)/.exec(w.location.search), opt = need && f.querySelector('option[data-id="' + need[1] + '"]');
+    var need = /[?&]need=([a-z]+)/.exec(w.location.search), opt = need && f.querySelector('option[data-id="' + need[1] + '"]'), born = Date.now(), busy = false;
+    var stat = d.getElementById('fstat'), sendBtn = f.querySelector('button[value="site"]');
     if (opt) opt.selected = true;
+    function say(ok, msg) { stat.hidden = false; stat.className = 'fstat ' + (ok ? 'ok' : 'bad'); stat.textContent = msg; stat.focus({ preventScroll: true }); if (stat.getBoundingClientRect().bottom > w.innerHeight) stat.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }); }
     f.addEventListener('submit', function (ev) {
       ev.preventDefault();
-      var via = (ev.submitter && ev.submitter.value) || 'wa', v = function (n) { return (f.elements[n].value || '').trim(); };
+      var via = (ev.submitter && ev.submitter.value) || 'site', v = function (n) { return (f.elements[n].value || '').trim(); };
       var row = function (l, n) { return v(n) ? l + ': ' + v(n) : ''; };
+      if (via === 'site') {
+        if (busy) return;
+        var reach = v('reach'), details = [row('Event date', 'date'), row('Venue or city', 'place'), row('Guests', 'guests'), row('Need', 'need'), row('Budget', 'budget')].filter(Boolean).join('\n');
+        var body = { name: v('name'), company: v('org'), phone: reach.indexOf('@') < 0 ? reach : '', email: reach.indexOf('@') > -1 ? reach : '',
+          message: [details, v('msg')].filter(Boolean).join('\n\n'), summary: v('msg') || v('need'), page: location.pathname + location.search, website: v('website'), took: Date.now() - born };
+        busy = true; sendBtn.disabled = true; sendBtn.textContent = 'Sending…'; stat.hidden = true;
+        var done = function (ok, msg) { busy = false; sendBtn.disabled = false; sendBtn.textContent = 'Send enquiry'; say(ok, msg); if (ok) f.reset(); };
+        var ctl = 'AbortController' in w ? new AbortController() : null, timer = setTimeout(function () { if (ctl) ctl.abort(); }, 20000);
+        fetch(f.dataset.api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined })
+          .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { r: r, j: j }; }); })
+          .then(function (x) {
+            clearTimeout(timer);
+            if (x.r.ok && x.j.ok) done(true, 'Thank you. Your enquiry has reached our team and we will reply within a working day.');
+            else done(false, (x.j && x.j.error ? x.j.error + ' ' : 'Sorry, your enquiry did not go through. ') + 'You can also use the WhatsApp or email button above.');
+          })
+          .catch(function () { clearTimeout(timer); done(false, 'Sorry, we could not send your enquiry just now. Please try again, or use the WhatsApp or email button above.'); });
+        return;
+      }
       var lines = ['Hello Trinity Mark,', '', row('Name', 'name'), row('Organisation', 'org'), row('Contact', 'reach'), row('Event date', 'date'), row('Venue or city', 'place'),
         row('Guests', 'guests'), row('Need', 'need'), row('Budget', 'budget'), '', v('msg')].filter(function (x, i) { return x !== '' || i === 1 || i === 10; });
       var text = encodeURIComponent(lines.join('\n'));
@@ -182,13 +205,14 @@
   if (wa && own.length && watcher) {
     var wo = new IntersectionObserver(function (es) {
       es.forEach(function (e) { var i = on.indexOf(e.target); if (e.isIntersecting && i < 0) on.push(e.target); if (!e.isIntersecting && i > -1) on.splice(i, 1); });
-      if (small) rest(); else wa.classList.toggle('away', on.length > 0);
+      rest();
     });
     own.forEach(function (x) { if (!x.closest('.nav')) wo.observe(x); });
   }
-  /* on phones it hides while the page moves, then comes back in a clear spot: never over words, buttons, fields or logos */
+  /* it hides while the page moves, then comes back in a clear spot: never over words, buttons, fields or logos */
+  var gap = small ? 12 : 20;
   function clearSpot() {
-    var W = wa.offsetWidth, x = w.innerWidth - 12 - W - 6, H = w.innerHeight, zone = H - 12 - W - 180, taken = [], r = d.createRange(), n;
+    var W = wa.offsetWidth, x = w.innerWidth - gap - W - 6, H = w.innerHeight, zone = H - gap - W - 180, taken = [], r = d.createRange(), n;
     var add = function (b) { if (b.width && b.height && b.right > x && b.bottom > zone - 6 && b.top < H) taken.push([b.top, b.bottom]); };
     var walk = d.createTreeWalker(d.body, 4);
     while ((n = walk.nextNode())) {
@@ -200,20 +224,20 @@
     all('main button, main .btn, main input, main select, main textarea').forEach(function (q) { add(q.getBoundingClientRect()); });
     all('main img').forEach(function (q) { var b = q.getBoundingClientRect(); if (b.width < 200) add(b); });
     for (var up = 0; up <= 180; up += 12) {
-      var top = H - 12 - up - W - 6, end = top + W + 12;
+      var top = H - gap - up - W - 6, end = top + W + 12;
       if (!taken.some(function (t) { return t[1] > top && t[0] < end; })) return up;
     }
     return -1;
   }
   var idle, again;
   function place() {
-    var up = on.length ? -1 : clearSpot(), at = up < 0 ? '' : 12 + up + 'px';
+    var up = on.length ? -1 : clearSpot(), at = up < 0 ? '' : gap + up + 'px';
     if (up < 0) { wa.classList.add('away'); return; }
     if (wa.classList.contains('away')) { wa.style.bottom = at; wa.classList.remove('away'); }
     else if (wa.style.bottom !== at) { wa.classList.add('away'); clearTimeout(again); again = setTimeout(place, 380); }
   }
   function rest() { wa.classList.add('away'); clearTimeout(idle); clearTimeout(again); idle = setTimeout(function () { place(); again = setTimeout(place, 900); }, 380); }
-  if (wa && small) { rest(); w.addEventListener('scroll', rest, { passive: true }); w.addEventListener('resize', rest); w.addEventListener('load', rest); }
+  if (wa) { rest(); w.addEventListener('scroll', rest, { passive: true }); w.addEventListener('resize', rest); w.addEventListener('load', rest); }
 
   /* the 360 dial: eight services click round to the pointer; tap, drag or use the arrows */
   var orb = d.querySelector('[data-orbit]');

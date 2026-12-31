@@ -43,7 +43,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.65 Montserra
 <main id="main">
 <section class="phero"><div class="wrap"><h1 aria-label="Tell us about your event"><span class="wd"><span style="--i:0">Tell</span></span> <span class="wd"><span style="--i:1">us</span></span> <span class="wd"><span style="--i:2">about</span></span> <span class="wd"><span style="--i:3">your</span></span> <span class="wd"><span style="--i:4">event</span></span></h1><p class="lead">We usually reply within a working day. For anything urgent, WhatsApp is fastest.</p></div></section>
 <section class="first"><div class="wrap contact">
-<form class="form rv" id="brief" data-wa="255769842911" data-email="info@trinitymark.co.tz">
+<form class="form rv" id="brief" data-wa="255769842911" data-email="info@trinitymark.co.tz" data-api="https://mvjodqspewbjyroygsre.supabase.co/functions/v1/website-enquiry">
 <div class="two"><label><span>Your name <b class="rq" aria-hidden="true">*</b></span><input name="name" autocomplete="name" required></label>
 <label><span>Organisation</span><input name="org" autocomplete="organization"></label></div>
 <div class="two"><label><span>Phone or email <b class="rq" aria-hidden="true">*</b></span><input name="reach" required></label>
@@ -53,8 +53,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.65 Montserra
 <div class="two"><label><span>What do you need?</span><select name="need"><option data-id="events">Event or conference</option><option data-id="exhibitions">Exhibition stand</option><option data-id="branding">Branding and printing</option><option data-id="activations">Brand activation</option><option>Something else</option></select></label>
 <label><span>Budget, if you have one</span><input name="budget" placeholder="e.g. TZS 20 million"></label></div>
 <label><span>Tell us more</span><textarea name="msg" rows="5" placeholder="The occasion, your theme, anything you already know"></textarea></label>
-<div class="btns"><button class="btn violet" type="submit" name="via" value="wa">Send on WhatsApp</button><button class="btn line" type="submit" name="via" value="email">Send by email</button></div>
-<p class="note">Both buttons open your own WhatsApp or email app with the message filled in, so nothing is sent until you press send there.</p>
+<label class="hp" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label>
+<div class="btns"><button class="btn gold" type="submit" name="via" value="site">Send enquiry</button><button class="btn violet" type="submit" name="via" value="wa">Send on WhatsApp</button><button class="btn line" type="submit" name="via" value="email">Send by email</button></div>
+<p class="fstat" id="fstat" role="status" aria-live="polite" tabindex="-1" hidden></p>
+<p class="note">Send enquiry reaches our team straight away. The WhatsApp and email buttons open your own app with the message filled in, so nothing is sent until you press send there.</p>
 </form>
 <aside class="rv" data-dark><dl class="facts big">
 <div><dt>Call or WhatsApp</dt><dd><a href="tel:+255769842911">+255 769 842 911</a><br><a href="tel:+255769005060">+255 769 005 060</a></dd></div>
