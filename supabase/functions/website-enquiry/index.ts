@@ -76,7 +76,7 @@ Deno.serve(async (req) => {
   // One SMS to the GM. A failed text never fails the enquiry: it is already saved.
   let sms: unknown = "skipped";
   try {
-    const key = await setting(db, "TEXTIFY_API_KEY"), SENDER = await setting(db, "TEXTIFY_SENDER", "TMS");
+    const key = await setting(db, "TEXTIFY_API_KEY"), SENDER = await setting(db, "TEXTIFY_SENDER", "Textify");
     const { data: gm } = await db.from("profiles").select("phone").eq("person_key", "GOM").maybeSingle();
     if (key && gm && gm.phone) {
       const first = (clean(f.summary, 300) || message).replace(/\s+/g, " ").trim();
