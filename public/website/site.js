@@ -10,7 +10,7 @@
   var nav = d.getElementById('nav'), menu = d.getElementById('menu'), over = d.body.classList.contains('over'), lastY = w.scrollY;
   function setMenu(open) {
     nav.classList.toggle('open', open); root.classList.toggle('locked', open);
-    all('main,.foot,.wa').forEach(function (x) { x.inert = open; }); menu.setAttribute('aria-expanded', open); menu.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    all('main,.foot,.wa,.chat-menu').forEach(function (x) { x.inert = open; }); menu.setAttribute('aria-expanded', open); menu.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
   }
   menu.addEventListener('click', function () { setMenu(!nav.classList.contains('open')); });
   d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && nav.classList.contains('open')) { setMenu(false); menu.focus(); } });
@@ -300,3 +300,35 @@
     intro.addEventListener('click', function () { intro.classList.add('done'); });
   }
 })();
+
+// Chat button: a tap opens a small choice of WhatsApp or Instagram. Without this script, the button is
+// still a plain WhatsApp link.
+(function (d, w) {
+  var wa = d.querySelector('.wa'); if (!wa) return;
+  var IG = 'https://www.instagram.com/trinity_mark__solutions_/';
+  var igSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none"/></svg>';
+  var waSvg = wa.querySelector('svg') ? wa.querySelector('svg').outerHTML : '';
+  var m = d.createElement('div');
+  m.className = 'chat-menu'; m.id = 'chat-menu'; m.setAttribute('role', 'menu'); m.hidden = true;
+  m.innerHTML = '<p class="chat-t">Chat with us</p>' +
+    '<a class="chat-o chat-wa" role="menuitem" href="' + wa.href + '" target="_blank" rel="noopener">' + waSvg + '<span><b>WhatsApp</b><small>+255 769 842 911</small></span></a>' +
+    '<a class="chat-o chat-ig" role="menuitem" href="' + IG + '" target="_blank" rel="noopener">' + igSvg + '<span><b>Instagram</b><small>@trinity_mark__solutions_</small></span></a>';
+  d.body.appendChild(m);
+  wa.setAttribute('aria-haspopup', 'menu'); wa.setAttribute('aria-controls', 'chat-menu'); wa.setAttribute('aria-expanded', 'false');
+  wa.setAttribute('aria-label', 'Chat with Trinity Mark on WhatsApp or Instagram');
+  function place() {
+    var r = wa.getBoundingClientRect();
+    m.style.right = Math.max(12, w.innerWidth - r.right) + 'px';
+    m.style.bottom = Math.max(12, w.innerHeight - r.top + 10) + 'px';
+  }
+  function open(on) {
+    m.hidden = !on; wa.setAttribute('aria-expanded', on ? 'true' : 'false'); wa.classList.toggle('is-open', on);
+    if (on) { place(); var f = m.querySelector('a'); if (f) f.focus({ preventScroll: true }); }
+  }
+  wa.addEventListener('click', function (e) { e.preventDefault(); open(m.hidden); });
+  d.addEventListener('click', function (e) { if (!m.hidden && !m.contains(e.target) && !wa.contains(e.target)) open(false); });
+  d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !m.hidden) { open(false); wa.focus(); } });
+  w.addEventListener('scroll', function () { if (!m.hidden) open(false); }, { passive: true });
+  w.addEventListener('resize', function () { if (!m.hidden) place(); });
+  m.addEventListener('click', function (e) { if (e.target.closest('a')) open(false); });
+})(document, window);
