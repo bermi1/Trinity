@@ -1,2 +1,5 @@
-# Videos are served by Cloudflare only.
-public/video
+# Cloudflare serves every video. Vercel gets only the short, light clips: the long project films used up its data allowance.
+# There, films play from Google Drive (DRIVE in scripts/website/data.py), except these two, which are not in the Drive folder.
+public/video/film-*
+!public/video/film-wedding-decor.mp4
+!public/video/film-graduate-programme-hd-m.mp4

@@ -2,6 +2,7 @@
 """Builds the Trinity Mark Solutions public site (cinematic dark) as static, crawlable HTML.
 Every page lives in its own folder (clean URLs) and links with relative paths, so the site
 works under /website/ on the Trinity deployment, at a domain root, or opened from disk."""
+from datetime import date
 import os, html, sys, json
 from PIL import Image
 sys.path.insert(0, os.path.dirname(__file__))
@@ -192,16 +193,16 @@ def head(h2, link=None, linktext=None):
 
 def clip(name, cls='clip', first=False, poster=True):
     """A silent looping clip. site.js loads it only when it is near; phones get the small version."""
-    p = f'{{R}}assets/video/{name}-hd'
+    p = f'{{R}}assets/video/{name}-hd'; v = '?v=3' if name == 'hero' else ''  # raise when the hero film changes
     still = (f' poster="{p}-m.webp"' if first else '') + (f' data-poster="{p}.webp" data-poster-m="{p}-m.webp"' if poster else '')
     return (f'<video class="{cls}" muted loop playsinline preload="none"{still} '
-            f'data-src="{VIDEO}{name}-hd.mp4" data-src-m="{VIDEO}{name}-hd-m.mp4"{" data-hevc=1" if name == "hero" else ""} aria-hidden="true" tabindex="-1"></video>')
+            f'data-src="{VIDEO}{name}-hd.mp4{v}" data-src-m="{VIDEO}{name}-hd-m.mp4{v}" aria-hidden="true" tabindex="-1"></video>')
 
 
 def film_player(w):
     """The project's own film, on the project's own page. The silent preview moves; a tap plays it with sound."""
     f, d = w['film']; hd = HD(f); loop = LOOP.get(w['slug'])
-    return (f'<div class="player morph"><button type="button" data-film="{VIDEO}{hd}.mp4"{f' data-film-m="{VIDEO}{hd}-m.mp4"' if hd != f else ""} data-poster="{{R}}assets/video/{f}.webp" data-title="{e(w["t"])}" '
+    return (f'<div class="player morph"><button type="button" data-film="{VIDEO}{hd}.mp4"{f' data-film-m="{VIDEO}{hd}-m.mp4"' if hd != f else ""} {f'data-drive="{DRIVE[f]}" ' if f in DRIVE else ""}data-poster="{{R}}assets/video/{f}.webp" data-title="{e(w["t"])}" '
             f'aria-label="Play the film: {e(w["t"])}, {d}"><img src="{{R}}assets/{SHOW.get(w["slug"], (0, w["imgs"][0]))[1]}" alt="" fetchpriority="high">'
             + (clip(loop, 'clip pre', poster=False) if loop else '') + f'<span class="pbtn">{PLAY}<span>Play film</span><i>{d}</i></span></button></div>')
 
@@ -223,7 +224,7 @@ def make():
             word = '<span class="mw gold">' + ' '.join(f'<i style="--i:{k}">{x}</i>' for k, x in enumerate(w_.split())) + '</span>'
         out += (f'<div class="mk mk{i+1}">{clip(c, "clip mv")}<div class="wrap mt"><h3 class="mword"' + (f' aria-label="{e(w_)}"' if i > 1 else '')
                 + f'>{word}</h3><p>{e(line)}</p></div></div>')
-    return (f'<section class="make" id="make" aria-label="How we make it happen"><div class="mstage">{out}'
+    return (f'<section class="make" id="make" aria-labelledby="make-h"><div class="mstage"><div class="wrap mhead"><h2 id="make-h">From workshop to opening night</h2><p class="mcount" aria-hidden="true"><b>01</b> / 04</p><ol class="mbar" aria-hidden="true"><li class="done"></li><li></li><li></li><li></li></ol></div>{out}'
             f'</div></section>')
 
 
@@ -286,7 +287,7 @@ def showcase(slugs, cls=''):
 def logos(n=None):
     items = CLIENT_LOGOS[:n] if n else CLIENT_LOGOS
     return '<div class="logos" data-drift>' + ''.join(
-        f'<span><img src="{{R}}assets/clients/{f}.webp" alt="{e(t)}" loading="lazy" width="180" height="120"></span>' for t, f in items) + '</div>'
+        f'<span><img src="{{R}}assets/clients/{f}.webp" alt="{e(t)}" loading="lazy" width="{dims(f"clients/{f}.webp")[0]}" height="{dims(f"clients/{f}.webp")[1]}"></span>' for t, f in items) + '</div>'
 
 
 def cta(need=''):
@@ -295,6 +296,14 @@ def cta(need=''):
             f'<p>Send us the brief. We’ll come back with a concept and a budget.</p>'
             f'<div class="btns"><a class="btn gold" href="{{R}}contact/{q}">Start a project{ARROW}</a>'
             f'<a class="btn ghost" href="{WA_LINK}" rel="noopener">WhatsApp us</a></div></div></section>')
+
+
+def showing():
+    """Names the project on screen in the hero film, with one bar per shot. site.js keeps it in step."""
+    s0, t0, p0 = HERO[0]
+    data = e(json.dumps([[f'{BASE}work/{s}/', t, p] for s, t, p in HERO], ensure_ascii=False))
+    return (f'<a class="now" href="{{R}}work/{s0}/" data-now="{data}" data-stills="{{R}}assets/video/hero-"><span class="bars" aria-hidden="true">{"<i></i>" * len(HERO)}</span>'
+            f'<b>{e(t0)}</b><span class="np">{e(p0)}</span>{ARROW}</a>')
 
 
 def phero(h1, lead, extra=''):
@@ -320,6 +329,7 @@ def build():
 <div class="wrap hcopy"><h1 aria-label="{e(BRAND_LINE)}">{words(BRAND_LINE)}</h1>
 <p>Events, exhibitions and branding in Tanzania.</p>
 <div class="btns"><a class="btn gold" href="{{R}}work/">See our work{ARROW}</a><a class="btn ghost" href="{WA_LINK}" rel="noopener">WhatsApp us</a></div></div>
+{showing()}
 {PAUSE}
 </section>
 <section class="say"><div class="wrap"><p class="fill" data-fill>{e(STATEMENT)}</p></div></section>
@@ -333,7 +343,7 @@ def build():
                       'Trinity Mark Solutions designs, builds and runs events, exhibitions, branding and activations for Tanzania’s banks, brands and institutions.', home))
     # ---------- Work ----------
     body = f'''{phero('Our work', f'A few of our favourites. Open one to see the pictures and its film, or see all {len(WORK)} projects in the library.')}
-<section class="work first"><div class="wrap">{showcase(best[:7])}</div></section>
+<section class="work first"><div class="wrap"><h2 class="sr">Featured projects</h2>{showcase(best[:7])}</div></section>
 {door()}
 <section class="aftersec"><div class="wrap"><p class="after rv">See more of our days on site on <a href="{INSTAGRAM}" rel="noopener">Instagram</a>.</p></div></section>{cta()}'''
     pages.append(page('work/', 'Our work | Trinity Mark Solutions',
@@ -416,7 +426,7 @@ def build():
     rq = ' <b class="rq" aria-hidden="true">*</b>'
     body = f'''{phero('Tell us about your event', 'We usually reply within a working day. For anything urgent, WhatsApp is fastest.')}
 <section class="first"><div class="wrap contact">
-<form class="form rv" id="brief" data-wa="{WA}" data-email="{EMAIL}">
+<form class="form rv" id="brief" data-wa="{WA}" data-email="{EMAIL}" data-api="{ENQUIRY_API}">
 <div class="two"><label><span>Your name{rq}</span><input name="name" autocomplete="name" required></label>
 <label><span>Organisation</span><input name="org" autocomplete="organization"></label></div>
 <div class="two"><label><span>Phone or email{rq}</span><input name="reach" required></label>
@@ -426,8 +436,10 @@ def build():
 <div class="two"><label><span>What do you need?</span><select name="need">{''.join(f'<option data-id="{k}">{v}</option>' for k, v in SERVICE_NEED.items())}<option>Something else</option></select></label>
 <label><span>Budget, if you have one</span><input name="budget" placeholder="e.g. TZS 20 million"></label></div>
 <label><span>Tell us more</span><textarea name="msg" rows="5" placeholder="The occasion, your theme, anything you already know"></textarea></label>
-<div class="btns"><button class="btn violet" type="submit" name="via" value="wa">Send on WhatsApp</button><button class="btn line" type="submit" name="via" value="email">Send by email</button></div>
-<p class="note">Both buttons open your own WhatsApp or email app with the message filled in, so nothing is sent until you press send there.</p>
+<label class="hp" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label>
+<div class="btns"><button class="btn gold" type="submit" name="via" value="site">Send enquiry</button><button class="btn violet" type="submit" name="via" value="wa">Send on WhatsApp</button><button class="btn line" type="submit" name="via" value="email">Send by email</button></div>
+<p class="fstat" id="fstat" role="status" aria-live="polite" tabindex="-1" hidden></p>
+<p class="note">Send enquiry reaches our team straight away. The WhatsApp and email buttons open your own app with the message filled in, so nothing is sent until you press send there.</p>
 </form>
 <aside class="rv" data-dark><dl class="facts big">
 <div><dt>Call or WhatsApp</dt><dd><a href="tel:{PHONE.replace(' ', '')}">{PHONE}</a><br><a href="tel:{PHONE_2.replace(' ', '')}">{PHONE_2}</a></dd></div>
@@ -443,7 +455,7 @@ def build():
     page('404/', 'Page not found | Trinity Mark Solutions', 'This page could not be found.', body, active='404', noindex=True, dest=os.path.join(OUT, '..', '404.html'))
     # ---------- sitemap / robots ----------
     share('insta-hall.webp', 'home')
-    urls = ''.join(f'<url><loc>{SITE}/{p}</loc><changefreq>monthly</changefreq></url>' for p in pages)
+    urls = ''.join(f'<url><loc>{SITE}/{p}</loc><lastmod>{date.today().isoformat()}</lastmod><changefreq>monthly</changefreq></url>' for p in pages)
     open(os.path.join(OUT, 'sitemap.xml'), 'w').write(
         f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n')
     # crawlers only read robots.txt at the root of the address

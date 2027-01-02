@@ -39,11 +39,7 @@
     if (still || paused || !v.seen || (scene && sc.length && sc.indexOf(scene) !== cur)) { v.pause(); return; }
     if (!v.getAttribute('src')) {
       var u = small && v.dataset.srcM ? v.dataset.srcM : v.dataset.src;
-      /* same picture for less data, on devices that decode it */
-      if (v.dataset.hevc && v.canPlayType('video/mp4; codecs="hvc1.1.6.L123.B0"') === 'probably') {
-        v.onerror = function () { v.onerror = null; v.src = u; v.play().catch(function () {}); };
-        v.src = u.replace('.mp4', '-hevc.mp4');
-      } else v.src = u;
+      v.src = u;
     }
     var p = v.play(); if (p && p.catch) p.catch(function () {});
   }
@@ -56,6 +52,8 @@
       if (!still) clips.forEach(function (v) { vo.observe(v); });
     };
     if (d.readyState === 'complete') watch(); else w.addEventListener('load', watch);
+    /* the hero film does not wait for the rest of the page */
+    clips.forEach(function (v) { if (v.classList.contains('reel')) { v.seen = true; poster(v); run(v); } });
   } else clips.forEach(poster);
   all('.motion').forEach(function (b) {
     if (still) { b.hidden = true; return; }
@@ -64,6 +62,32 @@
       b.setAttribute('aria-label', paused ? 'Play the moving pictures' : 'Pause the moving pictures');
     });
   });
+
+  /* the hero names the project on screen; if the film cannot load, its stills take over in the same rhythm */
+  (function () {
+    var now = d.querySelector('[data-now]'), reel = d.querySelector('.home .reel');
+    if (!now || !reel) return;
+    var SHOT = 2.15, list = JSON.parse(now.dataset.now), bars = all('i', now), at = 0, slides = null, t0 = 0, held = 0;
+    var show = function (i, p) {
+      bars.forEach(function (b, k) { b.style.setProperty('--p', k < i ? 1 : k === i ? p.toFixed(3) : 0); });
+      if (i === at) return;
+      at = i; now.href = list[i][0]; now.querySelector('b').textContent = list[i][1]; now.querySelector('.np').textContent = list[i][2];
+      now.classList.remove('swap'); void now.offsetWidth; now.classList.add('swap');
+      if (slides) slides.forEach(function (x, k) { x.classList.toggle('on', k === i); if (k === (i + 1) % list.length && !x.src) x.src = x.dataset.s; });
+    };
+    var tick = function (ts) {
+      if (slides) { if (!t0) t0 = ts; if (paused || !reel.seen) t0 += ts - held; held = ts; var q = (ts - t0) / (SHOT * 1700); show(Math.floor(q) % list.length, q % 1); }
+      else if (!reel.paused) { var x = (reel.currentTime + .17) / SHOT; show(Math.floor(x) % list.length, x % 1); }
+      w.requestAnimationFrame(tick);
+    };
+    reel.addEventListener('error', function () {
+      if (slides || still) return;
+      var box = d.createElement('div'); box.className = 'slides'; box.setAttribute('aria-hidden', 'true');
+      slides = list.map(function (_, k) { var m = new Image(); m.alt = ''; m.dataset.s = now.dataset.stills + k + (small ? '-m' : '') + '.webp'; box.appendChild(m); return m; });
+      slides[0].src = slides[0].dataset.s; slides[1].src = slides[1].dataset.s; slides[0].classList.add('on'); at = 0; reel.after(box);
+    });
+    if (still) show(0, 1); else w.requestAnimationFrame(tick);
+  })();
 
   /* the sentence that darkens word by word */
   var fill = d.querySelector('[data-fill]'), bits = [];
@@ -155,8 +179,17 @@
   all('[data-film]').forEach(function (b) {
     b.addEventListener('click', function () {
       var v = d.createElement('video');
-      v.className = 'full'; v.controls = true; v.playsInline = true; v.poster = b.dataset.poster; v.src = small && b.dataset.filmM || b.dataset.film; v.setAttribute('aria-label', b.dataset.title);
+      v.className = 'full'; v.controls = true; v.playsInline = true; v.poster = b.dataset.poster; v.setAttribute('aria-label', b.dataset.title);
       var old = b.querySelector('video'); if (old) { old.pause(); clips.splice(clips.indexOf(old), 1); }
+      /* our own copy first, then the lighter copy, then the same film in Google Drive */
+      var tries = small ? [b.dataset.filmM, b.dataset.film] : [b.dataset.film, b.dataset.filmM], k = 0; tries = tries.filter(Boolean);
+      v.addEventListener('error', function () {
+        if (++k < tries.length) { v.src = tries[k]; v.play().catch(function () {}); return; }
+        if (!b.dataset.drive) return;
+        var f = d.createElement('iframe'); f.className = 'full'; f.title = b.dataset.title; f.allow = 'autoplay; fullscreen'; f.allowFullscreen = true;
+        f.src = 'https://drive.google.com/file/d/' + b.dataset.drive + '/preview'; v.replaceWith(f); f.focus();
+      });
+      v.src = tries[0];
       b.replaceWith(v); v.focus();
       var p = v.play(); if (p && p.catch) p.catch(function () {});
     });
