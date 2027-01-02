@@ -3,10 +3,12 @@
 
 # Public address used for canonical links, share images and the sitemap.
 SITE = 'https://www.trinitymark.co.tz/website'
-# Where the videos live: public/video, served by Cloudflare only (.vercelignore keeps them off Vercel, whose data allowance
-# they used up). Each file must stay under Cloudflare's 25 MB limit. The still pictures (.webp) stay with the site.
+# Where the videos live: public/video. Cloudflare serves all of them (each under its 25 MB limit). Vercel gets only the short,
+# light clips (see .vercelignore): the long project films used up its data allowance, so there they play from Google Drive.
 VIDEO = '/video/'
 HD_FILMS = ["film-vijana", "film-nandy", 'film-bm-conference', 'film-extra-mile', 'film-graduate-programme', 'film-instaprenyua', 'film-kopa-ngombe']  # project films that have a full HD file on that host
+# The contact form's own "Send enquiry" posts here (supabase/functions/website-enquiry).
+ENQUIRY_API = 'https://mvjodqspewbjyroygsre.supabase.co/functions/v1/website-enquiry'
 PHONE = '+255 769 842 911'
 PHONE_2 = '+255 769 005 060'
 WA = '255769842911'
@@ -322,3 +324,24 @@ KIND = {
 }
 LOOP = {b[0]: b[2] for b in BEST if b[2]}
 STATEMENT = 'One Trinity team plans, designs, prints, builds and runs your event, from the first idea to the last guest out.'
+
+# The hero film (public/video/hero-hd.mp4): eight shots of 2.15 seconds, in this order. (project, name on screen, place)
+HERO = [
+  ('customer-service-week-2026', 'Customer Service Week', 'CRDB Bank'),
+  ('vijana-uchumi-challenge-2026', 'Vijana Uchumi Challenge', 'Dar es Salaam'),
+  ('kopa-ngombe-lipa-maziwa-2026', 'Kopa Ng’ombe Lipa Maziwa', 'iMbeju'),
+  ('go-green-na-imbeju-2026', 'Go Green na iMbeju', 'Dodoma'),
+  ('instaprenyua-2026', 'Instaprenyua', 'CRDB Bank'),
+  ('branch-managers-conference-2026', 'Branch Managers Conference', 'Arusha'),
+  ('nandy-festival-2026', 'Nandy Festival', 'CRDB Bank'),
+  ('evening-garden-wedding-2026', 'Evening Garden Wedding', 'Private client'),
+]
+# Each project film in the shared Google Drive folder: used when our own copy is not on the host.
+DRIVE = {
+  'film-bm-conference': '1KA7HYw2n3IULtHEP_cdxyV4SBTiT12he',
+  'film-extra-mile': '1n5uKH4kfEp9bdwEUFHyOxGa-Vx6jAZlP',
+  'film-instaprenyua': '14jIvxM7yr7ZfdawIbCk_3Rbf7gt36fbf',
+  'film-kopa-ngombe': '16c6ZpxEQAfeAqff9A5j41fivv9t3qmdm',
+  'film-nandy': '1tspVX1nszD-chN1e4ToXX2Yd_7Oc-GJv',
+  'film-vijana': '1YrIqwSgJp-QbDFn7G5OO6bTxnD1u5yXG',
+}
