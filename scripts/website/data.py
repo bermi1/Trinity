@@ -148,7 +148,7 @@ WORK = [
        built=['An open-air stage with sound and lounge seating', 'Branded walls lining the field',
               'A guided mass workout led from the stage', 'Programme flow and guest handling on the day'],
        facts=[('Year', '2026'), ('Format', 'Open-air, full day'), ('Scope', 'Stage, branding, programme')]),
-  dict(slug='kilimo-sasa-launch-2026', t='Imbeju Kilimo Sasa Launch', client='CRDB Bank Foundation & Rabo Foundation', y='2026',
+  dict(slug='kilimo-sasa-launch-2026', t='iMbeju Kilimo Sasa Launch', client='CRDB Bank Foundation & Rabo Foundation', y='2026',
        where='Dar es Salaam', kind='Launch & smart registration',
        imgs=['kilimo-hall.webp', 'kilimo-stage.webp', 'kilimo-registration.webp'], cover='kilimo-registration.webp',
        brief='Launch an agriculture programme to partners and farmers, with every guest registered quickly and the room telling the farmers’ story.',
@@ -291,7 +291,7 @@ MAKE = [
 # Real projects shown under each service.
 SERVICE_WORK = {
   'events': ['branch-managers-conference-2026', 'graduate-programme-2026', 'instaprenyua-2026'],
-  'exhibitions': ['kopa-ngombe-lipa-maziwa-2026', 'caf-chan-2025', 'nandy-festival-2026'],
+  'exhibitions': ['sido-kitaifa-2026', 'kopa-ngombe-lipa-maziwa-2026', 'nandy-festival-2026'],
   'branding': ['supa-cup-2026', 'half-time-show-2026', 'customer-service-week-2026'],
   'activations': ['staff-wellness-day-2026', 'supa-cup-2026', 'nandy-festival-2026'],
 }

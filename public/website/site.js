@@ -53,7 +53,7 @@
     };
     if (d.readyState === 'complete') watch(); else w.addEventListener('load', watch);
     /* the hero film does not wait for the rest of the page */
-    clips.forEach(function (v) { if (v.classList.contains('reel')) { v.seen = true; poster(v); run(v); } });
+    clips.forEach(function (v) { if (v.classList.contains('reel')) { v.seen = true; poster(v); run(v); if (d.getElementById('intro') && !root.classList.contains('nointro')) setTimeout(function () { if (v.currentTime < 1.4) v.currentTime = 0; }, 800); } });
   } else clips.forEach(poster);
   all('.motion').forEach(function (b) {
     if (still) { b.hidden = true; return; }
@@ -329,7 +329,7 @@
   var intro = d.getElementById('intro');
   if (intro) {
     try { sessionStorage.setItem('tms-intro', '1'); } catch (e) {}
-    setTimeout(function () { intro.classList.add('done'); }, 2100);
+    setTimeout(function () { intro.classList.add('done'); }, 1300);
     intro.addEventListener('click', function () { intro.classList.add('done'); });
   }
 })();

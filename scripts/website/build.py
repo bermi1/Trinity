@@ -88,6 +88,12 @@ def ld(path, crumbs, film):
     return '<script type="application/ld+json">' + json.dumps({'@context': 'https://schema.org', '@graph': graph}, ensure_ascii=False).replace('</', '<\\/') + '</script>'
 
 
+# what each gallery photo shows, from the last word of its file name
+SEEN = dict(booth='the branded booth', stage='the stage', wall='the branded wall', tent='the branded tent', registration='the registration desk', guests='guests at the event',
+            hall='the hall', crew='the crew at work', corridor='the branded corridor', arch='the entrance arch', entrance='the entrance', tables='the table settings', aisle='the decorated aisle',
+            dance='dancers performing', workout='the group workout', safari='the safari set', court='the court', sign='the event sign', build='the set being built')
+
+
 INTRO = ('<div class="intro" id="intro" aria-hidden="true"><div class="icore">' + MARK.replace('class="mark"', 'class="imark"')
          + '<p class="iword"><span>TRINITY</span><small>MARK SOLUTIONS</small></p></div></div>')
 
@@ -193,7 +199,7 @@ def head(h2, link=None, linktext=None):
 
 def clip(name, cls='clip', first=False, poster=True):
     """A silent looping clip. site.js loads it only when it is near; phones get the small version."""
-    p = f'{{R}}assets/video/{name}-hd'; v = '?v=3' if name == 'hero' else ''  # raise when the hero film changes
+    p = f'{{R}}assets/video/{name}-hd'; v = '?v=4' if name == 'hero' else ''  # raise when the hero film changes
     still = (f' poster="{p}-m.webp"' if first else '') + (f' data-poster="{p}.webp" data-poster-m="{p}-m.webp"' if poster else '')
     return (f'<video class="{cls}" muted loop playsinline preload="none"{still} '
             f'data-src="{VIDEO}{name}-hd.mp4{v}" data-src-m="{VIDEO}{name}-hd-m.mp4{v}" aria-hidden="true" tabindex="-1"></video>')
@@ -365,7 +371,7 @@ def build():
         i = best.index(w['slug']) if w['slug'] in best else -1
         nxt = BEST[(i + 1) % len(BEST)]; n = BY[nxt[0]]
         shots = w['imgs'][1:]
-        gal = ''.join(f'<figure class="rv"><div class="par"><img src="{{R}}assets/{im}" alt="{e(w["t"])}, photo {k+2}" loading="lazy"></div></figure>' for k, im in enumerate(shots))
+        gal = ''.join(f'<figure class="rv"><div class="par"><img src="{{R}}assets/{im}" alt="{e(w["t"])}, {SEEN.get(im[:-5].split("-")[-1], f"photo {k+2}")}" loading="lazy"></div></figure>' for k, im in enumerate(shots))
         facts = ''.join(f'<div><dt>{e(a)}</dt><dd>{e(b)}</dd></div>' for a, b in [('Client', w['client'])] + w['facts'])
         built = ''.join(f'<li>{e(b)}</li>' for b in w['built'])
         lead_img = f'<section class="lead-img"><div class="wrap"><figure class="soft morph"><img src="{{R}}assets/{w["imgs"][0]}" alt="{e(w["t"])}" fetchpriority="high"></figure></div></section>'
